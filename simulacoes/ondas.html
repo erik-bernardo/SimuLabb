@@ -1,280 +1,3158 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulador de Ondas e Óptica</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratório de Ondas e Óptica | SimuLab</title>
 
-    <style>
-        /* ----------------------------------- */
-        /* RESET E ESTILOS GERAIS */
-        /* ----------------------------------- */
-        body {
-            font-family: 'Arial', sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: #f4f7f9;
-            color: #333;
-        }
+  <!-- Google Fonts: Nunito Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet" />
 
-        .simulator-container {
-            max-width: 900px;
-            margin: 0 auto;
-            background-color: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-        }
+  <!-- KaTeX via CDN com fallback automático limpo -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 
-        h1 {
-            color: #9b59b6; /* Cor de destaque (Roxo) */
-            text-align: center;
-            border-bottom: 2px solid #ecf0f1;
-            padding-bottom: 10px;
-            margin-bottom: 30px;
-        }
+  <style>
+    /* =====================================================================
+       IDENTIDADE VISUAL SIMULAB — DESIGN TOKENS
+       ===================================================================== */
+    :root {
+      --orange: #ff690b;
+      --orange-dark: #e95700;
+      --orange-soft: #fff3eb;
+      --orange-border: #ffd5ba;
+      --navy: #14233d;
+      --navy-light: #1e3358;
+      --bg: #f7f9fc;
+      --white: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #14233d;
+      --muted: #5b6b82;
+      --ok: #10b981;
+      --ok-soft: #ecfdf5;
+      --warn: #f59e0b;
+      --warn-soft: #fffbeb;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
 
-        /* ----------------------------------- */
-        /* PAINEL DE CONTROLES E ENTRADAS */
-        /* ----------------------------------- */
-        .controls-panel {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-            margin-bottom: 30px;
-            padding: 15px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            background-color: #ecf0f1;
-        }
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 2px 8px rgba(20, 35, 61, 0.05);
+      --shadow: 0 8px 24px rgba(20, 35, 61, 0.08);
+      --font-sans: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
 
-        .input-group {
-            flex: 1 1 200px; 
-        }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-            font-size: 0.9em;
-            color: #2c3e50;
-        }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
 
-        input[type="number"] {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #bdc3c7;
-            border-radius: 5px;
-            box-sizing: border-box;
-            font-size: 1em;
-        }
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; border: none; background: none; color: inherit; }
 
-        #calculate-button {
-            background-color: #9b59b6;
-            color: white;
-            border: none;
-            padding: 12px 25px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: background-color 0.2s;
-            margin-top: 25px;
-            align-self: flex-start;
-        }
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
 
-        #calculate-button:hover {
-            background-color: #8e44ad;
-        }
+    /* =====================================================================
+       CABEÇALHO SUPERIOR FIXO
+       ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(20, 35, 61, 0.04);
+    }
 
-        /* ----------------------------------- */
-        /* VISUALIZAÇÃO DA ONDA (SVG e CSS) */
-        /* ----------------------------------- */
-        .simulation-area {
-            height: 150px;
-            margin-top: 20px;
-            border: 1px solid #bdc3c7;
-            border-radius: 8px;
-            overflow: hidden;
-            background-color: #eaf2f8; 
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        /* O SVG Path (A onda em si) */
-        .wave-path {
-            stroke: #2c3e50; /* Cor da onda */
-            stroke-width: 3;
-            fill: none;
-        }
+    .topbar-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
 
-        /* Linha de Referência (Eixo) */
-        .reference-line {
-            stroke: #7f8c8d;
-            stroke-width: 1;
-        }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
 
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
-        /* ----------------------------------- */
-        /* RESULTADOS */
-        /* ----------------------------------- */
-        #results {
-            margin-top: 30px;
-            padding: 20px;
-            border: 2px dashed #9b59b6;
-            border-radius: 8px;
-            background-color: #f7f0fb;
-            font-size: 1.1em;
-        }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--orange) 0%, var(--orange-dark) 100%);
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(255, 105, 11, 0.28);
+      flex-shrink: 0;
+    }
 
-        #calculated-value-output, #period-output {
-            font-weight: bold;
-            color: #9b59b6;
-        }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
 
-    </style>
+    .brand-kicker {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--orange);
+    }
+
+    .brand-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .exp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--orange-soft);
+      border: 1px solid var(--orange-border);
+      color: var(--orange-dark);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* =====================================================================
+       BOTÕES E PILLS
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--orange);
+      color: var(--white);
+      box-shadow: 0 3px 10px rgba(255, 105, 11, 0.24);
+    }
+    .btn-primary:hover { background: var(--orange-dark); }
+
+    .btn-navy {
+      background: var(--navy);
+      color: var(--white);
+    }
+    .btn-navy:hover { background: var(--navy-light); }
+
+    .btn-outline {
+      background: var(--white);
+      color: var(--navy);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover {
+      border-color: var(--orange);
+      color: var(--orange-dark);
+      background: var(--orange-soft);
+    }
+
+    .btn-soft {
+      background: var(--orange-soft);
+      color: var(--orange-dark);
+      border-color: var(--orange-border);
+    }
+    .btn-soft:hover { background: #ffe4d1; }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.77rem; border-radius: 8px; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .pill {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      transition: all 0.14s ease;
+    }
+
+    .pill:hover { border-color: var(--orange); color: var(--orange-dark); }
+    .pill.active { background: var(--orange); color: var(--white); border-color: var(--orange); }
+
+    /* =====================================================================
+       SHELL PRINCIPAL (SIDEBAR + WORKSPACE)
+       ===================================================================== */
+    .shell {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 16px 18px 40px;
+      display: grid;
+      grid-template-columns: 256px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* Menu Lateral de Módulos */
+    .nav-sidebar {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 12px;
+      position: sticky;
+      top: 74px;
+      max-height: calc(100vh - 90px);
+      overflow-y: auto;
+    }
+
+    .nav-cat-title {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--orange-dark);
+      padding: 8px 8px 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-cat-title:not(:first-child) {
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.81rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .nav-item:hover {
+      background: var(--bg);
+      color: var(--navy);
+    }
+
+    .nav-item.active {
+      background: var(--navy);
+      color: var(--white);
+      box-shadow: 0 3px 10px rgba(20, 35, 61, 0.16);
+    }
+
+    .nav-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--navy);
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nav-item.active .nav-num {
+      background: var(--orange);
+      color: var(--white);
+    }
+
+    /* =====================================================================
+       ÁREA PRINCIPAL DE EXPERIMENTAÇÃO
+       ===================================================================== */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 15px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 11px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 0.93rem;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .card-subtitle {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Barra Padronizada de Experimentação */
+    .exp-toolbar {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .drag-hint {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .drag-hint.visible { display: inline-flex; }
+
+    /* Grid Principal: Canvas + Controles */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .canvas-card {
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      background: #f8fafd;
+      overflow: hidden;
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 430px;
+      overflow-y: auto;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-bottom: 9px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .ctrl-group:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .ctrl-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ctrl-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .num-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 2px 7px;
+      gap: 4px;
+    }
+
+    .num-wrap:focus-within {
+      border-color: var(--orange);
+      background: var(--white);
+      box-shadow: 0 0 0 3px rgba(255, 105, 11, 0.14);
+    }
+
+    .num-input {
+      width: 60px;
+      border: none;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy);
+      text-align: right;
+      outline: none;
+    }
+
+    .unit-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #dbe4ef;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--orange);
+      border: 2px solid var(--white);
+      box-shadow: 0 2px 6px rgba(20, 35, 61, 0.25);
+    }
+
+    select.ctrl-select {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--white);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--navy);
+      outline: none;
+    }
+
+    select.ctrl-select:focus { border-color: var(--orange); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    /* =====================================================================
+       PAINÉIS INFERIORES: ANÁLISE FÍSICA + GRÁFICO EM TEMPO REAL
+       ===================================================================== */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .kpi-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .kpi-card.highlight {
+      background: var(--orange-soft);
+      border-color: var(--orange-border);
+    }
+
+    .kpi-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .kpi-card.highlight .kpi-val { color: var(--orange-dark); }
+
+    .formula-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .formula-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--orange);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+      overflow-x: auto;
+    }
+
+    .analysis-result {
+      margin-top: 9px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: var(--navy);
+      color: var(--white);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 245px;
+      background: #fbfcfe;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .chart-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Tabela-mapa de Formação de Imagens (Módulo 13) */
+    .region-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      margin-top: 10px;
+    }
+    .region-table th, .region-table td {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+    .region-table th {
+      background: var(--bg);
+      color: var(--navy);
+      font-weight: 800;
+    }
+    .region-table tr.active-row {
+      background: var(--orange-soft);
+      color: var(--orange-dark);
+      font-weight: 800;
+    }
+
+    /* =====================================================================
+       MODAL DE EXPLICAÇÃO FÍSICA
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(20, 35, 61, 0.52);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--white);
+      border-radius: 16px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(20, 35, 61, 0.25);
+      border-top: 4px solid var(--orange);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-body p {
+      font-size: 0.9rem;
+      color: var(--navy);
+      margin-bottom: 10px;
+    }
+
+    .modal-body ul {
+      padding-left: 18px;
+      margin-bottom: 10px;
+      font-size: 0.87rem;
+      color: var(--navy);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    /* =====================================================================
+       MODO DESAFIO
+       ===================================================================== */
+    .challenge-view {
+      display: none;
+      max-width: 920px;
+      margin: 0 auto;
+      width: 100%;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .challenge-view.active { display: flex; }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .score-card span {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .score-card strong {
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      color: var(--navy);
+    }
+
+    .ch-question {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 10px 0 14px;
+    }
+
+    .mc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .mc-btn {
+      padding: 11px 13px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--white);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--navy);
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .mc-btn:hover { border-color: var(--orange); background: var(--orange-soft); }
+    .mc-btn.selected { border-color: var(--orange); background: var(--orange-soft); box-shadow: 0 0 0 3px rgba(255, 105, 11, 0.15); }
+
+    .num-ans-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .num-ans-row input {
+      width: 170px;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .num-ans-row input:focus { outline: none; border-color: var(--orange); }
+
+    .feedback-box {
+      display: none;
+      margin-top: 12px;
+      padding: 13px 15px;
+      border-radius: 11px;
+      font-size: 0.88rem;
+    }
+    .feedback-box.visible { display: block; }
+    .feedback-box.ok { background: var(--ok-soft); border: 1px solid #a7f3d0; color: #065f46; }
+    .feedback-box.err { background: var(--danger-soft); border: 1px solid #fecaca; color: #991b1b; }
+
+    /* =====================================================================
+       RESPONSIVIDADE
+       ===================================================================== */
+    @media (max-width: 1200px) {
+      .sim-grid { grid-template-columns: minmax(0, 1fr) 285px; }
+    }
+
+    @media (max-width: 1020px) {
+      .shell { grid-template-columns: 1fr; }
+      .nav-sidebar {
+        position: static;
+        max-height: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .nav-list {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      .nav-item { width: auto; white-space: nowrap; flex-shrink: 0; }
+      .sim-grid { grid-template-columns: 1fr; }
+      .controls-panel { max-height: none; }
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .canvas-wrap { height: 320px; }
+      .mc-grid { grid-template-columns: 1fr; }
+      .topbar-inner { padding: 8px 12px; }
+      .shell { padding: 10px 12px 28px; }
+    }
+  </style>
 </head>
 <body>
 
-    <div class="simulator-container">
-        <h1>Simulador da Relação Fundamental da Ondulatória</h1>
-        
-        <div class="controls-panel">
-            <div class="input-group">
-                <label for="velocity">Velocidade ($v$ em m/s):</label>
-                <input type="number" id="velocity" placeholder="Deixe em branco para calcular">
-            </div>
-
-            <div class="input-group">
-                <label for="wavelength">Comprimento de Onda ($\lambda$ em m):</label>
-                <input type="number" id="wavelength" value="4" placeholder="Deixe em branco para calcular">
-            </div>
-
-            <div class="input-group">
-                <label for="frequency">Frequência ($f$ em Hz):</label>
-                <input type="number" id="frequency" value="2" placeholder="Deixe em branco para calcular">
-            </div>
-            
-            <button id="calculate-button">
-                <i class="fas fa-calculator"></i> Calcular Onda
-            </button>
-        </div>
-
-        <div class="simulation-area">
-            <svg id="wave-svg" width="100%" height="100%" viewBox="0 0 800 150" preserveAspectRatio="xMidYMid meet">
-                <line x1="0" y1="75" x2="800" y2="75" class="reference-line" />
-                <path id="wave-path" class="wave-path" d="M0,75"></path>
+  <!-- =======================================================================
+       CABEÇALHO SUPERIOR
+       ======================================================================= -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0 2 3 2 0"/>
             </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-kicker">SimuLab</span>
+            <span class="brand-title">Laboratório de Ondas e Óptica</span>
+          </div>
         </div>
+        <span class="exp-badge" id="currentExpBadge">1. Ondas e suas propriedades</span>
+      </div>
 
-        <div id="results">
-            <h2>Resultados e Grandezas</h2>
-            <p><strong>Valor Calculado (<span id="calculated-label">v</span>):</strong> <span id="calculated-value-output">Aguardando...</span></p>
-            <p><strong>Período ($T$):</strong> <span id="period-output">Aguardando...</span></p>
-        </div>
+      <div class="topbar-actions">
+        <button class="btn btn-soft btn-sm" id="btnOpenExplain">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Mostrar explicação
+        </button>
+        <button class="btn btn-navy btn-sm" id="btnToggleChallenge">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Modo Desafio
+        </button>
+        <button class="btn btn-outline btn-sm" id="btnTopReset">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Reiniciar
+        </button>
+      </div>
     </div>
+  </header>
 
-    <script>
-        document.getElementById('calculate-button').addEventListener('click', calculateWaves);
+  <!-- =======================================================================
+       CONTEÚDO PRINCIPAL
+       ======================================================================= -->
+  <div class="shell">
+    <!-- Menu Lateral (Ondulatória + Óptica) -->
+    <aside class="nav-sidebar" id="navSidebar">
+      <div class="nav-cat-title">Ondulatória (7)</div>
+      <div class="nav-list" id="navWaves"></div>
+      <div class="nav-cat-title">Óptica (7)</div>
+      <div class="nav-list" id="navOptics"></div>
+    </aside>
 
-        function calculateWaves() {
-            const vInput = document.getElementById('velocity');
-            const lambdaInput = document.getElementById('wavelength');
-            const fInput = document.getElementById('frequency');
-            
-            let v = parseFloat(vInput.value);
-            let lambda = parseFloat(lambdaInput.value);
-            let f = parseFloat(fInput.value);
-            
-            const resultsDiv = document.getElementById('calculated-value-output');
-            const periodDiv = document.getElementById('period-output');
-            const calculatedLabel = document.getElementById('calculated-label');
-            
-            let calculatedValue;
-            let unit;
-            let missingVariable;
+    <!-- Área de Experimentação -->
+    <main class="workspace" id="labWorkspace">
+      <!-- Barra Padronizada de Experimentação -->
+      <div class="exp-toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-primary btn-sm" id="btnPlayPause">Pausar</button>
+          <button class="btn btn-outline btn-sm" id="btnResetTime">Reiniciar tempo</button>
+          <button class="btn btn-outline btn-sm" id="btnRestoreDefaults">Restaurar iniciais</button>
+        </div>
+        <div class="toolbar-right">
+          <span class="drag-hint" id="dragHint">Arraste no canvas</span>
+          <span class="card-subtitle">Velocidade:</span>
+          <div class="pill-row" id="speedPills">
+            <button class="pill" data-speed="0.25">0,25&times;</button>
+            <button class="pill" data-speed="0.5">0,5&times;</button>
+            <button class="pill active" data-speed="1">1&times;</button>
+            <button class="pill" data-speed="2">2&times;</button>
+          </div>
+        </div>
+      </div>
 
-            // 1. Validação e Determinação do Cálculo
-            const filledCount = [vInput.value, lambdaInput.value, fInput.value].filter(val => val.trim() !== '').length;
+      <!-- Canvas 2D + Painel de Controles -->
+      <div class="sim-grid">
+        <div class="card canvas-card">
+          <div class="canvas-wrap" id="simCanvasWrap">
+            <canvas id="simCanvas"></canvas>
+          </div>
+        </div>
 
-            if (filledCount < 2 || filledCount > 2) {
-                alert('Por favor, preencha exatamente DOIS dos três campos (v, λ, f) para calcular o terceiro.');
-                resultsDiv.textContent = 'Erro: Faltam ou sobram dados.';
-                periodDiv.textContent = 'Erro';
-                return;
-            }
+        <div class="card controls-panel" id="controlsPanel"></div>
+      </div>
 
-            if (isNaN(v) && !isNaN(lambda) && !isNaN(f) && lambda > 0 && f > 0) {
-                calculatedValue = lambda * f;
-                unit = 'm/s';
-                missingVariable = 'v';
-            } else if (isNaN(lambda) && !isNaN(v) && !isNaN(f) && v > 0 && f > 0) {
-                calculatedValue = v / f;
-                unit = 'm';
-                missingVariable = 'λ';
-            } else if (isNaN(f) && !isNaN(v) && !isNaN(lambda) && v > 0 && lambda > 0) {
-                calculatedValue = v / lambda;
-                unit = 'Hz';
-                missingVariable = 'f';
-            } else {
-                alert('Erro: Verifique se os valores são positivos e válidos.');
-                return;
-            }
+      <!-- Análise Física + Gráfico em Tempo Real -->
+      <div class="bottom-grid">
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">Análise Física</div>
+            <span class="card-subtitle">Cálculos em tempo real</span>
+          </div>
+          <div class="kpi-grid" id="kpiGrid"></div>
+          <div class="formula-list" id="formulaList"></div>
+          <div class="analysis-result" id="analysisResult"></div>
+          <div id="extraAnalysisArea"></div>
+        </section>
 
-            // 2. Cálculo do Período (T = 1/f)
-            let finalF = (missingVariable === 'f') ? calculatedValue : f;
-            let periodValue;
-            
-            if (finalF > 0) {
-                periodValue = 1 / finalF;
-                periodDiv.textContent = `${periodValue.toFixed(3)} s`;
-            } else {
-                periodDiv.textContent = 'Indefinido (Frequência = 0)';
-            }
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title" id="chartTitle">Gráfico em Tempo Real</div>
+            <div class="pill-row" id="chartModePills"></div>
+          </div>
+          <div class="chart-wrap" id="chartCanvasWrap">
+            <canvas id="chartCanvas"></canvas>
+          </div>
+        </section>
+      </div>
+    </main>
 
-            // 3. Atualização da Interface
-            
-            calculatedLabel.textContent = missingVariable;
-            resultsDiv.textContent = `${calculatedValue.toFixed(3)} ${unit}`;
-            
-            // 4. Atualização da Visualização da Onda (Corrigido o erro de sintaxe SVG)
-            
-            let finalLambda = (missingVariable === 'λ') ? calculatedValue : lambda;
-            
-            const svgWidth = 800;
-            const waveAmplitude = 50; 
-            const referenceY = 75;
-            const numSegments = 100;
-            
-            // Ajusta o fator de ciclo para que a visualização seja proporcional ao Comprimento de Onda (λ)
-            // Se lambda é grande (onda longa), o ciclo é pequeno.
-            const cycles = Math.min(Math.max(2 * (4 / finalLambda), 1), 6); 
+    <!-- Modo Desafio -->
+    <section class="challenge-view" id="challengeView">
+      <div class="scoreboard">
+        <div class="score-card"><span>Acertos</span><strong id="chCorrect" style="color:var(--ok);">0</strong></div>
+        <div class="score-card"><span>Tentativas</span><strong id="chTotal">0</strong></div>
+        <div class="score-card"><span>Sequência</span><strong id="chStreak" style="color:var(--orange);">0</strong></div>
+      </div>
 
-            let pathData = `M0,${referenceY}`; // Ponto inicial (0, 75)
-            
-            // Começa do segundo ponto para usar o comando LineTo (L)
-            for (let i = 1; i <= numSegments; i++) {
-                const x = i * (svgWidth / numSegments);
-                // Gera o Y baseado na função seno, modulada pelo fator 'cycles'
-                const y = referenceY + waveAmplitude * Math.sin((x / svgWidth) * 2 * Math.PI * cycles);
-                
-                // Concatenação CORRIGIDA: L x,y
-                pathData += ` L${x.toFixed(2)},${y.toFixed(2)}`; 
-            }
-            
-            document.getElementById('wave-path').setAttribute('d', pathData);
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Modo Desafio — Exercícios Interativos</div>
+          <div class="pill-row" id="chFilterPills">
+            <button class="pill active" data-cat="all">Todos</button>
+            <button class="pill" data-cat="waves">Ondulatória</button>
+            <button class="pill" data-cat="optics">Óptica</button>
+          </div>
+        </div>
 
-            // 5. Destaca o campo calculado
-            vInput.style.border = lambdaInput.style.border = fInput.style.border = '1px solid #bdc3c7';
-            
-            if (missingVariable === 'v') vInput.style.border = '2px solid #9b59b6';
-            if (missingVariable === 'λ') lambdaInput.style.border = '2px solid #9b59b6';
-            if (missingVariable === 'f') fInput.style.border = '2px solid #9b59b6';
+        <div class="card-subtitle" id="chTopicBadge" style="color:var(--orange-dark); font-weight:800;"></div>
+        <div class="ch-question" id="chQuestion"></div>
+
+        <div class="mc-grid" id="chMcGrid" style="display:none;"></div>
+        <div class="num-ans-row" id="chNumRow" style="display:none;">
+          <input type="text" id="chNumInput" placeholder="Ex: 12,5" autocomplete="off" />
+          <span class="unit-tag" id="chNumUnit" style="font-size:0.92rem;"></span>
+        </div>
+
+        <div class="toolbar-left">
+          <button class="btn btn-primary" id="chVerifyBtn">Verificar Resposta</button>
+          <button class="btn btn-outline" id="chShowSolBtn">Ver Resolução</button>
+          <button class="btn btn-soft" id="chNextBtn">Próxima questão &rarr;</button>
+        </div>
+
+        <div class="feedback-box" id="chFeedback">
+          <strong id="chFeedbackTitle"></strong>
+          <div id="chFeedbackSteps" style="margin-top:8px; display:flex; flex-direction:column; gap:4px; color:var(--navy);"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal de Explicação Física -->
+  <div class="modal-backdrop" id="explainModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="card-title" id="explainTitle">Conceito Físico</h3>
+        <button class="btn btn-outline btn-sm" id="btnCloseExplain">Fechar</button>
+      </div>
+      <div class="modal-body" id="explainBody"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       UTILITÁRIOS GERAIS, FORMATAÇÃO E KATEX COM FALLBACK
+       ========================================================================= */
+    const U = {
+      fmt(v, d = 2) {
+        if (!Number.isFinite(v)) return '∞';
+        return v.toFixed(d).replace('.', ',');
+      },
+      parse(s) {
+        const v = parseFloat(String(s).trim().replace(',', '.'));
+        return Number.isFinite(v) ? v : NaN;
+      },
+      clamp(v, a, b) { return Math.max(a, Math.min(b, v)); },
+      deg2rad(d) { return (d * Math.PI) / 180; },
+      rad2deg(r) { return (r * 180) / Math.PI; },
+      setupCanvas(canvas, wrap) {
+        const rect = wrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, Math.floor(rect.width));
+        const h = Math.max(200, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      },
+      renderTex(el, tex, fallback) {
+        if (!el) return;
+        if (window.katex && typeof window.katex.render === 'function') {
+          try {
+            window.katex.render(tex, el, { throwOnError: false, displayMode: false });
+            return;
+          } catch (e) { /* fallback */ }
+        }
+        el.innerHTML = fallback || tex;
+      }
+    };
+
+    /* =========================================================================
+       MOTOR DE GRÁFICOS CIENTÍFICOS EM CANVAS 2D HIDPI
+       ========================================================================= */
+    function drawSciChart(canvas, wrap, cfg) {
+      const { ctx, w, h } = U.setupCanvas(canvas, wrap);
+      ctx.fillStyle = '#fbfcfe';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 48, r: 18, t: 18, b: 36 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const xMin = cfg.xMin, xMax = cfg.xMax;
+      const yMin = cfg.yMin, yMax = cfg.yMax;
+      const sx = x => pad.l + ((x - xMin) / (xMax - xMin || 1)) * pw;
+      const sy = y => pad.t + ph - ((y - yMin) / (yMax - yMin || 1)) * ph;
+
+      // Grade
+      ctx.strokeStyle = '#e7edf6';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gx = pad.l + (pw * i) / 4;
+        const gy = pad.t + (ph * i) / 4;
+        ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+      }
+
+      // Eixos
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t);
+      ctx.lineTo(pad.l, pad.t + ph);
+      ctx.lineTo(pad.l + pw, pad.t + ph);
+      ctx.stroke();
+
+      // Linha y=0 se dentro do intervalo
+      if (yMin < 0 && yMax > 0) {
+        const y0 = sy(0);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(pad.l + pw, y0); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Rótulos numéricos dos eixos
+      ctx.fillStyle = '#5b6b82';
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        const yv = yMin + ((yMax - yMin) * (4 - i)) / 4;
+        ctx.fillText(U.fmt(yv, cfg.yDec ?? 1), pad.l - 6, pad.t + (ph * i) / 4 + 3);
+      }
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= 4; i++) {
+        const xv = xMin + ((xMax - xMin) * i) / 4;
+        ctx.fillText(U.fmt(xv, cfg.xDec ?? 1), pad.l + (pw * i) / 4, pad.t + ph + 14);
+      }
+
+      // Nomes dos eixos
+      ctx.fillStyle = '#14233d';
+      ctx.font = '700 11px "Nunito Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(cfg.xLabel || '', pad.l + pw / 2, h - 5);
+      ctx.save();
+      ctx.translate(12, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(cfg.yLabel || '', 0, 0);
+      ctx.restore();
+
+      // Linha vertical de referência opcional (ex: ângulo crítico)
+      if (cfg.vLine != null && cfg.vLine >= xMin && cfg.vLine <= xMax) {
+        const vx = sx(cfg.vLine);
+        ctx.strokeStyle = '#ef4444';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(vx, pad.t); ctx.lineTo(vx, pad.t + ph); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '700 10px "Nunito Sans", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(cfg.vLineLabel || '', Math.min(vx + 4, pad.l + pw - 50), pad.t + 12);
+      }
+
+      // Curva principal
+      if (cfg.points && cfg.points.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad.l, pad.t, pw, ph);
+        ctx.clip();
+        ctx.strokeStyle = cfg.color || '#14233d';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        let started = false;
+        for (const p of cfg.points) {
+          if (!Number.isFinite(p.y) || Math.abs(p.y) > (yMax - yMin) * 8) {
+            started = false;
+            continue;
+          }
+          const px = sx(p.x), py = sy(p.y);
+          if (!started) { ctx.moveTo(px, py); started = true; }
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Pontos coloridos extras (ex: dispersão)
+      if (cfg.coloredDots) {
+        for (const d of cfg.coloredDots) {
+          ctx.fillStyle = d.color;
+          ctx.beginPath(); ctx.arc(sx(d.x), sy(d.y), 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+        }
+      }
+
+      // Marcador laranja #ff690b no estado atual
+      if (cfg.marker && Number.isFinite(cfg.marker.x) && Number.isFinite(cfg.marker.y)) {
+        const mx = U.clamp(sx(cfg.marker.x), pad.l, pad.l + pw);
+        const my = U.clamp(sy(cfg.marker.y), pad.t, pad.t + ph);
+        ctx.fillStyle = 'rgba(255,105,11,0.22)';
+        ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff690b';
+        ctx.beginPath(); ctx.arc(mx, my, 4.8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+    }
+
+    /* =========================================================================
+       DEFINIÇÃO DOS 14 MÓDULOS (METADADOS + EXPLICAÇÕES)
+       ========================================================================= */
+    const MODULES = [
+      { id: 'w1', num: 1, cat: 'waves', title: 'Ondas e suas propriedades', dragHint: '',
+        explain: '<p>Uma <strong>onda</strong> é uma perturbação que se propaga transportando <strong>energia</strong>, sem transportar matéria.</p><ul><li><strong>Amplitude (A):</strong> deslocamento máximo a partir da linha de equilíbrio.</li><li><strong>Comprimento de onda (&lambda;):</strong> distância entre duas cristas ou dois vales consecutivos.</li><li><strong>Frequência (f) e Período (T):</strong> f = 1/T representa quantas oscilações ocorrem por segundo (Hz).</li><li><strong>Equação fundamental:</strong> v = &lambda; &middot; f. A velocidade depende exclusivamente das propriedades do meio.</li></ul>' },
+      { id: 'w2', num: 2, cat: 'waves', title: 'Ondas transversais e longitudinais', dragHint: '',
+        explain: '<p>As ondas mecânicas classificam-se conforme a direção de vibração das partículas em relação à propagação:</p><ul><li><strong>Transversal:</strong> as partículas oscilam perpendicularmente à direção de propagação (ex: corda vibrante, luz).</li><li><strong>Longitudinal:</strong> as partículas oscilam na mesma direção da propagação, formando zonas de <strong>compressão</strong> e <strong>rarefação</strong> (ex: som no ar).</li></ul>' },
+      { id: 'w3', num: 3, cat: 'waves', title: 'Reflexão e refração de ondas', dragHint: '',
+        explain: '<p><strong>Reflexão:</strong> ocorre quando a onda atinge um obstáculo e retorna ao meio de origem. Em extremidade <strong>fixa</strong> há inversão de fase (180°); em extremidade <strong>livre</strong> a fase é preservada.</p><p><strong>Refração:</strong> ocorre na passagem entre meios com velocidades diferentes. A <strong>frequência f permanece constante</strong>, enquanto a velocidade e o comprimento de onda mudam seguindo a Lei de Snell: sen(&theta;<sub>1</sub>)/v<sub>1</sub> = sen(&theta;<sub>2</sub>)/v<sub>2</sub>.</p>' },
+      { id: 'w4', num: 4, cat: 'waves', title: 'Difração', dragHint: '',
+        explain: '<p>A <strong>difração</strong> é a capacidade das ondas de contornar obstáculos ou se espalhar ao atravessar aberturas.</p><ul><li>Pelo Princípio de Huygens, cada ponto da abertura atua como fonte de ondas secundárias circulares.</li><li>O fenômeno é mais acentuado quando a largura da abertura <strong>a</strong> é comparável ou menor que o comprimento de onda <strong>&lambda;</strong>.</li></ul>' },
+      { id: 'w5', num: 5, cat: 'waves', title: 'Interferência', dragHint: 'Arraste a Sonda P no canvas',
+        explain: '<p>A <strong>interferência</strong> é a superposição de duas ou mais ondas no mesmo ponto do espaço.</p><ul><li><strong>Construtiva:</strong> ondas em fase se reforçam (&Delta;r = m&middot;&lambda;, para fontes em fase).</li><li><strong>Destrutiva:</strong> ondas em oposição de fase se cancelam (&Delta;r = (m + 1/2)&middot;&lambda;).</li></ul>' },
+      { id: 'w6', num: 6, cat: 'waves', title: 'Ondas estacionárias', dragHint: '',
+        explain: '<p>Ondas estacionárias surgem da superposição de duas ondas idênticas viajando em sentidos opostos em um meio limitado (como uma corda de violão com extremidades fixas).</p><ul><li><strong>Nós (N):</strong> pontos de amplitude nula.</li><li><strong>Ventres (V):</strong> pontos de amplitude máxima.</li><li><strong>Harmônicos:</strong> apenas frequências f<sub>n</sub> = n&middot;v/(2L) entram em ressonância.</li></ul>' },
+      { id: 'w7', num: 7, cat: 'waves', title: 'Som e efeito Doppler', dragHint: '',
+        explain: '<p>O <strong>Efeito Doppler</strong> é a alteração na frequência percebida por um observador devido ao movimento relativo entre a fonte sonora e o observador.</p><ul><li>Na <strong>aproximação</strong>, as frentes de onda se comprimem (&lambda;\' menor &rarr; som mais agudo).</li><li>No <strong>afastamento</strong>, as frentes se afastam (&lambda;\' maior &rarr; som mais grave).</li><li>Quando |v<sub>s</sub>| &ge; v<sub>som</sub>, forma-se uma onda de choque (Cone de Mach).</li></ul>' },
+      { id: 'o1', num: 8, cat: 'optics', title: 'Propagação da luz', dragHint: 'Arraste a fonte e os obstáculos',
+        explain: '<p>Em meios homogêneos e transparentes, a luz se propaga em <strong>linha reta</strong>.</p><ul><li>Uma <strong>fonte pontual</strong> produz apenas sombra nítida (Umbra).</li><li>Uma <strong>fonte extensa</strong> produz uma região totalmente escura (<strong>Umbra</strong>) cercada por uma região parcialmente iluminada (<strong>Penumbra</strong>).</li></ul>' },
+      { id: 'o2', num: 9, cat: 'optics', title: 'Reflexão da luz', dragHint: 'Arraste a fonte ou gire o espelho',
+        explain: '<p>Na <strong>reflexão regular</strong> em um espelho plano, o raio incidente, a reta normal e o raio refletido são coplanares, e o ângulo de incidência é igual ao ângulo de reflexão: <strong>i = r</strong>.</p>' },
+      { id: 'o3', num: 10, cat: 'optics', title: 'Espelhos planos e esféricos', dragHint: 'Arraste o objeto no canvas',
+        explain: '<p><strong>Espelho Plano:</strong> forma imagem virtual, direita, de mesmo tamanho e simétrica (p = |p\'|).</p><p><strong>Espelhos Esféricos (Côncavo e Convexo):</strong> obedecem à Equação de Gauss 1/f = 1/p + 1/p\' e aumento linear A = -p\'/p. Espelhos côncavos (f &gt; 0) podem gerar imagens reais ou virtuais; espelhos convexos (f &lt; 0) geram sempre imagens virtuais, direitas e menores.</p>' },
+      { id: 'o4', num: 11, cat: 'optics', title: 'Refração da luz', dragHint: 'Arraste o laser para mudar o ângulo',
+        explain: '<p>A <strong>refração</strong> ocorre quando a luz muda de meio, alterando sua velocidade e geralmente sua direção, segundo a <strong>Lei de Snell-Descartes</strong>: n<sub>1</sub>&middot;sen(i) = n<sub>2</sub>&middot;sen(r).</p><p>Quando a luz passa de um meio mais refringente para um menos refringente (n<sub>1</sub> &gt; n<sub>2</sub>) com ângulo i &ge; &theta;<sub>L</sub>, ocorre a <strong>Reflexão Total Interna</strong>.</p>' },
+      { id: 'o5', num: 12, cat: 'optics', title: 'Lentes convergentes e divergentes', dragHint: 'Arraste o objeto no canvas',
+        explain: '<p><strong>Lentes delgadas</strong> desviam a luz por refração e seguem a Equação de Gauss 1/f = 1/p + 1/p\' e vergência V = 1/f (em dioptrias, com f em metros).</p><ul><li><strong>Convergente (f &gt; 0):</strong> aproxima raios paralelos ao eixo principal.</li><li><strong>Divergente (f &lt; 0):</strong> afasta raios paralelos, formando sempre imagem virtual, direita e menor.</li></ul>' },
+      { id: 'o6', num: 13, cat: 'optics', title: 'Formação de imagens', dragHint: 'Arraste o objeto ou clique nos casos',
+        explain: '<p>Este módulo integrador permite comparar os 5 casos clássicos de formação de imagens em espelhos esféricos e lentes delgadas (p &gt; 2f, p = 2f, f &lt; p &lt; 2f, p = f e p &lt; f), destacando automaticamente a região atual na tabela-mapa.</p>' },
+      { id: 'o7', num: 14, cat: 'optics', title: 'Dispersão da luz', dragHint: '',
+        explain: '<p>A luz branca é composta por todas as cores do espectro visível. No vidro, o índice de refração varia ligeiramente com o comprimento de onda (<strong>Equação de Cauchy</strong>): a luz <strong>violeta</strong> sofre maior desvio e a <strong>vermelha</strong> menor desvio, separando o feixe nas 7 cores do arco-íris.</p>' }
+    ];
+
+    /* =========================================================================
+       ESTADO GLOBAL DA APLICAÇÃO
+       ========================================================================= */
+    const AppState = {
+      modId: 'w1',
+      playing: true,
+      speed: 1,
+      time: 0,
+      challengeMode: false,
+      dragging: null,
+      // Parâmetros independentes por módulo
+      p: {}
+    };
+
+    function getDefaultParams() {
+      return {
+        w1: { A: 1.2, f: 2.0, lam: 4.0, v: 8.0, dir: 1, lock: 'v', medium: 'custom', chartMode: 'yt' },
+        w2: { type: 'both', A: 1.0, f: 1.5, v: 6.0, dir: 1 },
+        w3: { sub: 'reflect', endType: 'fixed', waveForm: 'pulse', pulseT0: 0, v1: 10, v2: 6, theta1: 35, f: 2.0 },
+        w4: { slits: 1, lam: 28, a: 32, barrierX: 0.36, d: 80 },
+        w5: { f: 1.8, A: 1.0, d: 110, dphi: 0, showLines: true, probeX: 0.72, probeY: 0.36 },
+        w6: { n: 3, L: 2.0, v: 40, A: 1.0 },
+        w7: { vs: 120, vo: 0, f0: 440, v: 340, obsSide: 1, pulses: [] },
+        o1: { lightOn: true, sourceType: 'point', srcX: 0.14, srcY: 0.5, srcRadius: 24, obstacles: [{ x: 0.48, y: 0.5, h: 90 }] },
+        o2: { incDeg: 35, mirrorDeg: 0 },
+        o3: { kind: 'concave', f: 90, p: 180, h: 55 },
+        o4: { m1: 'air', m2: 'water', n1: 1.00, n2: 1.33, incDeg: 40 },
+        o5: { kind: 'converging', f: 95, p: 185, h: 55 },
+        o6: { inst: 'convLens', f: 90, p: 150, h: 52 },
+        o7: { apexDeg: 60, incDeg: 48, material: 'flint', showLabels: true }
+      };
+    }
+
+    AppState.p = getDefaultParams();
+
+    /* =========================================================================
+       CONSTRUTOR DE CONTROLES DO PAINEL DIREITO
+       ========================================================================= */
+    const DOM = {
+      simCanvas: document.getElementById('simCanvas'),
+      simWrap: document.getElementById('simCanvasWrap'),
+      chartCanvas: document.getElementById('chartCanvas'),
+      chartWrap: document.getElementById('chartCanvasWrap'),
+      controls: document.getElementById('controlsPanel'),
+      kpiGrid: document.getElementById('kpiGrid'),
+      formulaList: document.getElementById('formulaList'),
+      analysisResult: document.getElementById('analysisResult'),
+      extraAnalysis: document.getElementById('extraAnalysisArea'),
+      chartTitle: document.getElementById('chartTitle'),
+      chartPills: document.getElementById('chartModePills'),
+      expBadge: document.getElementById('currentExpBadge'),
+      dragHint: document.getElementById('dragHint')
+    };
+
+    function addSlider(parent, { label, unit, min, max, step, value, dec = 1, onChange }) {
+      const grp = document.createElement('div');
+      grp.className = 'ctrl-group';
+      grp.innerHTML = `
+        <div class="ctrl-top">
+          <span class="ctrl-label">${label}</span>
+          <div class="num-wrap">
+            <input type="text" class="num-input" value="${U.fmt(value, dec)}" />
+            <span class="unit-tag">${unit}</span>
+          </div>
+        </div>
+        <input type="range" min="${min}" max="${max}" step="${step}" value="${value}" />
+      `;
+      const num = grp.querySelector('.num-input');
+      const rng = grp.querySelector('input[type="range"]');
+
+      rng.addEventListener('input', () => {
+        const v = Number(rng.value);
+        num.value = U.fmt(v, dec);
+        onChange(v);
+      });
+      num.addEventListener('change', () => {
+        let v = U.parse(num.value);
+        if (Number.isNaN(v)) v = Number(rng.value);
+        v = U.clamp(v, min, max);
+        rng.value = v;
+        num.value = U.fmt(v, dec);
+        onChange(v);
+      });
+      parent.appendChild(grp);
+      return { rng, num };
+    }
+
+    function addPills(parent, label, options, activeVal, onChange) {
+      const grp = document.createElement('div');
+      grp.className = 'ctrl-group';
+      grp.innerHTML = `<span class="ctrl-label">${label}</span><div class="pill-row"></div>`;
+      const row = grp.querySelector('.pill-row');
+      options.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = `pill ${opt.val === activeVal ? 'active' : ''}`;
+        b.textContent = opt.label;
+        b.onclick = () => {
+          row.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          onChange(opt.val);
+        };
+        row.appendChild(b);
+      });
+      parent.appendChild(grp);
+    }
+
+    function addSelect(parent, label, options, activeVal, onChange) {
+      const grp = document.createElement('div');
+      grp.className = 'ctrl-group';
+      grp.innerHTML = `<span class="ctrl-label">${label}</span><select class="ctrl-select"></select>`;
+      const sel = grp.querySelector('select');
+      options.forEach(o => {
+        const op = document.createElement('option');
+        op.value = o.val; op.textContent = o.label;
+        if (o.val === activeVal) op.selected = true;
+        sel.appendChild(op);
+      });
+      sel.onchange = () => onChange(sel.value);
+      parent.appendChild(grp);
+    }
+
+    function buildControls() {
+      const c = DOM.controls;
+      c.innerHTML = '';
+      const id = AppState.modId;
+      const s = AppState.p[id];
+
+      if (id === 'w1') {
+        addSelect(c, 'Meio de propagação', [
+          { val: 'custom', label: 'Personalizado' },
+          { val: 'corda', label: 'Corda tensa (v = 20 m/s)' },
+          { val: 'agua', label: 'Água rasa (v = 12 m/s)' },
+          { val: 'ar', label: 'Ar / Som (v = 340 m/s)' }
+        ], s.medium, val => {
+          s.medium = val;
+          if (val === 'corda') s.v = 20;
+          else if (val === 'agua') s.v = 12;
+          else if (val === 'ar') s.v = 340;
+          s.lam = s.v / s.f;
+          buildControls(); updateAnalysis();
+        });
+        addPills(c, 'Manter fixo ao alterar:', [
+          { val: 'v', label: 'Velocidade v' },
+          { val: 'f', label: 'Frequência f' },
+          { val: 'lam', label: 'Comp. λ' }
+        ], s.lock, v => { s.lock = v; });
+        addSlider(c, { label: 'Amplitude (A)', unit: 'm', min: 0.2, max: 2.5, step: 0.1, value: s.A, dec: 1, onChange: v => { s.A = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Frequência (f)', unit: 'Hz', min: 0.5, max: 10, step: 0.1, value: s.f, dec: 1, onChange: v => {
+          s.f = v;
+          if (s.lock === 'v') s.lam = s.v / s.f;
+          else s.v = s.lam * s.f;
+          buildControls(); updateAnalysis();
+        } });
+        addSlider(c, { label: 'Comprimento de onda (λ)', unit: 'm', min: 0.5, max: 100, step: 0.5, value: U.clamp(s.lam, 0.5, 100), dec: 2, onChange: v => {
+          s.lam = v;
+          if (s.lock === 'v') s.f = U.clamp(s.v / s.lam, 0.5, 20);
+          else s.v = s.lam * s.f;
+          buildControls(); updateAnalysis();
+        } });
+        addSlider(c, { label: 'Velocidade (v)', unit: 'm/s', min: 2, max: 350, step: 1, value: U.clamp(s.v, 2, 350), dec: 1, onChange: v => {
+          s.v = v; s.medium = 'custom';
+          if (s.lock === 'lam') s.f = s.v / s.lam;
+          else s.lam = s.v / s.f;
+          buildControls(); updateAnalysis();
+        } });
+        addPills(c, 'Sentido de propagação', [{ val: 1, label: 'Direita (+x)' }, { val: -1, label: 'Esquerda (−x)' }], s.dir, v => { s.dir = v; });
+      }
+      else if (id === 'w2') {
+        addPills(c, 'Modelo de Onda', [
+          { val: 'trans', label: 'Transversal' },
+          { val: 'long', label: 'Longitudinal' },
+          { val: 'both', label: 'Ambas' }
+        ], s.type, v => { s.type = v; updateAnalysis(); });
+        addSlider(c, { label: 'Amplitude (A)', unit: 'm', min: 0.2, max: 2.0, step: 0.1, value: s.A, dec: 1, onChange: v => { s.A = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Frequência (f)', unit: 'Hz', min: 0.5, max: 4.0, step: 0.1, value: s.f, dec: 1, onChange: v => { s.f = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Velocidade (v)', unit: 'm/s', min: 2, max: 16, step: 0.5, value: s.v, dec: 1, onChange: v => { s.v = v; updateAnalysis(); } });
+        addPills(c, 'Sentido', [{ val: 1, label: 'Direita (+x)' }, { val: -1, label: 'Esquerda (−x)' }], s.dir, v => { s.dir = v; });
+      }
+      else if (id === 'w3') {
+        addPills(c, 'Fenômeno', [{ val: 'reflect', label: 'Reflexão (1D)' }, { val: 'refract', label: 'Refração (2D)' }], s.sub, v => { s.sub = v; buildControls(); updateAnalysis(); });
+        if (s.sub === 'reflect') {
+          addPills(c, 'Tipo de extremidade', [{ val: 'fixed', label: 'Fixa (inverte)' }, { val: 'free', label: 'Livre (mantém)' }], s.endType, v => { s.endType = v; updateAnalysis(); });
+          addPills(c, 'Forma de onda', [{ val: 'pulse', label: 'Pulso' }, { val: 'sine', label: 'Contínua' }], s.waveForm, v => { s.waveForm = v; s.pulseT0 = AppState.time; updateAnalysis(); });
+          const b = document.createElement('button');
+          b.className = 'btn btn-primary btn-sm';
+          b.textContent = 'Disparar novo pulso';
+          b.onclick = () => { s.pulseT0 = AppState.time; };
+          c.appendChild(b);
+        } else {
+          addSlider(c, { label: 'Velocidade Meio 1 (v₁)', unit: 'm/s', min: 2, max: 20, step: 0.5, value: s.v1, dec: 1, onChange: v => { s.v1 = v; updateAnalysis(); } });
+          addSlider(c, { label: 'Velocidade Meio 2 (v₂)', unit: 'm/s', min: 2, max: 20, step: 0.5, value: s.v2, dec: 1, onChange: v => { s.v2 = v; updateAnalysis(); } });
+          addSlider(c, { label: 'Ângulo de incidência (θ₁)', unit: '°', min: 0, max: 80, step: 1, value: s.theta1, dec: 0, onChange: v => { s.theta1 = v; updateAnalysis(); } });
+          addSlider(c, { label: 'Frequência (f constante)', unit: 'Hz', min: 1, max: 5, step: 0.2, value: s.f, dec: 1, onChange: v => { s.f = v; updateAnalysis(); } });
+        }
+      }
+      else if (id === 'w4') {
+        addPills(c, 'Número de aberturas', [{ val: 1, label: '1 Fenda' }, { val: 2, label: '2 Fendas' }], s.slits, v => { s.slits = v; buildControls(); updateAnalysis(); });
+        addSlider(c, { label: 'Comprimento de onda (λ)', unit: 'mm', min: 12, max: 52, step: 1, value: s.lam, dec: 0, onChange: v => { s.lam = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Largura da abertura (a)', unit: 'mm', min: 12, max: 110, step: 2, value: s.a, dec: 0, onChange: v => { s.a = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Posição da barreira', unit: '%', min: 22, max: 55, step: 1, value: Math.round(s.barrierX * 100), dec: 0, onChange: v => { s.barrierX = v / 100; } });
+        if (s.slits === 2) {
+          addSlider(c, { label: 'Separação entre fendas (d)', unit: 'mm', min: 40, max: 140, step: 2, value: s.d, dec: 0, onChange: v => { s.d = v; updateAnalysis(); } });
+        }
+      }
+      else if (id === 'w5') {
+        addSlider(c, { label: 'Frequência (f)', unit: 'Hz', min: 0.8, max: 3.5, step: 0.1, value: s.f, dec: 1, onChange: v => { s.f = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Amplitude (A)', unit: 'u', min: 0.4, max: 1.5, step: 0.1, value: s.A, dec: 1, onChange: v => { s.A = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Distância entre fontes (d)', unit: 'px', min: 40, max: 200, step: 4, value: s.d, dec: 0, onChange: v => { s.d = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Diferença de fase (Δφ)', unit: '°', min: 0, max: 360, step: 15, value: s.dphi, dec: 0, onChange: v => { s.dphi = v; updateAnalysis(); } });
+        addPills(c, 'Linhas nodais/antinodais', [{ val: true, label: 'Mostrar' }, { val: false, label: 'Ocultar' }], s.showLines, v => { s.showLines = v; });
+      }
+      else if (id === 'w6') {
+        addSlider(c, { label: 'Harmônico / Ventres (n)', unit: 'º', min: 1, max: 8, step: 1, value: s.n, dec: 0, onChange: v => { s.n = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Comprimento da corda (L)', unit: 'm', min: 0.5, max: 4.0, step: 0.1, value: s.L, dec: 1, onChange: v => { s.L = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Velocidade na corda (v)', unit: 'm/s', min: 10, max: 120, step: 2, value: s.v, dec: 0, onChange: v => { s.v = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Amplitude (A)', unit: 'cm', min: 0.3, max: 1.5, step: 0.1, value: s.A, dec: 1, onChange: v => { s.A = v; updateAnalysis(); } });
+      }
+      else if (id === 'w7') {
+        addSlider(c, { label: 'Velocidade da fonte (vₛ)', unit: 'm/s', min: -400, max: 400, step: 10, value: s.vs, dec: 0, onChange: v => { s.vs = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Velocidade observador (vₒ)', unit: 'm/s', min: -100, max: 100, step: 5, value: s.vo, dec: 0, onChange: v => { s.vo = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Frequência emitida (f₀)', unit: 'Hz', min: 100, max: 1000, step: 10, value: s.f0, dec: 0, onChange: v => { s.f0 = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Velocidade do som (v)', unit: 'm/s', min: 300, max: 380, step: 2, value: s.v, dec: 0, onChange: v => { s.v = v; updateAnalysis(); } });
+        addPills(c, 'Posição do Observador', [{ val: 1, label: 'À frente (direita)' }, { val: -1, label: 'Atrás (esquerda)' }], s.obsSide, v => { s.obsSide = v; updateAnalysis(); });
+      }
+      else if (id === 'o1') {
+        addPills(c, 'Fonte Luminosa', [{ val: true, label: 'Ligada' }, { val: false, label: 'Desligada' }], s.lightOn, v => { s.lightOn = v; updateAnalysis(); });
+        addPills(c, 'Tipo de Fonte', [{ val: 'point', label: 'Pontual' }, { val: 'extended', label: 'Extensa (Penumbra)' }], s.sourceType, v => { s.sourceType = v; buildControls(); updateAnalysis(); });
+        if (s.sourceType === 'extended') {
+          addSlider(c, { label: 'Raio da fonte extensa', unit: 'px', min: 10, max: 46, step: 2, value: s.srcRadius, dec: 0, onChange: v => { s.srcRadius = v; updateAnalysis(); } });
+        }
+        const row = document.createElement('div');
+        row.className = 'toolbar-left';
+        const bAdd = document.createElement('button');
+        bAdd.className = 'btn btn-soft btn-sm'; bAdd.textContent = '+ Obstáculo';
+        bAdd.onclick = () => {
+          if (s.obstacles.length < 3) {
+            s.obstacles.push({ x: 0.4 + s.obstacles.length * 0.14, y: 0.35 + s.obstacles.length * 0.15, h: 70 });
+            updateAnalysis();
+          }
+        };
+        const bRem = document.createElement('button');
+        bRem.className = 'btn btn-outline btn-sm'; bRem.textContent = '− Remover';
+        bRem.onclick = () => { if (s.obstacles.length > 1) { s.obstacles.pop(); updateAnalysis(); } };
+        row.append(bAdd, bRem);
+        c.appendChild(row);
+      }
+      else if (id === 'o2') {
+        addSlider(c, { label: 'Ângulo de incidência (i)', unit: '°', min: 0, max: 85, step: 1, value: s.incDeg, dec: 0, onChange: v => { s.incDeg = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Orientação do espelho', unit: '°', min: -45, max: 45, step: 1, value: s.mirrorDeg, dec: 0, onChange: v => { s.mirrorDeg = v; updateAnalysis(); } });
+      }
+      else if (id === 'o3') {
+        addPills(c, 'Tipo de Espelho', [
+          { val: 'plane', label: 'Plano' },
+          { val: 'concave', label: 'Côncavo' },
+          { val: 'convex', label: 'Convexo' }
+        ], s.kind, v => { s.kind = v; buildControls(); updateAnalysis(); });
+        if (s.kind !== 'plane') {
+          addSlider(c, { label: 'Distância focal |f|', unit: 'cm', min: 40, max: 160, step: 5, value: s.f, dec: 0, onChange: v => { s.f = v; updateAnalysis(); } });
+        }
+        addSlider(c, { label: 'Distância do objeto (p)', unit: 'cm', min: 25, max: 300, step: 5, value: s.p, dec: 0, onChange: v => { s.p = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Altura do objeto (h)', unit: 'cm', min: 20, max: 90, step: 2, value: s.h, dec: 0, onChange: v => { s.h = v; updateAnalysis(); } });
+      }
+      else if (id === 'o4') {
+        const mediaOpts = [
+          { val: 'air', label: 'Ar (n = 1,00)' },
+          { val: 'water', label: 'Água (n = 1,33)' },
+          { val: 'acrylic', label: 'Acrílico (n = 1,49)' },
+          { val: 'glass', label: 'Vidro (n = 1,52)' },
+          { val: 'diamond', label: 'Diamante (n = 2,42)' },
+          { val: 'custom', label: 'Personalizado' }
+        ];
+        const mMap = { air: 1.00, water: 1.33, acrylic: 1.49, glass: 1.52, diamond: 2.42 };
+        addSelect(c, 'Meio 1 (Superior)', mediaOpts, s.m1, val => { s.m1 = val; if (mMap[val]) s.n1 = mMap[val]; buildControls(); updateAnalysis(); });
+        addSlider(c, { label: 'Índice n₁', unit: '', min: 1.00, max: 2.60, step: 0.01, value: s.n1, dec: 2, onChange: v => { s.n1 = v; s.m1 = 'custom'; updateAnalysis(); } });
+        addSelect(c, 'Meio 2 (Inferior)', mediaOpts, s.m2, val => { s.m2 = val; if (mMap[val]) s.n2 = mMap[val]; buildControls(); updateAnalysis(); });
+        addSlider(c, { label: 'Índice n₂', unit: '', min: 1.00, max: 2.60, step: 0.01, value: s.n2, dec: 2, onChange: v => { s.n2 = v; s.m2 = 'custom'; updateAnalysis(); } });
+        addSlider(c, { label: 'Ângulo de incidência (i)', unit: '°', min: 0, max: 89, step: 1, value: s.incDeg, dec: 0, onChange: v => { s.incDeg = v; updateAnalysis(); } });
+      }
+      else if (id === 'o5') {
+        addPills(c, 'Tipo de Lente', [{ val: 'converging', label: 'Convergente' }, { val: 'diverging', label: 'Divergente' }], s.kind, v => { s.kind = v; updateAnalysis(); });
+        addSlider(c, { label: 'Distância focal |f|', unit: 'cm', min: 40, max: 150, step: 5, value: s.f, dec: 0, onChange: v => { s.f = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Distância do objeto (p)', unit: 'cm', min: 25, max: 280, step: 5, value: s.p, dec: 0, onChange: v => { s.p = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Altura do objeto (h)', unit: 'cm', min: 20, max: 85, step: 2, value: s.h, dec: 0, onChange: v => { s.h = v; updateAnalysis(); } });
+      }
+      else if (id === 'o6') {
+        addSelect(c, 'Instrumento Óptico', [
+          { val: 'convLens', label: 'Lente Convergente' },
+          { val: 'divLens', label: 'Lente Divergente' },
+          { val: 'concMirror', label: 'Espelho Côncavo' },
+          { val: 'convMirror', label: 'Espelho Convexo' }
+        ], s.inst, v => { s.inst = v; updateAnalysis(); });
+        addPills(c, 'Cenários Notáveis', [
+          { val: 2.5, label: 'p > 2f' },
+          { val: 2.0, label: 'p = 2f' },
+          { val: 1.45, label: 'f < p < 2f' },
+          { val: 1.0, label: 'p = f' },
+          { val: 0.6, label: 'p < f' }
+        ], -1, mult => { s.p = Math.round(s.f * mult); buildControls(); updateAnalysis(); });
+        addSlider(c, { label: 'Distância focal |f|', unit: 'cm', min: 50, max: 130, step: 5, value: s.f, dec: 0, onChange: v => { s.f = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Distância do objeto (p)', unit: 'cm', min: 25, max: 260, step: 5, value: s.p, dec: 0, onChange: v => { s.p = v; updateAnalysis(); } });
+      }
+      else if (id === 'o7') {
+        addSelect(c, 'Material do Prisma', [
+          { val: 'crown', label: 'Vidro Crown (baixa dispersão)' },
+          { val: 'flint', label: 'Vidro Flint (alta dispersão)' },
+          { val: 'acrylic', label: 'Acrílico' },
+          { val: 'diamond', label: 'Diamante (dispersão extrema)' }
+        ], s.material, v => { s.material = v; updateAnalysis(); });
+        addSlider(c, { label: 'Ângulo do vértice (A)', unit: '°', min: 30, max: 75, step: 1, value: s.apexDeg, dec: 0, onChange: v => { s.apexDeg = v; updateAnalysis(); } });
+        addSlider(c, { label: 'Ângulo de incidência (i)', unit: '°', min: 20, max: 80, step: 1, value: s.incDeg, dec: 0, onChange: v => { s.incDeg = v; updateAnalysis(); } });
+        addPills(c, 'Rótulos de λ (nm)', [{ val: true, label: 'Mostrar' }, { val: false, label: 'Ocultar' }], s.showLabels, v => { s.showLabels = v; });
+      }
+    }
+
+    /* =========================================================================
+       ANÁLISE FÍSICA (KPIS + FÓRMULAS KATEX + RESULTADO)
+       ========================================================================= */
+    function setKPIs(items) {
+      DOM.kpiGrid.innerHTML = items.map(it => `
+        <div class="kpi-card ${it.hi ? 'highlight' : ''}">
+          <span class="kpi-label">${it.label}</span>
+          <span class="kpi-val">${it.val}</span>
+        </div>`).join('');
+    }
+
+    function setFormulas(list) {
+      DOM.formulaList.innerHTML = '';
+      list.forEach(f => {
+        const d = document.createElement('div');
+        d.className = 'formula-item';
+        U.renderTex(d, f.tex, f.fb);
+        DOM.formulaList.appendChild(d);
+      });
+    }
+
+    function solveGauss(fSigned, p, h) {
+      if (Math.abs(p - fSigned) < 0.5) {
+        return { p2: Infinity, A: Infinity, h2: Infinity, desc: 'Imagem imprópria (formada no infinito — raios emergem paralelos)' };
+      }
+      const p2 = (fSigned * p) / (p - fSigned);
+      const A = -p2 / p;
+      const h2 = A * h;
+      const nat = p2 > 0 ? 'Real' : 'Virtual';
+      const ori = A >= 0 ? 'Direita' : 'Invertida';
+      const tam = Math.abs(Math.abs(A) - 1) < 0.04 ? 'Mesmo tamanho' : (Math.abs(A) > 1 ? 'Maior' : 'Menor');
+      return { p2, A, h2, desc: `Imagem ${nat}, ${ori} e ${tam}` };
+    }
+
+    const PRISM_MATERIALS = {
+      crown:   { A: 1.5046, B: 4200 },
+      flint:   { A: 1.6020, B: 13500 },
+      acrylic: { A: 1.4800, B: 5100 },
+      diamond: { A: 2.3780, B: 22000 }
+    };
+    const SPECTRUM = [
+      { name: 'Vermelho', lam: 700, color: '#ef4444' },
+      { name: 'Laranja',  lam: 610, color: '#f97316' },
+      { name: 'Amarelo',  lam: 580, color: '#eab308' },
+      { name: 'Verde',    lam: 530, color: '#22c55e' },
+      { name: 'Azul',     lam: 470, color: '#3b82f6' },
+      { name: 'Anil',     lam: 440, color: '#4f46e5' },
+      { name: 'Violeta',  lam: 405, color: '#8b5cf6' }
+    ];
+    function cauchyN(matKey, lamNm) {
+      const m = PRISM_MATERIALS[matKey] || PRISM_MATERIALS.flint;
+      return m.A + m.B / (lamNm * lamNm);
+    }
+
+    function updateAnalysis() {
+      const id = AppState.modId;
+      const s = AppState.p[id];
+      DOM.extraAnalysis.innerHTML = '';
+      DOM.chartPills.innerHTML = '';
+
+      if (id === 'w1') {
+        const T = 1 / s.f;
+        const k = (2 * Math.PI) / s.lam;
+        const w = 2 * Math.PI * s.f;
+        setKPIs([
+          { label: 'Velocidade (v)', val: `${U.fmt(s.v, 1)} m/s`, hi: true },
+          { label: 'Comp. Onda (λ)', val: `${U.fmt(s.lam, 2)} m` },
+          { label: 'Frequência (f)', val: `${U.fmt(s.f, 1)} Hz` },
+          { label: 'Período (T)', val: `${U.fmt(T, 2)} s` }
+        ]);
+        setFormulas([
+          { tex: `v = \\lambda \\cdot f = ${U.fmt(s.lam, 2)} \\cdot ${U.fmt(s.f, 1)} = ${U.fmt(s.v, 1)}\\,\\text{m/s}`, fb: `v = λ·f = ${U.fmt(s.v, 1)} m/s` },
+          { tex: `T = \\frac{1}{f} = \\frac{1}{${U.fmt(s.f, 1)}} = ${U.fmt(T, 2)}\\,\\text{s} \\quad | \\quad k = ${U.fmt(k, 2)}\\,\\text{rad/m}`, fb: `T = ${U.fmt(T, 2)} s | k = ${U.fmt(k, 2)} rad/m` }
+        ]);
+        DOM.analysisResult.textContent = `Onda senoidal propagando-se para a ${s.dir > 0 ? 'direita (+x)' : 'esquerda (−x)'} com ω = ${U.fmt(w, 1)} rad/s.`;
+        DOM.chartTitle.textContent = s.chartMode === 'yt' ? 'Deslocamento y(t) em x = 0' : 'Comprimento de onda λ × Frequência f';
+        [{ val: 'yt', label: 'y × t' }, { val: 'lf', label: 'λ × f' }].forEach(o => {
+          const b = document.createElement('button');
+          b.className = `pill ${s.chartMode === o.val ? 'active' : ''}`;
+          b.textContent = o.label;
+          b.onclick = () => { s.chartMode = o.val; updateAnalysis(); };
+          DOM.chartPills.appendChild(b);
+        });
+      }
+      else if (id === 'w2') {
+        const lam = s.v / s.f;
+        const T = 1 / s.f;
+        setKPIs([
+          { label: 'Comp. Onda (λ)', val: `${U.fmt(lam, 2)} m`, hi: true },
+          { label: 'Período (T)', val: `${U.fmt(T, 2)} s` },
+          { label: 'Amplitude (A)', val: `${U.fmt(s.A, 1)} m` },
+          { label: 'Velocidade (v)', val: `${U.fmt(s.v, 1)} m/s` }
+        ]);
+        setFormulas([
+          { tex: `\\lambda = \\frac{v}{f} = \\frac{${U.fmt(s.v, 1)}}{${U.fmt(s.f, 1)}} = ${U.fmt(lam, 2)}\\,\\text{m}`, fb: `λ = v/f = ${U.fmt(lam, 2)} m` }
+        ]);
+        DOM.analysisResult.textContent = 'A partícula guia laranja oscila em torno da posição de equilíbrio sem ser transportada pela onda.';
+        DOM.chartTitle.textContent = 'Deslocamento da Partícula Guia × Tempo';
+      }
+      else if (id === 'w3') {
+        if (s.sub === 'reflect') {
+          setKPIs([
+            { label: 'Extremidade', val: s.endType === 'fixed' ? 'Fixa' : 'Livre', hi: true },
+            { label: 'Defasagem', val: s.endType === 'fixed' ? '180° (π rad)' : '0° (em fase)' }
+          ]);
+          setFormulas([
+            { tex: s.endType === 'fixed' ? `y_{\\text{ref}}(x,t) = -y_{\\text{inc}}(-x,t) \\quad (\\Delta\\phi = \\pi)` : `y_{\\text{ref}}(x,t) = +y_{\\text{inc}}(-x,t) \\quad (\\Delta\\phi = 0)`, fb: 'Inversão ou preservação de fase na barreira' }
+          ]);
+          DOM.analysisResult.textContent = s.endType === 'fixed' ? 'Extremidade fixa: o pulso retorna invertido (inversão de fase de 180°).' : 'Extremidade livre: o pulso retorna do mesmo lado (fase preservada).';
+          DOM.chartTitle.textContent = 'Perfil da Onda Resultante y(x)';
+        } else {
+          const lam1 = s.v1 / s.f, lam2 = s.v2 / s.f;
+          const sin2 = (s.v2 / s.v1) * Math.sin(U.deg2rad(s.theta1));
+          const tir = sin2 > 1;
+          const th2 = tir ? NaN : U.rad2deg(Math.asin(sin2));
+          setKPIs([
+            { label: 'λ₁ (Meio 1)', val: `${U.fmt(lam1, 2)} m` },
+            { label: 'λ₂ (Meio 2)', val: `${U.fmt(lam2, 2)} m` },
+            { label: 'Ângulo θ₂', val: tir ? 'Refl. Total' : `${U.fmt(th2, 1)}°`, hi: true }
+          ]);
+          setFormulas([
+            { tex: `\\frac{\\operatorname{sen}(\\theta_1)}{v_1} = \\frac{\\operatorname{sen}(\\theta_2)}{v_2} \\Rightarrow \\operatorname{sen}(\\theta_2) = ${U.fmt(sin2, 3)}`, fb: `Lei de Snell: sen(θ₂) = ${U.fmt(sin2, 3)}` }
+          ]);
+          DOM.analysisResult.textContent = tir ? 'Reflexão Total! Não há onda refratada no Meio 2.' : `Frequência constante (f = ${U.fmt(s.f, 1)} Hz); θ₂ = ${U.fmt(th2, 1)}°.`;
+          DOM.chartTitle.textContent = 'Ângulo Refratado θ₂ × Ângulo Incidente θ₁';
+        }
+      }
+      else if (id === 'w4') {
+        const ratio = s.lam / s.a;
+        const regime = ratio >= 0.7 ? 'Difração Acentuada' : (ratio >= 0.35 ? 'Difração Moderada' : 'Difração Fraca');
+        const th1 = ratio <= 1 ? `${U.fmt(U.rad2deg(Math.asin(ratio)), 1)}°` : 'Espalhamento total';
+        setKPIs([
+          { label: 'Razão λ / a', val: U.fmt(ratio, 2), hi: true },
+          { label: '1º Mínimo (θ₁)', val: th1 },
+          { label: 'Regime', val: regime }
+        ]);
+        setFormulas([
+          { tex: `\\operatorname{sen}(\\theta_1) = \\frac{\\lambda}{a} = \\frac{${s.lam}}{${s.a}} = ${U.fmt(ratio, 2)}`, fb: `sen(θ₁) = λ/a = ${U.fmt(ratio, 2)}` }
+        ]);
+        DOM.analysisResult.textContent = `${regime}: quanto maior a razão λ/a, mais circulares ficam as frentes de onda após a abertura.`;
+        DOM.chartTitle.textContent = 'Intensidade Relativa I(y) no Anteparo';
+      }
+      else if (id === 'w5') {
+        const lam = 55 / s.f;
+        const { w, h } = { w: DOM.simWrap.clientWidth || 600, h: DOM.simWrap.clientHeight || 400 };
+        const sx = w * 0.28, sy1 = h / 2 - s.d / 2, sy2 = h / 2 + s.d / 2;
+        const px = s.probeX * w, py = s.probeY * h;
+        const r1 = Math.hypot(px - sx, py - sy1);
+        const r2 = Math.hypot(px - sx, py - sy2);
+        const dr = Math.abs(r1 - r2);
+        const eff = (dr / lam + s.dphi / 360) % 1;
+        const distHalf = Math.abs(eff - 0.5);
+        const type = distHalf < 0.12 ? 'Destrutiva (Cancelamento)' : (eff < 0.12 || eff > 0.88 ? 'Construtiva (Reforço)' : 'Intermediária');
+        setKPIs([
+          { label: 'Δr = |r₁ − r₂|', val: `${U.fmt(dr, 1)} px` },
+          { label: 'Razão Δr / λ', val: U.fmt(dr / lam, 2) },
+          { label: 'Na Sonda P', val: type.split(' ')[0], hi: true }
+        ]);
+        setFormulas([
+          { tex: `\\Delta r = |r_1 - r_2| = |${U.fmt(r1, 0)} - ${U.fmt(r2, 0)}| = ${U.fmt(dr, 1)}\\,\\text{px}`, fb: `Δr = ${U.fmt(dr, 1)} px` }
+        ]);
+        DOM.analysisResult.textContent = `Sonda P: Interferência ${type}. Arraste o ponto P no canvas para explorar o padrão.`;
+        DOM.chartTitle.textContent = 'Intensidade Resultante ao Longo da Reta de Detecção';
+      }
+      else if (id === 'w6') {
+        const lam = (2 * s.L) / s.n;
+        const f1 = s.v / (2 * s.L);
+        const fn = s.n * f1;
+        setKPIs([
+          { label: `Freq. f${s.n}`, val: `${U.fmt(fn, 1)} Hz`, hi: true },
+          { label: `Comp. λ${s.n}`, val: `${U.fmt(lam, 2)} m` },
+          { label: 'Nós (N)', val: `${s.n + 1}` },
+          { label: 'Ventres (V)', val: `${s.n}` }
+        ]);
+        setFormulas([
+          { tex: `\\lambda_n = \\frac{2L}{n} = \\frac{2 \\cdot ${U.fmt(s.L, 1)}}{${s.n}} = ${U.fmt(lam, 2)}\\,\\text{m}`, fb: `λn = 2L/n = ${U.fmt(lam, 2)} m` },
+          { tex: `f_n = n \\cdot \\frac{v}{2L} = ${s.n} \\cdot ${U.fmt(f1, 1)} = ${U.fmt(fn, 1)}\\,\\text{Hz}`, fb: `fn = ${U.fmt(fn, 1)} Hz` }
+        ]);
+        DOM.analysisResult.textContent = `${s.n}º Harmônico: ${s.n + 1} nós e ${s.n} ventres. Frequência fundamental f₁ = ${U.fmt(f1, 1)} Hz.`;
+        DOM.chartTitle.textContent = 'Envelope de Amplitude |y_máx(x)| × Posição x';
+      }
+      else if (id === 'w7') {
+        const mach = Math.abs(s.vs) / s.v;
+        const vsEff = s.vs * s.obsSide; // positivo = fonte se aproximando do observador
+        const denom = s.v - vsEff;
+        const fObs = denom > 1 ? s.f0 * ((s.v + s.vo) / denom) : Infinity;
+        const status = mach >= 1 ? 'Regime Supersônico (Cone de Mach)' : (vsEff > 0 ? 'Aproximação (som mais agudo)' : (vsEff < 0 ? 'Afastamento (som mais grave)' : 'Fonte em repouso'));
+        setKPIs([
+          { label: 'Freq. Percebida f\'', val: Number.isFinite(fObs) ? `${U.fmt(fObs, 1)} Hz` : 'Choque!', hi: true },
+          { label: 'Número de Mach', val: `M = ${U.fmt(mach, 2)}` },
+          { label: 'λ\' à frente', val: `${U.fmt(Math.max(0, (s.v - Math.abs(s.vs)) / s.f0), 2)} m` }
+        ]);
+        setFormulas([
+          { tex: `f' = f_0 \\frac{v + v_o}{v - v_s} = ${s.f0} \\cdot \\frac{${s.v} + (${s.vo})}{${s.v} - (${vsEff})} = ${Number.isFinite(fObs) ? U.fmt(fObs, 1) : '\\infty'}\\,\\text{Hz}`, fb: `f' = ${U.fmt(fObs, 1)} Hz` }
+        ]);
+        DOM.analysisResult.textContent = `${status}.`;
+        DOM.chartTitle.textContent = 'Frequência Percebida f\' × Velocidade da Fonte vₛ';
+      }
+      else if (id === 'o1') {
+        const ob = s.obstacles[0];
+        const dObj = Math.max(0.05, ob.x - s.srcX);
+        const dScr = Math.max(0.1, 0.88 - s.srcX);
+        const hSombra = (ob.h * dScr) / dObj;
+        setKPIs([
+          { label: 'Fonte', val: s.sourceType === 'point' ? 'Pontual' : 'Extensa' },
+          { label: 'Obstáculos', val: `${s.obstacles.length}` },
+          { label: 'Sombra Est.', val: `${U.fmt(hSombra, 0)} px`, hi: true }
+        ]);
+        setFormulas([
+          { tex: `\\frac{H_{\\text{sombra}}}{D_{\\text{anteparo}}} = \\frac{H_{\\text{objeto}}}{D_{\\text{objeto}}} \\Rightarrow H_{\\text{sombra}} = ${U.fmt(hSombra, 0)}\\,\\text{px}`, fb: `Semelhança de triângulos: H_sombra = ${U.fmt(hSombra, 0)} px` }
+        ]);
+        DOM.analysisResult.textContent = s.lightOn ? (s.sourceType === 'extended' ? 'Fonte extensa: observe a Umbra (sombra total) e a Penumbra (sombra parcial) no anteparo.' : 'Fonte pontual: sombra nítida formada pela propagação retilínea da luz.') : 'Fonte desligada.';
+        DOM.chartTitle.textContent = 'Perfil de Luminosidade no Anteparo';
+      }
+      else if (id === 'o2') {
+        const dev = 180 - 2 * s.incDeg;
+        setKPIs([
+          { label: 'Incidência (i)', val: `${s.incDeg}°` },
+          { label: 'Reflexão (r)', val: `${s.incDeg}°`, hi: true },
+          { label: 'Desvio (δ)', val: `${dev}°` }
+        ]);
+        setFormulas([
+          { tex: `i = r = ${s.incDeg}^\\circ \\quad | \\quad \\delta = 180^\\circ - 2i = ${dev}^\\circ`, fb: `i = r = ${s.incDeg}° | δ = ${dev}°` }
+        ]);
+        DOM.analysisResult.textContent = `Lei da Reflexão confirmada: o raio refletido sai exatamente a ${s.incDeg}° da reta normal.`;
+        DOM.chartTitle.textContent = 'Ângulo de Reflexão r × Ângulo de Incidência i';
+      }
+      else if (id === 'o3') {
+        if (s.kind === 'plane') {
+          setKPIs([
+            { label: 'Dist. Objeto (p)', val: `${s.p} cm` },
+            { label: 'Dist. Imagem (p\')', val: `−${s.p} cm`, hi: true },
+            { label: 'Altura (h = h\')', val: `${s.h} cm` }
+          ]);
+          setFormulas([{ tex: `p' = -p = -${s.p}\\,\\text{cm} \\quad | \\quad h' = h = ${s.h}\\,\\text{cm}`, fb: `p' = -${s.p} cm | h' = ${s.h} cm` }]);
+          DOM.analysisResult.textContent = 'Espelho Plano: imagem virtual, direita, de mesmo tamanho e simétrica em relação ao espelho.';
+        } else {
+          const fS = s.kind === 'concave' ? s.f : -s.f;
+          const res = solveGauss(fS, s.p, s.h);
+          setKPIs([
+            { label: 'Foco (f)', val: `${fS > 0 ? '+' : ''}${fS} cm` },
+            { label: 'Imagem (p\')', val: Number.isFinite(res.p2) ? `${U.fmt(res.p2, 1)} cm` : '∞', hi: true },
+            { label: 'Aumento (A)', val: Number.isFinite(res.A) ? `${U.fmt(res.A, 2)}×` : '∞' }
+          ]);
+          setFormulas([
+            { tex: `\\frac{1}{f} = \\frac{1}{p} + \\frac{1}{p'} \\Rightarrow p' = ${Number.isFinite(res.p2) ? U.fmt(res.p2, 1) : '\\infty'}\\,\\text{cm}`, fb: `1/f = 1/p + 1/p' → p' = ${U.fmt(res.p2, 1)} cm` },
+            { tex: `A = -\\frac{p'}{p} = ${Number.isFinite(res.A) ? U.fmt(res.A, 2) : '\\infty'}`, fb: `A = -p'/p = ${U.fmt(res.A, 2)}` }
+          ]);
+          DOM.analysisResult.textContent = res.desc + '.';
+        }
+        DOM.chartTitle.textContent = 'Posição da Imagem p\' × Posição do Objeto p';
+      }
+      else if (id === 'o4') {
+        const sinR = (s.n1 / s.n2) * Math.sin(U.deg2rad(s.incDeg));
+        const tir = sinR > 1;
+        const rDeg = tir ? NaN : U.rad2deg(Math.asin(sinR));
+        const crit = s.n1 > s.n2 ? U.rad2deg(Math.asin(s.n2 / s.n1)) : NaN;
+        setKPIs([
+          { label: 'Incidência (i)', val: `${s.incDeg}°` },
+          { label: 'Refração (r)', val: tir ? 'Refl. Total' : `${U.fmt(rDeg, 1)}°`, hi: true },
+          { label: 'Ângulo Limite θL', val: Number.isFinite(crit) ? `${U.fmt(crit, 1)}°` : 'Não há' }
+        ]);
+        setFormulas([
+          { tex: `n_1 \\operatorname{sen}(i) = n_2 \\operatorname{sen}(r) \\Rightarrow ${U.fmt(s.n1, 2)} \\cdot \\operatorname{sen}(${s.incDeg}^\\circ) = ${U.fmt(s.n2, 2)} \\cdot \\operatorname{sen}(r)`, fb: `Lei de Snell: sen(r) = ${U.fmt(sinR, 3)}` }
+        ]);
+        DOM.analysisResult.textContent = tir ? `REFLEXÃO TOTAL INTERNA! O ângulo ${s.incDeg}° excedeu o ângulo limite θL = ${U.fmt(crit, 1)}°.` : `Raio refratado a ${U.fmt(rDeg, 1)}° em relação à normal.`;
+        DOM.chartTitle.textContent = 'Ângulo de Refração r × Ângulo de Incidência i';
+      }
+      else if (id === 'o5') {
+        const fS = s.kind === 'converging' ? s.f : -s.f;
+        const res = solveGauss(fS, s.p, s.h);
+        const V = 100 / fS; // dioptrias (f em cm -> m)
+        setKPIs([
+          { label: 'Foco (f)', val: `${fS > 0 ? '+' : ''}${fS} cm` },
+          { label: 'Imagem (p\')', val: Number.isFinite(res.p2) ? `${U.fmt(res.p2, 1)} cm` : '∞', hi: true },
+          { label: 'Aumento (A)', val: Number.isFinite(res.A) ? `${U.fmt(res.A, 2)}×` : '∞' },
+          { label: 'Vergência (V)', val: `${U.fmt(V, 2)} di` }
+        ]);
+        setFormulas([
+          { tex: `\\frac{1}{f} = \\frac{1}{p} + \\frac{1}{p'} \\Rightarrow p' = ${Number.isFinite(res.p2) ? U.fmt(res.p2, 1) : '\\infty'}\\,\\text{cm}`, fb: `p' = ${U.fmt(res.p2, 1)} cm` },
+          { tex: `V = \\frac{1}{f(\\text{m})} = ${U.fmt(V, 2)}\\,\\text{di}`, fb: `V = ${U.fmt(V, 2)} di` }
+        ]);
+        DOM.analysisResult.textContent = res.desc + '.';
+        DOM.chartTitle.textContent = 'Posição da Imagem p\' × Posição do Objeto p';
+      }
+      else if (id === 'o6') {
+        const isConv = s.inst === 'convLens' || s.inst === 'concMirror';
+        const fS = isConv ? s.f : -s.f;
+        const res = solveGauss(fS, s.p, s.h);
+        setKPIs([
+          { label: 'p / |f|', val: U.fmt(s.p / s.f, 2), hi: true },
+          { label: 'p\'', val: Number.isFinite(res.p2) ? `${U.fmt(res.p2, 1)} cm` : '∞' },
+          { label: 'Aumento (A)', val: Number.isFinite(res.A) ? `${U.fmt(res.A, 2)}×` : '∞' }
+        ]);
+        setFormulas([{ tex: `\\frac{1}{${fS}} = \\frac{1}{${s.p}} + \\frac{1}{p'} \\Rightarrow A = ${Number.isFinite(res.A) ? U.fmt(res.A, 2) : '\\infty'}`, fb: `A = ${U.fmt(res.A, 2)}` }]);
+        DOM.analysisResult.textContent = res.desc + '.';
+        DOM.chartTitle.textContent = 'Aumento Linear |A| × Posição Relativa p / |f|';
+
+        // Tabela-mapa das 5 regiões
+        const ratio = s.p / s.f;
+        const rows = isConv ? [
+          { r: 'p > 2f', active: ratio > 2.04, d: 'Real, Invertida, Menor' },
+          { r: 'p = 2f', active: Math.abs(ratio - 2) <= 0.04, d: 'Real, Invertida, Igual' },
+          { r: 'f < p < 2f', active: ratio > 1.04 && ratio < 1.96, d: 'Real, Invertida, Maior' },
+          { r: 'p = f', active: Math.abs(ratio - 1) <= 0.04, d: 'Imprópria (no infinito)' },
+          { r: 'p < f', active: ratio < 0.96, d: 'Virtual, Direita, Maior' }
+        ] : [
+          { r: 'Qualquer p > 0', active: true, d: 'Sempre Virtual, Direita e Menor' }
+        ];
+        DOM.extraAnalysis.innerHTML = `<table class="region-table"><thead><tr><th>Região</th><th>Característica da Imagem</th></tr></thead><tbody>${rows.map(rw => `<tr class="${rw.active ? 'active-row' : ''}"><td>${rw.r}</td><td>${rw.d}</td></tr>`).join('')}</tbody></table>`;
+      }
+      else if (id === 'o7') {
+        const nRed = cauchyN(s.material, 700), nVio = cauchyN(s.material, 405);
+        const calcDev = n => {
+          const i1 = U.deg2rad(s.incDeg), A = U.deg2rad(s.apexDeg);
+          const r1 = Math.asin(Math.sin(i1) / n);
+          const r2 = A - r1;
+          const sinI2 = n * Math.sin(r2);
+          if (Math.abs(sinI2) > 1) return NaN;
+          return U.rad2deg(i1 + Math.asin(sinI2) - A);
+        };
+        const dRed = calcDev(nRed), dVio = calcDev(nVio);
+        const disp = Number.isFinite(dRed) && Number.isFinite(dVio) ? dVio - dRed : NaN;
+        setKPIs([
+          { label: 'n (Vermelho)', val: U.fmt(nRed, 3) },
+          { label: 'n (Violeta)', val: U.fmt(nVio, 3) },
+          { label: 'Dispersão Δδ', val: Number.isFinite(disp) ? `${U.fmt(disp, 2)}°` : 'Refl. Int.', hi: true }
+        ]);
+        setFormulas([
+          { tex: `\\Delta\\delta = \\delta_{\\text{violeta}} - \\delta_{\\text{vermelho}} = ${Number.isFinite(disp) ? U.fmt(disp, 2) : '\\text{—}'}^\\circ`, fb: `Δδ = ${U.fmt(disp, 2)}°` }
+        ]);
+        DOM.analysisResult.textContent = Number.isFinite(disp) ? `A luz violeta (405 nm) desvia ${U.fmt(dVio, 1)}° e a vermelha (700 nm) desvia ${U.fmt(dRed, 1)}°.` : 'Ângulo muito fechado: parte do espectro sofre reflexão interna na segunda face.';
+        DOM.chartTitle.textContent = 'Índice de Refração n(λ) × Comprimento de Onda (nm)';
+      }
+    }
+
+    /* =========================================================================
+       RENDERIZAÇÃO DOS 14 SIMULADORES EM CANVAS 2D HIDPI
+       ========================================================================= */
+    function drawSimulation() {
+      const { ctx, w, h } = U.setupCanvas(DOM.simCanvas, DOM.simWrap);
+      const id = AppState.modId;
+      const s = AppState.p[id];
+      const t = AppState.time;
+
+      // Fundo técnico limpo
+      ctx.fillStyle = '#f8fafd';
+      ctx.fillRect(0, 0, w, h);
+
+      if (id === 'w1') drawW1(ctx, w, h, s, t);
+      else if (id === 'w2') drawW2(ctx, w, h, s, t);
+      else if (id === 'w3') drawW3(ctx, w, h, s, t);
+      else if (id === 'w4') drawW4(ctx, w, h, s, t);
+      else if (id === 'w5') drawW5(ctx, w, h, s, t);
+      else if (id === 'w6') drawW6(ctx, w, h, s, t);
+      else if (id === 'w7') drawW7(ctx, w, h, s, t);
+      else if (id === 'o1') drawO1(ctx, w, h, s);
+      else if (id === 'o2') drawO2(ctx, w, h, s);
+      else if (id === 'o3') drawO3(ctx, w, h, s);
+      else if (id === 'o4') drawO4(ctx, w, h, s);
+      else if (id === 'o5') drawO5(ctx, w, h, s);
+      else if (id === 'o6') drawO6(ctx, w, h, s);
+      else if (id === 'o7') drawO7(ctx, w, h, s);
+    }
+
+    // 1. Ondas e suas propriedades
+    function drawW1(ctx, w, h, s, t) {
+      const midY = h * 0.52;
+      const scaleY = 48;
+      // Escala visual adaptada para som/ar (λ grande)
+      const visLamPx = U.clamp((s.lam / (s.v > 100 ? 15 : 1)) * 42, 55, w * 0.65);
+      const k = (2 * Math.PI) / visLamPx;
+      const omega = 2 * Math.PI * s.f * 0.45;
+
+      // Linha de equilíbrio
+      ctx.strokeStyle = '#cbd5e1'; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(20, midY); ctx.lineTo(w - 20, midY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#5b6b82'; ctx.font = '700 11px "Nunito Sans", sans-serif';
+      ctx.fillText('Linha de equilíbrio', 24, midY - 6);
+
+      // Curva da onda
+      ctx.strokeStyle = '#14233d'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = 20; x <= w - 20; x += 2) {
+        const y = midY - s.A * scaleY * Math.sin(k * (x - 20) - s.dir * omega * t);
+        if (x === 20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Partículas do meio
+      for (let x = 30; x <= w - 30; x += 26) {
+        const y = midY - s.A * scaleY * Math.sin(k * (x - 20) - s.dir * omega * t);
+        ctx.fillStyle = x === 30 + 26 * 4 ? '#ff690b' : '#2563eb';
+        ctx.beginPath(); ctx.arc(x, y, x === 30 + 26 * 4 ? 6 : 3.8, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Marcações didáticas: Crista, Vale, Amplitude A e Comprimento λ
+      const phaseShift = (s.dir * omega * t) / k;
+      let crestX = 20 + ((visLamPx * 0.25 + phaseShift) % visLamPx + visLamPx) % visLamPx;
+      if (crestX < 70) crestX += visLamPx;
+      const crestY = midY - s.A * scaleY;
+      const troughX = crestX + visLamPx / 2;
+      const troughY = midY + s.A * scaleY;
+
+      // Amplitude A
+      ctx.strokeStyle = '#ff690b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(crestX, midY); ctx.lineTo(crestX, crestY); ctx.stroke();
+      ctx.fillStyle = '#ff690b'; ctx.font = '800 12px "Nunito Sans", sans-serif';
+      ctx.fillText(`A = ${U.fmt(s.A, 1)}m`, crestX + 6, (midY + crestY) / 2);
+      ctx.fillText('Crista', crestX - 16, crestY - 10);
+
+      if (troughX < w - 50) {
+        ctx.fillStyle = '#2563eb';
+        ctx.fillText('Vale', troughX - 12, troughY + 18);
+      }
+      if (crestX + visLamPx < w - 30) {
+        const ly = crestY - 26;
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(crestX, ly); ctx.lineTo(crestX + visLamPx, ly); ctx.stroke();
+        ctx.fillStyle = '#047857';
+        ctx.fillText(`λ = ${U.fmt(s.lam, 2)} m`, crestX + visLamPx / 2 - 28, ly - 6);
+      }
+    }
+
+    // 2. Ondas transversais e longitudinais
+    function drawW2(ctx, w, h, s, t) {
+      const lamPx = U.clamp((s.v / s.f) * 32, 70, 260);
+      const k = (2 * Math.PI) / lamPx;
+      const omega = 2 * Math.PI * s.f * 0.6;
+      const showT = s.type === 'trans' || s.type === 'both';
+      const showL = s.type === 'long' || s.type === 'both';
+
+      if (showT) {
+        const cy = showL ? h * 0.28 : h * 0.5;
+        ctx.fillStyle = '#14233d'; ctx.font = '800 12px "Nunito Sans", sans-serif';
+        ctx.fillText('ONDA TRANSVERSAL (oscilação ⊥ propagação)', 20, cy - 68);
+        ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(w - 20, cy); ctx.stroke();
+        ctx.strokeStyle = '#14233d'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let x = 24; x <= w - 24; x += 3) {
+          const y = cy - s.A * 34 * Math.sin(k * x - s.dir * omega * t);
+          if (x === 24) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        for (let i = 0; i < 24; i++) {
+          const x = 32 + (i / 23) * (w - 64);
+          const y = cy - s.A * 34 * Math.sin(k * x - s.dir * omega * t);
+          const isGuide = i === 8;
+          if (isGuide) {
+            ctx.strokeStyle = 'rgba(255,105,11,0.45)'; ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(x, cy - s.A * 34); ctx.lineTo(x, cy + s.A * 34); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.fillStyle = isGuide ? '#ff690b' : '#2563eb';
+          ctx.beginPath(); ctx.arc(x, y, isGuide ? 6.5 : 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      if (showL) {
+        const cy = showT ? h * 0.74 : h * 0.5;
+        ctx.fillStyle = '#14233d'; ctx.font = '800 12px "Nunito Sans", sans-serif';
+        ctx.fillText('ONDA LONGITUDINAL (oscilação ∥ propagação — Compressão e Rarefação)', 20, cy - 60);
+
+        // Sombreamento de compressão/rarefação
+        for (let x = 24; x < w - 24; x += 6) {
+          const dens = Math.cos(k * x - s.dir * omega * t);
+          ctx.fillStyle = dens > 0 ? `rgba(255,105,11,${dens * 0.16})` : `rgba(37,99,235,${-dens * 0.08})`;
+          ctx.fillRect(x, cy - 42, 6, 84);
         }
 
-        // Garante que o cálculo inicial seja executado com os valores padrão
-        document.addEventListener('DOMContentLoaded', calculateWaves);
-    </script>
+        const cols = 32, rows = 5;
+        for (let c = 0; c < cols; c++) {
+          const x0 = 32 + (c / (cols - 1)) * (w - 64);
+          const dx = s.A * 15 * Math.sin(k * x0 - s.dir * omega * t);
+          for (let r = 0; r < rows; r++) {
+            const y0 = cy - 32 + (r / (rows - 1)) * 64;
+            const isGuide = c === 12 && r === 2;
+            if (isGuide) {
+              ctx.strokeStyle = 'rgba(255,105,11,0.5)'; ctx.setLineDash([3, 3]);
+              ctx.beginPath(); ctx.moveTo(x0 - s.A * 15, y0); ctx.lineTo(x0 + s.A * 15, y0); ctx.stroke();
+              ctx.setLineDash([]);
+            }
+            ctx.fillStyle = isGuide ? '#ff690b' : '#14233d';
+            ctx.beginPath(); ctx.arc(x0 + dx, y0, isGuide ? 6.2 : 3.1, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+    }
+
+    // 3. Reflexão e Refração de Ondas
+    function drawW3(ctx, w, h, s, t) {
+      if (s.sub === 'reflect') {
+        const cy = h * 0.52;
+        const wallX = w - 64;
+        const dt = (t - s.pulseT0) * 180;
+        const sign = s.endType === 'fixed' ? -1 : 1;
+
+        ctx.strokeStyle = '#cbd5e1'; ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(24, cy); ctx.lineTo(wallX, cy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Parede / Argola
+        ctx.fillStyle = '#14233d';
+        ctx.fillRect(wallX, cy - 90, 12, 180);
+
+        const evalWave = (x, isRef) => {
+          if (s.waveForm === 'pulse') {
+            const c = isRef ? (2 * wallX - (80 + dt)) : (80 + dt);
+            const u = (x - c) / 36;
+            return (isRef ? sign : 1) * 78 * Math.exp(-u * u);
+          } else {
+            const k = 0.045, om = 4.2;
+            const inc = 42 * Math.sin(k * x - om * t);
+            const ref = sign * 42 * Math.sin(k * (2 * wallX - x) - om * t);
+            return isRef ? ref : inc;
+          }
+        };
+
+        // Incidente (azul), Refletida (laranja), Resultante (marinho)
+        const drawCurve = (fn, col, lw, dash = []) => {
+          ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash);
+          ctx.beginPath();
+          for (let x = 24; x <= wallX; x += 3) {
+            const y = cy - fn(x);
+            if (x === 24) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+        };
+        drawCurve(x => evalWave(x, false), 'rgba(37,99,235,0.55)', 2, [4, 4]);
+        drawCurve(x => evalWave(x, true), 'rgba(255,105,11,0.65)', 2, [4, 4]);
+        drawCurve(x => evalWave(x, false) + evalWave(x, true), '#14233d', 3.4);
+
+        const endY = cy - (evalWave(wallX, false) + evalWave(wallX, true));
+        ctx.fillStyle = s.endType === 'fixed' ? '#ef4444' : '#10b981';
+        ctx.beginPath(); ctx.arc(wallX, s.endType === 'fixed' ? cy : endY, 7, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Refração 2D de frentes de onda
+        const midY = h * 0.5;
+        ctx.fillStyle = '#eff6ff'; ctx.fillRect(0, 0, w, midY);
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(0, midY, w, h - midY);
+        ctx.strokeStyle = '#14233d'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+
+        // Normal
+        ctx.strokeStyle = '#94a3b8'; ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(w / 2, 20); ctx.lineTo(w / 2, h - 20); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const th1 = U.deg2rad(s.theta1);
+        const sin2 = (s.v2 / s.v1) * Math.sin(th1);
+        const tir = sin2 > 1;
+        const th2 = tir ? NaN : Math.asin(sin2);
+
+        const drawFronts = (ang, v, isTop) => {
+          const lamPx = U.clamp((v / s.f) * 14, 18, 85);
+          const dx = Math.sin(ang), dy = Math.cos(ang);
+          const px = -dy, py = dx;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, isTop ? 0 : midY, w, isTop ? midY : h - midY);
+          ctx.clip();
+          ctx.strokeStyle = isTop ? '#2563eb' : '#ff690b';
+          ctx.lineWidth = 2.2;
+          const shift = ((t * v * 14) % lamPx);
+          for (let d = -w; d <= w; d += lamPx) {
+            const cx = w / 2 + dx * (d + shift);
+            const cy = midY + dy * (d + shift);
+            ctx.beginPath();
+            ctx.moveTo(cx - px * w, cy - py * w);
+            ctx.lineTo(cx + px * w, cy + py * w);
+            ctx.stroke();
+          }
+          ctx.restore();
+        };
+
+        drawFronts(th1, s.v1, true);
+        if (!tir) drawFronts(th2, s.v2, false);
+
+        // Raios
+        ctx.strokeStyle = '#14233d'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - Math.sin(th1) * 180, midY - Math.cos(th1) * 180);
+        ctx.lineTo(w / 2, midY);
+        if (!tir) ctx.lineTo(w / 2 + Math.sin(th2) * 180, midY + Math.cos(th2) * 180);
+        else ctx.lineTo(w / 2 + Math.sin(th1) * 180, midY - Math.cos(th1) * 180);
+        ctx.stroke();
+      }
+    }
+
+    // 4. Difração (1 ou 2 aberturas)
+    function drawW4(ctx, w, h, s, t) {
+      const bx = Math.round(w * s.barrierX);
+      const cy = h / 2;
+      const lam = s.lam;
+      const k = (2 * Math.PI) / lam;
+      const om = 4.5;
+
+      // Frentes planas incidentes à esquerda
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+
+      for (let x = 0; x < bx; x += 4) {
+        const val = Math.sin(k * x - om * t);
+        const alpha = 0.15 + 0.35 * (val + 1) * 0.5;
+        ctx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
+        ctx.fillRect(x, 0, 4, h);
+      }
+
+      // Fontes secundárias de Huygens nas aberturas
+      const sources = [];
+      const centers = s.slits === 1 ? [cy] : [cy - s.d / 2, cy + s.d / 2];
+      centers.forEach(c0 => {
+        const nSrc = 5;
+        for (let i = 0; i < nSrc; i++) {
+          sources.push({ x: bx, y: c0 - s.a / 2 + (i / (nSrc - 1)) * s.a });
+        }
+      });
+
+      // Campo difratado à direita (grade otimizada 6x6px para 60fps suave)
+      const step = 6;
+      for (let x = bx + 4; x < w - 18; x += step) {
+        for (let y = 0; y < h; y += step) {
+          let sum = 0;
+          for (const src of sources) {
+            const r = Math.hypot(x - src.x, y - src.y);
+            sum += Math.sin(k * r - om * t) / Math.sqrt(Math.max(18, r));
+          }
+          const norm = U.clamp(sum * 2.4, -1, 1);
+          if (norm > 0) ctx.fillStyle = `rgba(56, 189, 248, ${norm * 0.82})`;
+          else ctx.fillStyle = `rgba(255, 105, 11, ${-norm * 0.55})`;
+          ctx.fillRect(x, y, step, step);
+        }
+      }
+
+      // Barreira opaca com abertura(s)
+      ctx.fillStyle = '#e2e8f0';
+      if (s.slits === 1) {
+        ctx.fillRect(bx - 4, 0, 8, Math.max(0, cy - s.a / 2));
+        ctx.fillRect(bx - 4, cy + s.a / 2, 8, Math.max(0, h - (cy + s.a / 2)));
+      } else {
+        const y1t = cy - s.d / 2 - s.a / 2, y1b = cy - s.d / 2 + s.a / 2;
+        const y2t = cy + s.d / 2 - s.a / 2, y2b = cy + s.d / 2 + s.a / 2;
+        ctx.fillRect(bx - 4, 0, 8, Math.max(0, y1t));
+        ctx.fillRect(bx - 4, y1b, 8, Math.max(0, y2t - y1b));
+        ctx.fillRect(bx - 4, y2b, 8, Math.max(0, h - y2b));
+      }
+
+      // Anteparo direito com franjas
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(w - 16, 0, 16, h);
+    }
+
+    // 5. Interferência de Duas Fontes
+    function drawW5(ctx, w, h, s, t) {
+      const sx = w * 0.28, sy1 = h / 2 - s.d / 2, sy2 = h / 2 + s.d / 2;
+      const lam = 55 / s.f;
+      const k = (2 * Math.PI) / lam;
+      const om = 2 * Math.PI * s.f * 0.8;
+      const dphi = U.deg2rad(s.dphi);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+
+      const step = 7;
+      for (let x = 0; x < w; x += step) {
+        for (let y = 0; y < h; y += step) {
+          const r1 = Math.hypot(x - sx, y - sy1);
+          const r2 = Math.hypot(x - sx, y - sy2);
+          const val = (Math.sin(k * r1 - om * t) + Math.sin(k * r2 - om * t + dphi)) * 0.5 * s.A;
+          const n = U.clamp(val, -1, 1);
+          ctx.fillStyle = n >= 0 ? `rgba(56, 189, 248, ${n * 0.82})` : `rgba(255, 105, 11, ${-n * 0.72})`;
+          ctx.fillRect(x, y, step, step);
+        }
+      }
+
+      // Fontes S1 e S2
+      [{ y: sy1, l: 'S₁' }, { y: sy2, l: 'S₂' }].forEach(pt => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(sx, pt.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff690b';
+        ctx.beginPath(); ctx.arc(sx, pt.y, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '800 11px "Nunito Sans", sans-serif';
+        ctx.fillText(pt.l, sx - 24, pt.y + 4);
+      });
+
+      // Sonda P arrastável
+      const px = s.probeX * w, py = s.probeY * h;
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(sx, sy1); ctx.lineTo(px, py); ctx.lineTo(sx, sy2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ff690b'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = '800 12px "Nunito Sans", sans-serif';
+      ctx.fillText('P', px + 11, py + 4);
+    }
+
+    // 6. Ondas Estacionárias
+    function drawW6(ctx, w, h, s, t) {
+      const x0 = 56, x1 = w - 56, lenPx = x1 - x0, cy = h * 0.5;
+      const ampPx = s.A * 85;
+      const omega = 2 * Math.PI * (s.n * 0.45);
+
+      // Suportes fixos
+      ctx.fillStyle = '#14233d';
+      ctx.fillRect(x0 - 10, cy - 70, 10, 140);
+      ctx.fillRect(x1, cy - 70, 10, 140);
+
+      // Envelope máximo/mínimo
+      ctx.strokeStyle = 'rgba(255,105,11,0.35)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.8;
+      [1, -1].forEach(sg => {
+        ctx.beginPath();
+        for (let i = 0; i <= lenPx; i += 3) {
+          const y = cy - sg * ampPx * Math.sin((s.n * Math.PI * i) / lenPx);
+          if (i === 0) ctx.moveTo(x0 + i, y); else ctx.lineTo(x0 + i, y);
+        }
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Corda vibrante
+      const cosT = Math.cos(omega * t);
+      ctx.strokeStyle = '#14233d'; ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      for (let i = 0; i <= lenPx; i += 2) {
+        const y = cy - ampPx * Math.sin((s.n * Math.PI * i) / lenPx) * cosT;
+        if (i === 0) ctx.moveTo(x0 + i, y); else ctx.lineTo(x0 + i, y);
+      }
+      ctx.stroke();
+
+      // Marcações de Nós (N) e Ventres (V)
+      for (let k = 0; k <= s.n; k++) {
+        const nx = x0 + (k / s.n) * lenPx;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(nx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '800 11px "Nunito Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('N', nx, cy + 20);
+      }
+      for (let k = 0; k < s.n; k++) {
+        const vx = x0 + ((k + 0.5) / s.n) * lenPx;
+        ctx.fillStyle = '#10b981';
+        ctx.font = '800 11px "Nunito Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('V', vx, cy - ampPx - 12);
+      }
+      ctx.textAlign = 'left';
+    }
+
+    // 7. Som e Efeito Doppler
+    function drawW7(ctx, w, h, s, t) {
+      const cy = h * 0.5;
+      const vScale = 0.28; // escala visual px/s
+      const vSoundPx = s.v * vScale;
+      const vSrcPx = s.vs * vScale;
+
+      // Posição cíclica da fonte
+      const srcX = ((w * 0.5 + vSrcPx * t) % w + w) % w;
+
+      // Frentes de onda emitidas periodicamente
+      const period = 0.28;
+      const numWaves = 14;
+      for (let i = 0; i < numWaves; i++) {
+        const age = (t % period) + i * period;
+        const emitX = ((srcX - vSrcPx * age) % w + w) % w;
+        const r = vSoundPx * age;
+        if (r > 0 && r < w) {
+          ctx.strokeStyle = `rgba(37, 99, 235, ${Math.max(0.08, 1 - r / (w * 0.85))})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(emitX, cy, r, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
+      // Observador
+      const obsX = s.obsSide > 0 ? w * 0.86 : w * 0.14;
+      ctx.fillStyle = '#14233d';
+      ctx.beginPath(); ctx.arc(obsX, cy, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '800 11px "Nunito Sans", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('O', obsX, cy + 4);
+      ctx.fillStyle = '#14233d';
+      ctx.fillText('Observador', obsX, cy + 26);
+
+      // Fonte sonora
+      ctx.fillStyle = '#ff690b';
+      ctx.beginPath(); ctx.arc(srcX, cy, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.fillText('F', srcX, cy + 4);
+      ctx.textAlign = 'left';
+    }
+
+    // 8. Propagação da Luz (Umbra e Penumbra)
+    function drawO1(ctx, w, h, s) {
+      const sx = s.srcX * w, sy = s.srcY * h;
+      const scrX = w * 0.88;
+
+      ctx.fillStyle = s.lightOn ? '#0f172a' : '#020617';
+      ctx.fillRect(0, 0, w, h);
+
+      if (s.lightOn) {
+        // Feixe luminoso de fundo
+        const grad = ctx.createRadialGradient(sx, sy, 8, sx, sy, w * 0.9);
+        grad.addColorStop(0, 'rgba(254, 240, 138, 0.45)');
+        grad.addColorStop(1, 'rgba(254, 240, 138, 0.05)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, scrX, h);
+
+        // Obstáculos e sombras
+        s.obstacles.forEach(ob => {
+          const ox = ob.x * w, oy = ob.y * h, topY = oy - ob.h / 2, botY = oy + ob.h / 2;
+          if (ox <= sx + 12) return;
+
+          if (s.sourceType === 'point') {
+            const projTop = sy + ((topY - sy) / (ox - sx)) * (scrX - sx);
+            const projBot = sy + ((botY - sy) / (ox - sx)) * (scrX - sx);
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+            ctx.beginPath();
+            ctx.moveTo(ox, topY); ctx.lineTo(scrX, projTop); ctx.lineTo(scrX, projBot); ctx.lineTo(ox, botY);
+            ctx.closePath(); ctx.fill();
+
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)'; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy); ctx.lineTo(scrX, projTop);
+            ctx.moveTo(sx, sy); ctx.lineTo(scrX, projBot);
+            ctx.stroke();
+          } else {
+            const r = s.srcRadius;
+            // Penumbra (raios cruzados)
+            const penTop = (sy + r) + ((topY - (sy + r)) / (ox - sx)) * (scrX - sx);
+            const penBot = (sy - r) + ((botY - (sy - r)) / (ox - sx)) * (scrX - sx);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.beginPath();
+            ctx.moveTo(ox, topY); ctx.lineTo(scrX, penTop); ctx.lineTo(scrX, penBot); ctx.lineTo(ox, botY);
+            ctx.closePath(); ctx.fill();
+
+            // Umbra (raios externos)
+            const umbTop = (sy - r) + ((topY - (sy - r)) / (ox - sx)) * (scrX - sx);
+            const umbBot = (sy + r) + ((botY - (sy + r)) / (ox - sx)) * (scrX - sx);
+            if (umbBot > umbTop) {
+              ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+              ctx.beginPath();
+              ctx.moveTo(ox, topY); ctx.lineTo(scrX, umbTop); ctx.lineTo(scrX, umbBot); ctx.lineTo(ox, botY);
+              ctx.closePath(); ctx.fill();
+            }
+          }
+        });
+      }
+
+      // Anteparo
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(scrX, 16, 12, h - 32);
+
+      // Obstáculos
+      s.obstacles.forEach(ob => {
+        ctx.fillStyle = '#ff690b';
+        ctx.beginPath(); ctx.roundRect(ob.x * w - 7, ob.y * h - ob.h / 2, 14, ob.h, 4); ctx.fill();
+      });
+
+      // Fonte
+      ctx.fillStyle = s.lightOn ? '#fde047' : '#64748b';
+      ctx.beginPath(); ctx.arc(sx, sy, s.sourceType === 'extended' ? s.srcRadius : 9, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 9. Reflexão da Luz
+    function drawO2(ctx, w, h, s) {
+      const cx = w * 0.5, cy = h * 0.62;
+      const mRad = U.deg2rad(s.mirrorDeg);
+      const iRad = U.deg2rad(s.incDeg);
+
+      // Transferidor graduado sutil
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, 120, mRad - Math.PI, mRad); ctx.stroke();
+
+      // Espelho giratório
+      const mLen = 150;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(mRad);
+      ctx.strokeStyle = '#14233d'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(-mLen, 0); ctx.lineTo(mLen, 0); ctx.stroke();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+      for (let x = -mLen + 10; x < mLen; x += 14) {
+        ctx.beginPath(); ctx.moveTo(x, 3); ctx.lineTo(x - 8, 12); ctx.stroke();
+      }
+      // Normal
+      ctx.strokeStyle = '#64748b'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -180); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Raio incidente e refletido no referencial do espelho
+      const rayL = 190;
+      const ix = -Math.sin(iRad) * rayL, iy = -Math.cos(iRad) * rayL;
+      const rx = Math.sin(iRad) * rayL, ry = -Math.cos(iRad) * rayL;
+
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(0, 0); ctx.stroke();
+      ctx.strokeStyle = '#ff690b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rx, ry); ctx.stroke();
+
+      // Arcos de i e r
+      ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 52, -Math.PI / 2 - iRad, -Math.PI / 2); ctx.stroke();
+      ctx.strokeStyle = '#10b981';
+      ctx.beginPath(); ctx.arc(0, 0, 52, -Math.PI / 2, -Math.PI / 2 + iRad); ctx.stroke();
+
+      ctx.fillStyle = '#14233d'; ctx.font = '800 12px "JetBrains Mono", monospace';
+      ctx.fillText(`i=${s.incDeg}°`, -54, -64);
+      ctx.fillText(`r=${s.incDeg}°`, 14, -64);
+      ctx.restore();
+    }
+
+    // 10. Espelhos Planos e Esféricos (também reutilizado pelo Módulo 13)
+    function drawMirrorDiagram(ctx, w, h, kind, fVal, pVal, hVal) {
+      const vx = w * 0.56, cy = h * 0.52;
+      const sc = 1.0;
+
+      // Eixo principal
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(w - 20, cy); ctx.stroke();
+
+      // Espelho
+      ctx.strokeStyle = '#14233d'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      if (kind === 'plane') {
+        ctx.moveTo(vx, cy - 130); ctx.lineTo(vx, cy + 130);
+      } else {
+        const curve = kind === 'concave' ? -22 : 22;
+        ctx.moveTo(vx + curve, cy - 130);
+        ctx.quadraticCurveTo(vx - curve, cy, vx + curve, cy + 130);
+      }
+      ctx.stroke();
+
+      const objX = vx - pVal * sc;
+      const objTopY = cy - hVal * sc;
+
+      // Objeto (seta azul-marinho)
+      drawArrow(ctx, objX, cy, objX, objTopY, '#14233d', 'Objeto');
+
+      if (kind === 'plane') {
+        const imgX = vx + pVal * sc;
+        drawArrow(ctx, imgX, cy, imgX, objTopY, '#ff690b', 'Imagem (Virtual)', true);
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(objX, objTopY); ctx.lineTo(vx, objTopY); ctx.lineTo(objX, objTopY); ctx.stroke();
+        ctx.strokeStyle = '#ff690b'; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(vx, objTopY); ctx.lineTo(imgX, objTopY); ctx.stroke();
+        ctx.setLineDash([]);
+        return;
+      }
+
+      const fS = kind === 'concave' ? fVal : -fVal;
+      const fx = vx - fS * sc, cxPt = vx - 2 * fS * sc;
+      drawPoint(ctx, vx, cy, 'V');
+      drawPoint(ctx, fx, cy, 'F');
+      drawPoint(ctx, cxPt, cy, 'C');
+
+      const res = solveGauss(fS, pVal, hVal);
+      if (Number.isFinite(res.p2)) {
+        const imgX = vx - res.p2 * sc;
+        const imgTopY = cy - res.h2 * sc;
+
+        // Raio 1: paralelo -> foco
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(objX, objTopY); ctx.lineTo(vx, objTopY); ctx.stroke();
+        if (res.p2 > 0) {
+          ctx.beginPath(); ctx.moveTo(vx, objTopY); ctx.lineTo(imgX, imgTopY); ctx.stroke();
+        } else {
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(vx, objTopY); ctx.lineTo(imgX, imgTopY); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Raio 2: pelo vértice V (simétrico)
+        ctx.strokeStyle = '#10b981';
+        ctx.beginPath(); ctx.moveTo(objX, objTopY); ctx.lineTo(vx, cy); ctx.stroke();
+        if (res.p2 > 0) {
+          ctx.beginPath(); ctx.moveTo(vx, cy); ctx.lineTo(imgX, imgTopY); ctx.stroke();
+        } else {
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(vx, cy); ctx.lineTo(imgX, imgTopY); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        drawArrow(ctx, imgX, cy, imgX, imgTopY, '#ff690b', res.p2 > 0 ? 'Imagem Real' : 'Imagem Virtual', res.p2 < 0);
+      }
+    }
+
+    function drawO3(ctx, w, h, s) { drawMirrorDiagram(ctx, w, h, s.kind, s.f, s.p, s.h); }
+
+    // 11. Refração da Luz (Lei de Snell + RTI)
+    function drawO4(ctx, w, h, s) {
+      const cx = w * 0.5, cy = h * 0.5;
+      ctx.fillStyle = '#f8fafd'; ctx.fillRect(0, 0, w, cy);
+      ctx.fillStyle = `rgba(56, 189, 248, ${U.clamp((s.n2 - 1) * 0.22 + 0.06, 0.06, 0.35)})`;
+      ctx.fillRect(0, cy, w, h - cy);
+
+      ctx.strokeStyle = '#14233d'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+
+      // Normal
+      ctx.strokeStyle = '#64748b'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx, 18); ctx.lineTo(cx, h - 18); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const iRad = U.deg2rad(s.incDeg);
+      const sinR = (s.n1 / s.n2) * Math.sin(iRad);
+      const tir = sinR > 1;
+      const rayL = 185;
+
+      // Raio incidente
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(cx - Math.sin(iRad) * rayL, cy - Math.cos(iRad) * rayL); ctx.lineTo(cx, cy); ctx.stroke();
+
+      // Raio refletido
+      ctx.strokeStyle = tir ? '#ff690b' : 'rgba(255,105,11,0.35)';
+      ctx.lineWidth = tir ? 3.2 : 1.8;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(iRad) * rayL, cy - Math.cos(iRad) * rayL); ctx.stroke();
+
+      // Raio refratado
+      if (!tir) {
+        const rRad = Math.asin(sinR);
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(rRad) * rayL, cy + Math.cos(rRad) * rayL); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#ef4444'; ctx.font = '800 13px "Nunito Sans", sans-serif';
+        ctx.fillText('REFLEXÃO TOTAL INTERNA', cx + 18, cy + 28);
+      }
+
+      ctx.fillStyle = '#14233d'; ctx.font = '800 12px "Nunito Sans", sans-serif';
+      ctx.fillText(`Meio 1 (n₁ = ${U.fmt(s.n1, 2)})`, 18, 28);
+      ctx.fillText(`Meio 2 (n₂ = ${U.fmt(s.n2, 2)})`, 18, cy + 26);
+    }
+
+    // 12. Lentes Convergentes e Divergentes (também reutilizado no Módulo 13)
+    function drawLensDiagram(ctx, w, h, kind, fVal, pVal, hVal) {
+      const ox = w * 0.5, cy = h * 0.52;
+      const sc = 0.95;
+
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(w - 20, cy); ctx.stroke();
+
+      // Desenho da lente
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      if (kind === 'converging') {
+        ctx.moveTo(ox, cy - 125);
+        ctx.quadraticCurveTo(ox + 26, cy, ox, cy + 125);
+        ctx.quadraticCurveTo(ox - 26, cy, ox, cy - 125);
+      } else {
+        ctx.moveTo(ox - 16, cy - 125);
+        ctx.quadraticCurveTo(ox + 4, cy, ox - 16, cy + 125);
+        ctx.lineTo(ox + 16, cy + 125);
+        ctx.quadraticCurveTo(ox - 4, cy, ox + 16, cy - 125);
+        ctx.closePath();
+      }
+      ctx.fill(); ctx.stroke();
+
+      const fS = kind === 'converging' ? fVal : -fVal;
+      drawPoint(ctx, ox, cy, 'O');
+      drawPoint(ctx, ox - fVal * sc, cy, 'F');
+      drawPoint(ctx, ox + fVal * sc, cy, 'F\'');
+      drawPoint(ctx, ox - 2 * fVal * sc, cy, '2F');
+      drawPoint(ctx, ox + 2 * fVal * sc, cy, '2F\'');
+
+      const objX = ox - pVal * sc;
+      const objTopY = cy - hVal * sc;
+      drawArrow(ctx, objX, cy, objX, objTopY, '#14233d', 'Objeto');
+
+      const res = solveGauss(fS, pVal, hVal);
+      if (Number.isFinite(res.p2)) {
+        const imgX = ox + res.p2 * sc;
+        const imgTopY = cy - res.h2 * sc;
+
+        // Raio 1: paralelo -> foco
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(objX, objTopY); ctx.lineTo(ox, objTopY); ctx.stroke();
+        if (res.p2 > 0) {
+          ctx.beginPath(); ctx.moveTo(ox, objTopY); ctx.lineTo(imgX, imgTopY); ctx.stroke();
+        } else {
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(ox, objTopY); ctx.lineTo(imgX, imgTopY); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Raio 2: pelo centro óptico O
+        ctx.strokeStyle = '#10b981';
+        ctx.beginPath(); ctx.moveTo(objX, objTopY); ctx.lineTo(ox, cy); ctx.lineTo(ox + (ox - objX), cy + (cy - objTopY)); ctx.stroke();
+
+        drawArrow(ctx, imgX, cy, imgX, imgTopY, '#ff690b', res.p2 > 0 ? 'Imagem Real' : 'Imagem Virtual', res.p2 < 0);
+      }
+    }
+
+    function drawO5(ctx, w, h, s) { drawLensDiagram(ctx, w, h, s.kind, s.f, s.p, s.h); }
+
+    // 13. Formação de Imagens
+    function drawO6(ctx, w, h, s) {
+      if (s.inst === 'convLens') drawLensDiagram(ctx, w, h, 'converging', s.f, s.p, s.h);
+      else if (s.inst === 'divLens') drawLensDiagram(ctx, w, h, 'diverging', s.f, s.p, s.h);
+      else if (s.inst === 'concMirror') drawMirrorDiagram(ctx, w, h, 'concave', s.f, s.p, s.h);
+      else drawMirrorDiagram(ctx, w, h, 'convex', s.f, s.p, s.h);
+    }
+
+    // 14. Dispersão da Luz no Prisma
+    function drawO7(ctx, w, h, s) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.44, cy = h * 0.54;
+      const A = U.deg2rad(s.apexDeg);
+      const side = 155;
+      const apex = { x: cx, y: cy - side * 0.62 };
+      const halfBase = side * Math.sin(A / 2);
+      const baseY = apex.y + side * Math.cos(A / 2);
+      const leftB = { x: cx - halfBase, y: baseY };
+      const rightB = { x: cx + halfBase, y: baseY };
+
+      // Prisma
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.14)';
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(apex.x, apex.y); ctx.lineTo(rightB.x, rightB.y); ctx.lineTo(leftB.x, leftB.y); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Ponto de incidência na face esquerda
+      const hit1 = { x: (apex.x + leftB.x) * 0.52, y: (apex.y + leftB.y) * 0.52 };
+      const normal1Ang = Math.PI + A / 2; // normal apontando para fora à esquerda
+      const incAng = normal1Ang + U.deg2rad(s.incDeg);
+
+      // Feixe de luz branca incidente
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(hit1.x + Math.cos(incAng) * 190, hit1.y + Math.sin(incAng) * 190);
+      ctx.lineTo(hit1.x, hit1.y);
+      ctx.stroke();
+
+      // Anteparo à direita
+      const scrX = w - 42;
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(scrX, 24, 14, h - 48);
+
+      // Traça as 7 cores
+      const i1 = U.deg2rad(s.incDeg);
+      SPECTRUM.forEach((sp, idx) => {
+        const n = cauchyN(s.material, sp.lam);
+        const r1 = Math.asin(Math.sin(i1) / n);
+        const r2 = A - r1;
+        const sinI2 = n * Math.sin(r2);
+        if (Math.abs(sinI2) > 1) return;
+        const i2 = Math.asin(sinI2);
+
+        const insideAng = (A / 2) - r1;
+        const tHit = (cx - hit1.x) * 1.85;
+        const hit2 = { x: hit1.x + Math.cos(insideAng) * tHit, y: hit1.y + Math.sin(insideAng) * tHit };
+
+        const outAng = (-A / 2) + i2;
+        const endY = hit2.y + Math.tan(outAng) * (scrX - hit2.x);
+
+        ctx.strokeStyle = sp.color;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(hit1.x, hit1.y);
+        ctx.lineTo(hit2.x, hit2.y);
+        ctx.lineTo(scrX, endY);
+        ctx.stroke();
+
+        if (s.showLabels) {
+          ctx.fillStyle = sp.color;
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillText(`${sp.lam}nm`, scrX - 42, endY + 3);
+        }
+      });
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, label, dashed = false) {
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
+      if (dashed) ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.setLineDash([]);
+      const dir = y2 < y1 ? -1 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 6, y2 - dir * 10);
+      ctx.lineTo(x2 + 6, y2 - dir * 10);
+      ctx.closePath(); ctx.fill();
+      ctx.font = '800 11px "Nunito Sans", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(label, x2, y2 + dir * 14);
+      ctx.textAlign = 'left';
+    }
+
+    function drawPoint(ctx, x, y, label) {
+      ctx.fillStyle = '#ff690b';
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#14233d'; ctx.font = '800 11px "Nunito Sans", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(label, x, y + 16);
+      ctx.textAlign = 'left';
+    }
+
+    /* =========================================================================
+       GRÁFICO EM TEMPO REAL POR MÓDULO
+       ========================================================================= */
+    function drawModuleChart() {
+      const id = AppState.modId;
+      const s = AppState.p[id];
+      const t = AppState.time;
+      let cfg = null;
+
+      if (id === 'w1') {
+        if (s.chartMode === 'yt') {
+          const pts = [];
+          for (let x = 0; x <= 4; x += 0.05) pts.push({ x, y: s.A * Math.sin(-s.dir * 2 * Math.PI * s.f * x) });
+          const tm = t % 4;
+          cfg = { xMin: 0, xMax: 4, yMin: -2.6, yMax: 2.6, xLabel: 'Tempo (s)', yLabel: 'y (m)', points: pts, marker: { x: tm, y: s.A * Math.sin(-s.dir * 2 * Math.PI * s.f * tm) } };
+        } else {
+          const pts = [];
+          for (let f = 0.5; f <= 10; f += 0.15) pts.push({ x: f, y: s.v / f });
+          cfg = { xMin: 0.5, xMax: 10, yMin: 0, yMax: Math.max(20, s.v / 1.5), xLabel: 'Frequência f (Hz)', yLabel: 'λ (m)', points: pts, marker: { x: s.f, y: s.lam } };
+        }
+      } else if (id === 'w2') {
+        const pts = [];
+        for (let x = 0; x <= 4; x += 0.05) pts.push({ x, y: s.A * Math.sin(-s.dir * 2 * Math.PI * s.f * x) });
+        const tm = t % 4;
+        cfg = { xMin: 0, xMax: 4, yMin: -2.2, yMax: 2.2, xLabel: 'Tempo (s)', yLabel: 'Desloc. (m)', points: pts, marker: { x: tm, y: s.A * Math.sin(-s.dir * 2 * Math.PI * s.f * tm) } };
+      } else if (id === 'w3') {
+        if (s.sub === 'refract') {
+          const pts = [];
+          for (let i = 0; i <= 85; i += 2) {
+            const sn = (s.v2 / s.v1) * Math.sin(U.deg2rad(i));
+            if (sn <= 1) pts.push({ x: i, y: U.rad2deg(Math.asin(sn)) });
+          }
+          const snNow = (s.v2 / s.v1) * Math.sin(U.deg2rad(s.theta1));
+          cfg = { xMin: 0, xMax: 90, yMin: 0, yMax: 90, xLabel: 'θ₁ (°)', yLabel: 'θ₂ (°)', points: pts, marker: snNow <= 1 ? { x: s.theta1, y: U.rad2deg(Math.asin(snNow)) } : null };
+        } else {
+          const pts = [];
+          for (let x = 0; x <= 10; x += 0.15) pts.push({ x, y: Math.sin(x * 1.2 - t * 3) + (s.endType === 'fixed' ? -1 : 1) * Math.sin((20 - x) * 1.2 - t * 3) });
+          cfg = { xMin: 0, xMax: 10, yMin: -2.2, yMax: 2.2, xLabel: 'Posição x (m)', yLabel: 'y (u)', points: pts };
+        }
+      } else if (id === 'w4') {
+        const pts = [];
+        for (let y = -1; y <= 1; y += 0.02) {
+          const beta = Math.PI * (s.a / s.lam) * y;
+          const sinc = Math.abs(beta) < 1e-4 ? 1 : Math.sin(beta) / beta;
+          let I = sinc * sinc;
+          if (s.slits === 2) I *= Math.pow(Math.cos(Math.PI * (s.d / s.lam) * y), 2);
+          pts.push({ x: y, y: I });
+        }
+        cfg = { xMin: -1, xMax: 1, yMin: 0, yMax: 1.05, xLabel: 'Posição relativa sen(θ)', yLabel: 'Intensidade I/I₀', points: pts };
+      } else if (id === 'w5') {
+        const pts = [];
+        const lam = 55 / s.f;
+        for (let y = -1; y <= 1; y += 0.02) {
+          const phase = (2 * Math.PI * s.d * y) / lam + U.deg2rad(s.dphi);
+          pts.push({ x: y, y: Math.pow(Math.cos(phase / 2), 2) });
+        }
+        cfg = { xMin: -1, xMax: 1, yMin: 0, yMax: 1.05, xLabel: 'Posição no anteparo', yLabel: 'Intensidade', points: pts };
+      } else if (id === 'w6') {
+        const pts = [];
+        for (let x = 0; x <= s.L; x += s.L / 80) pts.push({ x, y: Math.abs(2 * s.A * Math.sin((s.n * Math.PI * x) / s.L)) });
+        cfg = { xMin: 0, xMax: s.L, yMin: 0, yMax: 3.2, xLabel: 'Posição x (m)', yLabel: '|y_máx| (cm)', points: pts };
+      } else if (id === 'w7') {
+        const pts = [];
+        for (let vs = -300; vs <= 300; vs += 10) {
+          pts.push({ x: vs, y: s.f0 * ((s.v + s.vo) / (s.v - vs * s.obsSide)) });
+        }
+        const denom = s.v - s.vs * s.obsSide;
+        cfg = { xMin: -300, xMax: 300, yMin: 100, yMax: 1500, xLabel: 'Velocidade fonte vₛ (m/s)', yLabel: 'f\' (Hz)', points: pts, marker: denom > 5 ? { x: s.vs, y: s.f0 * ((s.v + s.vo) / denom) } : null };
+      } else if (id === 'o1') {
+        const pts = [];
+        for (let y = 0; y <= 1; y += 0.02) {
+          const dist = Math.abs(y - 0.5);
+          const lum = !s.lightOn ? 0 : (s.sourceType === 'point' ? (dist < 0.16 ? 0 : 1) : U.clamp((dist - 0.1) / 0.16, 0, 1));
+          pts.push({ x: y, y: lum });
+        }
+        cfg = { xMin: 0, xMax: 1, yMin: 0, yMax: 1.1, xLabel: 'Posição no anteparo', yLabel: 'Luminosidade', points: pts };
+      } else if (id === 'o2') {
+        const pts = [{ x: 0, y: 0 }, { x: 90, y: 90 }];
+        cfg = { xMin: 0, xMax: 90, yMin: 0, yMax: 90, xLabel: 'Incidência i (°)', yLabel: 'Reflexão r (°)', points: pts, marker: { x: s.incDeg, y: s.incDeg } };
+      } else if (id === 'o3' || id === 'o5') {
+        const isPlane = id === 'o3' && s.kind === 'plane';
+        const fS = isPlane ? 0 : ((s.kind === 'concave' || s.kind === 'converging') ? s.f : -s.f);
+        const pts = [];
+        for (let p = 20; p <= 300; p += 4) {
+          const p2 = isPlane ? -p : (Math.abs(p - fS) < 3 ? NaN : (fS * p) / (p - fS));
+          pts.push({ x: p, y: p2 });
+        }
+        const curP2 = isPlane ? -s.p : solveGauss(fS, s.p, s.h).p2;
+        cfg = { xMin: 20, xMax: 300, yMin: -300, yMax: 400, xLabel: 'Objeto p (cm)', yLabel: 'Imagem p\' (cm)', points: pts, marker: Number.isFinite(curP2) ? { x: s.p, y: curP2 } : null };
+      } else if (id === 'o4') {
+        const pts = [];
+        for (let i = 0; i <= 89; i += 2) {
+          const sn = (s.n1 / s.n2) * Math.sin(U.deg2rad(i));
+          if (sn <= 1) pts.push({ x: i, y: U.rad2deg(Math.asin(sn)) });
+        }
+        const snNow = (s.n1 / s.n2) * Math.sin(U.deg2rad(s.incDeg));
+        const crit = s.n1 > s.n2 ? U.rad2deg(Math.asin(s.n2 / s.n1)) : null;
+        cfg = { xMin: 0, xMax: 90, yMin: 0, yMax: 90, xLabel: 'Incidência i (°)', yLabel: 'Refração r (°)', points: pts, vLine: crit, vLineLabel: crit ? `θL=${U.fmt(crit, 1)}°` : '', marker: snNow <= 1 ? { x: s.incDeg, y: U.rad2deg(Math.asin(snNow)) } : null };
+      } else if (id === 'o6') {
+        const isConv = s.inst === 'convLens' || s.inst === 'concMirror';
+        const fS = isConv ? s.f : -s.f;
+        const pts = [];
+        for (let r = 0.2; r <= 3.0; r += 0.05) {
+          const p = r * s.f;
+          const A = Math.abs(p - fS) < 3 ? NaN : Math.abs(fS / (p - fS));
+          pts.push({ x: r, y: A });
+        }
+        const curA = Math.abs(solveGauss(fS, s.p, s.h).A);
+        cfg = { xMin: 0.2, xMax: 3.0, yMin: 0, yMax: 4.5, xLabel: 'Posição relativa p / |f|', yLabel: 'Aumento |A|', points: pts, marker: Number.isFinite(curA) ? { x: s.p / s.f, y: curA } : null };
+      } else if (id === 'o7') {
+        const pts = [];
+        for (let l = 390; l <= 720; l += 10) pts.push({ x: l, y: cauchyN(s.material, l) });
+        const dots = SPECTRUM.map(sp => ({ x: sp.lam, y: cauchyN(s.material, sp.lam), color: sp.color }));
+        const nMin = cauchyN(s.material, 720) - 0.02, nMax = cauchyN(s.material, 390) + 0.02;
+        cfg = { xMin: 390, xMax: 720, yMin: nMin, yMax: nMax, xDec: 0, yDec: 2, xLabel: 'Comprimento de onda λ (nm)', yLabel: 'Índice n(λ)', points: pts, coloredDots: dots };
+      }
+
+      if (cfg) drawSciChart(DOM.chartCanvas, DOM.chartWrap, cfg);
+    }
+
+    /* =========================================================================
+       INTERAÇÃO DIRETA (ARRASTO) NO CANVAS
+       ========================================================================= */
+    function initCanvasDrag() {
+      const getPos = e => {
+        const r = DOM.simCanvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
+      };
+
+      DOM.simCanvas.addEventListener('pointerdown', e => {
+        const pos = getPos(e);
+        const id = AppState.modId, s = AppState.p[id];
+        if (id === 'w5') AppState.dragging = 'probe';
+        else if (id === 'o1') {
+          if (Math.hypot(pos.x - s.srcX * pos.w, pos.y - s.srcY * pos.h) < 34) AppState.dragging = 'src';
+          else {
+            const idx = s.obstacles.findIndex(ob => Math.abs(pos.x - ob.x * pos.w) < 22 && Math.abs(pos.y - ob.y * pos.h) < ob.h / 2 + 12);
+            if (idx >= 0) AppState.dragging = 'obs_' + idx;
+          }
+        }
+        else if (id === 'o2' || id === 'o4') AppState.dragging = 'angle';
+        else if (id === 'o3' || id === 'o5' || id === 'o6') AppState.dragging = 'obj';
+        if (AppState.dragging) DOM.simCanvas.setPointerCapture(e.pointerId);
+      });
+
+      DOM.simCanvas.addEventListener('pointermove', e => {
+        if (!AppState.dragging) return;
+        const pos = getPos(e);
+        const id = AppState.modId, s = AppState.p[id];
+        if (id === 'w5') {
+          s.probeX = U.clamp(pos.x / pos.w, 0.32, 0.96);
+          s.probeY = U.clamp(pos.y / pos.h, 0.06, 0.94);
+        } else if (id === 'o1') {
+          if (AppState.dragging === 'src') {
+            s.srcX = U.clamp(pos.x / pos.w, 0.06, 0.35);
+            s.srcY = U.clamp(pos.y / pos.h, 0.12, 0.88);
+          } else if (AppState.dragging.startsWith('obs_')) {
+            const idx = Number(AppState.dragging.split('_')[1]);
+            s.obstacles[idx].x = U.clamp(pos.x / pos.w, 0.36, 0.8);
+            s.obstacles[idx].y = U.clamp(pos.y / pos.h, 0.15, 0.85);
+          }
+        } else if (id === 'o2') {
+          const cx = pos.w * 0.5, cy = pos.h * 0.62;
+          const ang = Math.atan2(cx - pos.x, cy - pos.y);
+          s.incDeg = Math.round(U.clamp(Math.abs(U.rad2deg(ang) - s.mirrorDeg), 0, 85));
+        } else if (id === 'o4') {
+          const cx = pos.w * 0.5, cy = pos.h * 0.5;
+          const ang = Math.atan2(cx - pos.x, cy - pos.y);
+          s.incDeg = Math.round(U.clamp(U.rad2deg(ang), 0, 89));
+        } else if (id === 'o3' || id === 'o5' || id === 'o6') {
+          const refX = (id === 'o3' || (id === 'o6' && (s.inst === 'concMirror' || s.inst === 'convMirror'))) ? pos.w * 0.56 : pos.w * 0.5;
+          s.p = Math.round(U.clamp(refX - pos.x, 25, 280));
+        }
+        buildControls();
+        updateAnalysis();
+      });
+
+      DOM.simCanvas.addEventListener('pointerup', () => { AppState.dragging = null; });
+    }
+
+    /* =========================================================================
+       MODO DESAFIO (GERADOR ALGORÍTMICO COM 8 TIPOS DE QUESTÕES)
+       ========================================================================= */
+    const Challenge = (() => {
+      let cat = 'all', cur = null, selMc = null, done = false;
+      let okCount = 0, totCount = 0, streak = 0;
+      const pick = a => a[Math.floor(Math.random() * a.length)];
+
+      function gen() {
+        const waveTypes = ['lam', 'freq', 'interf', 'doppler'];
+        const optTypes = ['refl', 'snell', 'gauss', 'imgClass'];
+        const pool = cat === 'waves' ? waveTypes : (cat === 'optics' ? optTypes : [...waveTypes, ...optTypes]);
+        const t = pick(pool);
+
+        if (t === 'lam') {
+          const f = pick([2, 4, 5, 10, 20]), v = pick([20, 40, 60, 100, 340]);
+          const ans = v / f;
+          return { topic: 'Ondulatória • Equação Fundamental', type: 'num', unit: 'm',
+            q: `Uma onda se propaga com velocidade de ${v} m/s e frequência de ${f} Hz. Qual é o seu comprimento de onda (em metros)?`,
+            ans, steps: [`Usamos v = λ · f → λ = v / f.`, `λ = ${v} / ${f} = ${U.fmt(ans, 2)} m.`] };
+        }
+        if (t === 'freq') {
+          const T = pick([0.05, 0.1, 0.2, 0.25, 0.5]);
+          const ans = 1 / T;
+          return { topic: 'Ondulatória • Frequência e Período', type: 'num', unit: 'Hz',
+            q: `Uma partícula realiza uma oscilação completa a cada ${U.fmt(T, 2)} s. Qual é a frequência dessa onda em Hz?`,
+            ans, steps: [`A frequência é o inverso do período: f = 1 / T.`, `f = 1 / ${U.fmt(T, 2)} = ${U.fmt(ans, 1)} Hz.`] };
+        }
+        if (t === 'interf') {
+          return { topic: 'Ondulatória • Interferência', type: 'mc',
+            q: 'Duas fontes coerentes em fase emitem ondas de comprimento λ = 4 cm. Em um ponto P onde a diferença de caminho é Δr = 8 cm, ocorre:',
+            opts: ['Interferência construtiva (Δr = 2λ)', 'Interferência destrutiva (Δr = 2λ)', 'Cancelamento total da onda', 'Ausência de superposição'],
+            ci: 0, steps: ['Δr / λ = 8 / 4 = 2 (número inteiro de comprimentos de onda), portanto há interferência construtiva.'] };
+        }
+        if (t === 'doppler') {
+          const f0 = 340, vs = pick([34, 68]);
+          const ans = f0 * (340 / (340 - vs));
+          return { topic: 'Ondulatória • Efeito Doppler', type: 'num', unit: 'Hz',
+            q: `Uma ambulância emite som de ${f0} Hz e se aproxima de um observador parado a ${vs} m/s (v_som = 340 m/s). Qual a frequência percebida (Hz)?`,
+            ans, steps: [`f' = f₀ · v / (v − vₛ) = ${f0} · 340 / (340 − ${vs}) = ${U.fmt(ans, 1)} Hz.`] };
+        }
+        if (t === 'refl') {
+          const i = pick([20, 30, 42, 55, 65]);
+          return { topic: 'Óptica • Reflexão da Luz', type: 'num', unit: '°',
+            q: `Um raio de luz incide em um espelho plano formando ${i}° com a reta normal. Qual é o ângulo entre o raio incidente e o raio refletido (em graus)?`,
+            ans: 2 * i, steps: [`Pela Lei da Reflexão, r = i = ${i}°.`, `O ângulo total entre os dois raios é i + r = ${2 * i}°.`] };
+        }
+        if (t === 'snell') {
+          return { topic: 'Óptica • Lei de Snell', type: 'num', unit: '°',
+            q: 'Um raio passa do ar (n₁ = 1,00) para um vidro (n₂ = 1,50) incidindo a 30° com a normal (sen 30° = 0,5). Qual o ângulo de refração aproximado (em graus)?',
+            ans: U.rad2deg(Math.asin(0.5 / 1.5)), steps: ['1,00 · sen(30°) = 1,50 · sen(r) → sen(r) = 0,333.', 'r = arcsen(0,333) ≈ 19,5°.'] };
+        }
+        if (t === 'gauss') {
+          const f = 20, p = pick([30, 40, 60]);
+          const p2 = (f * p) / (p - f);
+          return { topic: 'Óptica • Equação de Gauss', type: 'num', unit: 'cm',
+            q: `Um objeto está a ${p} cm de uma lente convergente de distância focal f = ${f} cm. A que distância p' da lente forma-se a imagem (em cm)?`,
+            ans: p2, steps: [`1/f = 1/p + 1/p' → 1/p' = 1/${f} − 1/${p}.`, `p' = (${f} · ${p}) / (${p} − ${f}) = ${U.fmt(p2, 1)} cm.`] };
+        }
+        return { topic: 'Óptica • Formação de Imagens', type: 'mc',
+          q: 'Um espelho convexo (como o retrovisor de automóveis) forma sempre uma imagem:',
+          opts: ['Real, invertida e maior', 'Virtual, direita e menor', 'Real, direita e igual', 'Virtual, invertida e menor'],
+          ci: 1, steps: ['Espelhos convexos (e lentes divergentes) formam sempre imagens virtuais, direitas e menores que o objeto.'] };
+      }
+
+      function render() {
+        cur = gen(); selMc = null; done = false;
+        document.getElementById('chTopicBadge').textContent = cur.topic;
+        document.getElementById('chQuestion').textContent = cur.q;
+        document.getElementById('chFeedback').className = 'feedback-box';
+
+        const mc = document.getElementById('chMcGrid');
+        const nr = document.getElementById('chNumRow');
+        if (cur.type === 'mc') {
+          mc.style.display = 'grid'; nr.style.display = 'none';
+          mc.innerHTML = '';
+          cur.opts.forEach((o, idx) => {
+            const b = document.createElement('button');
+            b.className = 'mc-btn'; b.textContent = o;
+            b.onclick = () => {
+              if (done) return;
+              selMc = idx;
+              mc.querySelectorAll('.mc-btn').forEach((x, i) => x.classList.toggle('selected', i === idx));
+            };
+            mc.appendChild(b);
+          });
+        } else {
+          mc.style.display = 'none'; nr.style.display = 'flex';
+          document.getElementById('chNumInput').value = '';
+          document.getElementById('chNumUnit').textContent = cur.unit;
+        }
+      }
+
+      function showFb(ok, force = false) {
+        const fb = document.getElementById('chFeedback');
+        fb.className = `feedback-box visible ${ok ? 'ok' : 'err'}`;
+        document.getElementById('chFeedbackTitle').textContent = force ? 'Resolução Passo a Passo:' : (ok ? 'Correto! Excelente trabalho.' : 'Incorreto. Veja a resolução:');
+        document.getElementById('chFeedbackSteps').innerHTML = cur.steps.map(s => `<div>• ${s}</div>`).join('');
+      }
+
+      function verify() {
+        if (done) return;
+        let ok = false;
+        if (cur.type === 'mc') {
+          if (selMc === null) return;
+          ok = selMc === cur.ci;
+        } else {
+          const v = U.parse(document.getElementById('chNumInput').value);
+          if (Number.isNaN(v)) return;
+          ok = Math.abs(v - cur.ans) <= Math.max(0.15, Math.abs(cur.ans) * 0.02);
+        }
+        done = true; totCount++;
+        if (ok) { okCount++; streak++; } else streak = 0;
+        document.getElementById('chCorrect').textContent = okCount;
+        document.getElementById('chTotal').textContent = totCount;
+        document.getElementById('chStreak').textContent = streak;
+        showFb(ok);
+      }
+
+      function init() {
+        document.querySelectorAll('#chFilterPills .pill').forEach(b => {
+          b.onclick = () => {
+            document.querySelectorAll('#chFilterPills .pill').forEach(x => x.classList.remove('active'));
+            b.classList.add('active'); cat = b.dataset.cat; render();
+          };
+        });
+        document.getElementById('chVerifyBtn').onclick = verify;
+        document.getElementById('chShowSolBtn').onclick = () => showFb(false, true);
+        document.getElementById('chNextBtn').onclick = render;
+        document.getElementById('chNumInput').addEventListener('keydown', e => { if (e.key === 'Enter') verify(); });
+        render();
+      }
+      return { init, render };
+    })();
+
+    /* =========================================================================
+       NAVEGAÇÃO, MODAL, RESIZE OBSERVER E LOOP PRINCIPAL
+       ========================================================================= */
+    function selectModule(modId) {
+      AppState.modId = modId;
+      AppState.challengeMode = false;
+      document.getElementById('labWorkspace').style.display = 'flex';
+      document.getElementById('challengeView').classList.remove('active');
+      document.getElementById('btnToggleChallenge').textContent = 'Modo Desafio';
+
+      const m = MODULES.find(x => x.id === modId);
+      DOM.expBadge.textContent = `${m.num}. ${m.title}`;
+      DOM.dragHint.textContent = m.dragHint;
+      DOM.dragHint.classList.toggle('visible', Boolean(m.dragHint));
+
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.id === modId));
+      buildControls();
+      updateAnalysis();
+    }
+
+    function initApp() {
+      // Constrói menu lateral
+      const wList = document.getElementById('navWaves');
+      const oList = document.getElementById('navOptics');
+      MODULES.forEach(m => {
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.dataset.id = m.id;
+        b.innerHTML = `<span class="nav-num">${m.num}</span><span>${m.title}</span>`;
+        b.onclick = () => selectModule(m.id);
+        (m.cat === 'waves' ? wList : oList).appendChild(b);
+      });
+
+      // Barra de experimentação
+      const btnPlay = document.getElementById('btnPlayPause');
+      btnPlay.onclick = () => {
+        AppState.playing = !AppState.playing;
+        btnPlay.textContent = AppState.playing ? 'Pausar' : 'Continuar';
+      };
+      document.getElementById('btnResetTime').onclick = () => { AppState.time = 0; };
+      const restoreCurrent = () => {
+        const defs = getDefaultParams();
+        AppState.p[AppState.modId] = defs[AppState.modId];
+        AppState.time = 0;
+        buildControls();
+        updateAnalysis();
+      };
+      document.getElementById('btnRestoreDefaults').onclick = restoreCurrent;
+      document.getElementById('btnTopReset').onclick = restoreCurrent;
+
+      document.querySelectorAll('#speedPills .pill').forEach(b => {
+        b.onclick = () => {
+          document.querySelectorAll('#speedPills .pill').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          AppState.speed = Number(b.dataset.speed);
+        };
+      });
+
+      // Modal Explicação
+      const modal = document.getElementById('explainModal');
+      document.getElementById('btnOpenExplain').onclick = () => {
+        const m = MODULES.find(x => x.id === AppState.modId);
+        document.getElementById('explainTitle').textContent = `${m.num}. ${m.title}`;
+        document.getElementById('explainBody').innerHTML = m.explain;
+        modal.classList.add('open');
+      };
+      document.getElementById('btnCloseExplain').onclick = () => modal.classList.remove('open');
+      modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+
+      // Modo Desafio
+      const btnCh = document.getElementById('btnToggleChallenge');
+      btnCh.onclick = () => {
+        AppState.challengeMode = !AppState.challengeMode;
+        document.getElementById('labWorkspace').style.display = AppState.challengeMode ? 'none' : 'flex';
+        document.getElementById('challengeView').classList.toggle('active', AppState.challengeMode);
+        btnCh.textContent = AppState.challengeMode ? 'Voltar ao Laboratório' : 'Modo Desafio';
+      };
+
+      initCanvasDrag();
+      Challenge.init();
+      selectModule('w1');
+
+      // Re-renderiza KaTeX quando script defer carregar
+      window.addEventListener('load', updateAnalysis);
+
+      // ResizeObserver para manter HiDPI nítido
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+          if (!AppState.challengeMode) {
+            drawSimulation();
+            drawModuleChart();
+          }
+        });
+        ro.observe(DOM.simWrap);
+        ro.observe(DOM.chartWrap);
+      }
+
+      // Loop único de requestAnimationFrame
+      let last = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (AppState.playing && !AppState.challengeMode) {
+          AppState.time += dt * AppState.speed;
+        }
+        if (!AppState.challengeMode) {
+          drawSimulation();
+          drawModuleChart();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
 </body>
 </html>
