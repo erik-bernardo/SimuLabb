@@ -1,795 +1,3797 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora Elétrica - Simulação de Potência</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    
-    <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratório de Energia | SimuLab</title>
 
-    <style>
-        /* Variáveis de Cores e Estilos */
-        :root {
-            --cor-fundo-app: #ffffff;
-            --cor-fundo-pagina: #f0f4f7;
-            --cor-primaria: #1c2a38; /* Azul escuro */
-            --cor-secundaria: #e74c3c; /* Vermelho (Potência) */
-            --cor-aceleracao: #27ae60; /* Verde/Ciano (Normal) - Usado no Motor */
-            --cor-alerta: #e67e22; /* Laranja (Aviso) - Usado no Motor */
-            --cor-sobrecarga: #c0392b; /* Vermelho Escuro (Perigo) - Usado no Motor */
-            
-            /* NOVAS VARIÁVEIS PARA A SIMULAÇÃO DE APARELHOS */
-            --cor-ligado-ideal: #27ae60; /* Verde */
-            --cor-alerta-luz: #f39c12; /* Laranja Claro (Overload Leve) */
-            --cor-sobrecarga-luz: #e74c3c; /* Vermelho (Queimado/Crítico) */
-            --cor-inativo: #95a5a6; /* Cinza (Initial/Far from ideal) */
-            
-            --sidebar-width: 380px;
-            --header-height: 55px; /* Altura do novo header */
-        }
+  <!-- Google Fonts: Nunito Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet" />
 
-        /* ----------------------------------- */
-        /* ESTILOS DO HEADER (NOVO) */
-        /* ----------------------------------- */
-        .top-bar {
-            background-color: white;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            padding: 0;
-            height: var(--header-height); 
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            z-index: 100; 
-            display: flex;
-            align-items: center; 
-            border-bottom: 1px solid #ddd; 
-            box-sizing: border-box; 
-        }
+  <!-- KaTeX 0.16.11 (com fallback gracioso caso offline) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 
-        .logo-link {
-            text-decoration: none;
-            color: #D2691E; /* Cor Laranja/Marrom do seu index.html */
-            font-size: 18px;
-            font-weight: bold;
-            padding: 0 25px; 
-            display: flex;
-            align-items: center;
-            height: 100%;
-            transition: background-color 0.3s;
-        }
+  <!-- Chart.js 4.4.4 -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 
-        .logo-link:hover {
-            background-color: #f0f0f0;
-        }
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS — IDENTIDADE VISUAL SIMULAB
+       ===================================================================== */
+    :root {
+      --orange: #ff690b;
+      --orange-dark: #e95700;
+      --orange-soft: #fff3eb;
+      --orange-border: #ffd5ba;
+      --navy: #14233d;
+      --navy-light: #1e3358;
+      --bg: #f7f9fc;
+      --white: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #14233d;
+      --muted: #52637a;
+      --ok: #10b981;
+      --ok-soft: #ecfdf5;
+      --warn: #f59e0b;
+      --warn-soft: #fffbeb;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
 
-        /* --- ESTILOS GERAIS E LAYOUT LATERAL (SIDEBAR ESQUERDA) --- */
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            /* Ajusta o padding-top para acomodar o header */
-            padding-top: var(--header-height); 
-            /* Ajusta o padding-left para acomodar a sidebar */
-            padding-left: var(--sidebar-width); 
-            background-color: var(--cor-fundo-pagina);
-            color: var(--cor-primaria);
-            min-height: 100vh;
-        }
-        
-        /* CONTAINER PRINCIPAL: Fixado na Lateral Esquerda */
-        #mainContainer {
-            position: fixed;
-            top: var(--header-height); /* Desloca abaixo do header */
-            left: 0; 
-            width: var(--sidebar-width);
-            height: calc(100vh - var(--header-height)); /* Ajusta a altura */
-            background-color: var(--cor-fundo-app);
-            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.1); 
-            padding: 20px;
-            overflow-y: auto; 
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-        
-        /* --- ESTILO DE INPUTS E CONTROLES --- */
-        #painelControle h2 {
-            color: var(--cor-secundaria);
-            font-size: 1.5em;
-            text-align: center;
-            border-bottom: 2px solid #eee;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
-        }
-        .input-group {
-            margin-bottom: 15px;
-            display: flex;
-            flex-direction: column;
-        }
-        .input-group label {
-            font-weight: 600;
-            margin-bottom: 5px;
-            font-size: 0.95em;
-        }
-        .input-group input[type="number"] {
-            padding: 10px 15px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 1.1em;
-            text-align: right;
-        }
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 2px 8px rgba(20, 35, 61, 0.05);
+      --shadow: 0 8px 24px rgba(20, 35, 61, 0.07);
+      --font-sans: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --header-h: 66px;
+    }
 
-        /* --- ESTILOS PARA OS SLIDERS DE CONTROLE --- */
-        .slider-control {
-            display: flex;
-            align-items: center;
-            width: 100%;
-            gap: 10px; 
-            margin-top: 5px;
-        }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-        .slider-control input[type="range"] {
-            flex-grow: 1; 
-            -webkit-appearance: none; 
-            appearance: none;
-            height: 8px;
-            background: #ddd;
-            border-radius: 4px;
-            cursor: pointer;
-        }
+    html {
+      scroll-behavior: smooth;
+    }
 
-        .slider-control input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: var(--cor-primaria); 
-            cursor: pointer;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-        }
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.48;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
 
-        .slider-control input[type="range"]::-moz-range-thumb {
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: var(--cor-primaria);
-            cursor: pointer;
-            border: none;
-        }
+    button, input, select {
+      font-family: inherit;
+    }
 
-        .slider-value {
-            font-weight: bold;
-            color: var(--cor-primaria);
-            width: 60px; 
-            text-align: right;
-            font-size: 1.1em;
-        }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
 
-        /* --- RESULTADO P --- */
-        #resultadoDisplay {
-            margin-top: 10px;
-            padding: 15px;
-            background-color: #ecf0f1;
-            border-radius: 8px;
-        }
-        .valor-potencia {
-            font-size: 2.2em;
-            font-weight: bold;
-            color: var(--cor-secundaria);
-            text-align: center;
-            margin: 5px 0 5px;
-        }
-        #calculoFormula {
-            font-size: 1.1em;
-            text-align: center;
-            padding-top: 5px;
-            border-top: 1px dashed #ccc;
-            min-height: 30px;
-        }
-        .MathJax {
-            font-size: 1.1em !important;
-            color: var(--cor-primaria);
-            margin: 5px auto !important;
-        }
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
 
-        /* --- LISTA DE COMPARAÇÃO DE APARELHOS (Lateral) --- */
-        #listaComparacao {
-            margin-top: 20px;
-            padding: 0 10px 20px;
-            border-top: 1px solid #eee;
-        }
-        #listaComparacao h3 {
-            font-size: 1.2em;
-            color: #34495e;
-            margin-bottom: 15px;
-            text-align: center;
-        }
-        .aparelho-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 0;
-            border-bottom: 1px dashed #ddd;
-        }
-        
-        .aparelho-porcentagem {
-            font-weight: bold;
-            font-size: 1.1em;
-            color: var(--cor-aceleracao); 
-            transition: color 0.3s ease;
-        }
-        .porcentagem-alerta {
-            color: var(--cor-alerta); 
-        }
-        .porcentagem-sobrecarga {
-            color: var(--cor-sobrecarga); 
-            animation: pulse-red 0.5s infinite alternate;
-        }
+    /* =====================================================================
+       HEADER STICKY SIMULAB
+       ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(20, 35, 61, 0.04);
+    }
 
-        @keyframes pulse-red {
-            from { box-shadow: 0 0 0px var(--cor-sobrecarga); }
-            to { box-shadow: 0 0 5px var(--cor-sobrecarga); }
-        }
-        
-        /* --- VISUALIZAÇÃO PRINCIPAL (Motor, Lâmpada e Aparelhos) --- */
-        #visualizacaoPrincipal {
-            padding: 40px;
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: calc(100vh - var(--header-height)); /* Ajusta a altura */
-            text-align: center;
-        }
-        #indicadorPotencia {
-            margin-bottom: 30px;
-            font-size: 1.5em;
-            font-weight: bold;
-            color: var(--cor-primaria);
-        }
-        
-        /* --- SIMULAÇÃO DO MOTOR (Mantido) --- */
-        @keyframes girar {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
+    .topbar-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
 
-        #motorContainer {
-            width: 200px;
-            height: 200px;
-            position: relative;
-            margin: 30px;
-        }
-        
-        .motor-corpo {
-            width: 180px;
-            height: 100px;
-            background-color: #7f8c8d;
-            border: 4px solid var(--cor-primaria);
-            border-radius: 10px;
-            position: absolute;
-            top: 50px;
-            left: 10px;
-        }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      flex-shrink: 0;
+    }
 
-        #rotor {
-            width: 80px;
-            height: 80px;
-            background-color: var(--cor-rotor, var(--cor-aceleracao)); 
-            border-radius: 50%;
-            border: 5px solid #34495e;
-            position: absolute;
-            top: 60px;
-            left: 60px;
-            z-index: 10;
-            
-            animation: girar var(--velocidade-motor, 0s) linear infinite;
-            animation-play-state: paused; 
-            box-shadow: 0 0 15px rgba(0, 0, 0, 0.4);
-            transition: background-color 0.5s ease;
-        }
-        /* Detalhe do Rotor (Aspas) mantido */
-        #rotor::before, #rotor::after {
-            content: '';
-            position: absolute;
-            width: 8px;
-            height: 90%;
-            background-color: #2c3e50;
-            top: 5%;
-            left: 50%;
-            transform: translateX(-50%);
-            border-radius: 4px;
-        }
-        #rotor::after {
-            transform: translateX(-50%) rotate(90deg);
-        }
-        
-        /* --- SIMULAÇÃO DE APARELHOS NO LADO DIREITO (Aprimorado) --- */
-        #visualizacaoAparelhos {
-            margin-top: 40px;
-            width: 90%;
-            max-width: 700px;
-            padding: 15px;
-            background-color: #fff;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-        }
-        #visualizacaoAparelhos h3 {
-            color: var(--cor-primaria);
-            margin-bottom: 5px;
-        }
-        #aparelhosContainer {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 15px;
-            padding: 20px 0 10px;
-            border-top: 1px dashed #eee;
-        }
-        .aparelho-visual {
-            text-align: center;
-            width: 80px;
-            padding: 5px;
-            border-radius: 5px;
-            transition: transform 0.3s ease, opacity 0.3s ease;
-            cursor: help;
-            position: relative; /* Para a caveira */
-        }
-        
-        /* Default state: Cinza (Inativo) */
-        .aparelho-visual i {
-            font-size: 3em;
-            color: var(--cor-inativo); 
-            transition: color 0.5s ease, filter 0.5s ease;
-        }
-        
-        /* State 1: Running Ideal (Green) */
-        .aparelho-visual.ideal i {
-            color: var(--cor-ligado-ideal);
-        }
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--orange) 0%, var(--orange-dark) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--white);
+      box-shadow: 0 4px 12px rgba(255, 105, 11, 0.3);
+      flex-shrink: 0;
+    }
 
-        /* State 2: Overload/Warning (Orange) */
-        .aparelho-visual.alerta i {
-            color: var(--cor-alerta-luz);
-        }
-        
-        /* State 3: Burnt/Critical (Red and Skull) */
-        .aparelho-visual.queimado i {
-            color: var(--cor-sobrecarga-luz); /* Fica vermelho/sobrecarga */
-            filter: none; /* Remove qualquer filtro */
-            opacity: 1;
-            animation: shake 0.5s;
-        }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
 
-        /* Styling for the skull overlay */
-        .aparelho-visual .skull-overlay {
-            position: absolute;
-            top: 5px; 
-            left: 50%;
-            transform: translateX(-50%);
-            color: black;
-            font-size: 1.5em; 
-            z-index: 20;
-            display: none;
-            text-shadow: 0 0 5px white; /* Ajuda a destacar a caveira preta */
-        }
-        
-        .aparelho-visual.queimado .skull-overlay {
-            display: block;
-            animation: fadeIn 0.5s;
-        }
+    .brand-name {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--orange);
+    }
 
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            20%, 60% { transform: translateX(-3px); }
-            40%, 80% { transform: translateX(3px); }
-        }
-        .aparelho-visual:hover {
-            transform: scale(1.1);
-        }
-        .aparelho-visual span {
-            display: block;
-            font-size: 0.75em;
-            font-weight: 600;
-            margin-top: 5px;
-            color: var(--cor-primaria);
-            line-height: 1.1;
-        }
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
 
-        /* --- SIMULAÇÃO DA LÂMPADA (Mantido) --- */
-        #lampadaSimulacao {
-            display: none; 
-            margin-top: 20px;
-        }
-        
-    </style>
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: var(--navy);
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .nav-tab.active {
+      background: var(--navy);
+      color: var(--white);
+      box-shadow: 0 3px 10px rgba(20, 35, 61, 0.18);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       BOTÕES PADRÃO
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--orange);
+      color: var(--white);
+      box-shadow: 0 3px 10px rgba(255, 105, 11, 0.25);
+    }
+    .btn-primary:hover { background: var(--orange-dark); }
+
+    .btn-navy {
+      background: var(--navy);
+      color: var(--white);
+    }
+    .btn-navy:hover { background: var(--navy-light); }
+
+    .btn-outline {
+      background: var(--white);
+      color: var(--navy);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover {
+      border-color: var(--orange);
+      color: var(--orange-dark);
+      background: var(--orange-soft);
+    }
+
+    .btn-soft {
+      background: var(--orange-soft);
+      color: var(--orange-dark);
+      border-color: var(--orange-border);
+    }
+    .btn-soft:hover {
+      background: #ffe6d5;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: var(--white);
+    }
+    .btn-danger:hover { background: #dc2626; }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* =====================================================================
+       LAYOUT PRINCIPAL (2 REGIÕES)
+       ===================================================================== */
+    .app-container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 20px 42px;
+    }
+
+    .module-panel {
+      display: none;
+    }
+
+    .module-panel.active {
+      display: block;
+      animation: fadeIn 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 370px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .main-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* =====================================================================
+       CARTÕES DE RESULTADOS EM TEMPO REAL (5 MÉTRICAS)
+       ===================================================================== */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .metric-card.pulse-update {
+      animation: metricPulse 0.45s ease;
+    }
+
+    @keyframes metricPulse {
+      0% { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255, 105, 11, 0.18); }
+      100% { border-color: var(--border); box-shadow: var(--shadow-sm); }
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .metric-card.accent .metric-value { color: var(--orange-dark); }
+    .metric-card.danger { border-color: var(--danger); background: var(--danger-soft); }
+    .metric-card.danger .metric-value { color: var(--danger); }
+
+    /* =====================================================================
+       CONTROLES, SLIDERS E INPUTS SINCRONIZADOS
+       ===================================================================== */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .input-unit-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 2px 8px;
+      gap: 4px;
+    }
+
+    .input-unit-wrap:focus-within {
+      border-color: var(--orange);
+      background: var(--white);
+      box-shadow: 0 0 0 3px rgba(255, 105, 11, 0.14);
+    }
+
+    .num-input {
+      width: 68px;
+      border: none;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--navy);
+      text-align: right;
+      outline: none;
+    }
+
+    .num-input:disabled {
+      color: var(--orange-dark);
+      cursor: not-allowed;
+    }
+
+    .unit-tag {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #dbe4ef;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--orange);
+      border: 2.5px solid var(--white);
+      box-shadow: 0 2px 6px rgba(20, 35, 61, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: var(--orange-dark);
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--orange);
+      color: var(--orange-dark);
+    }
+
+    .pill.active {
+      background: var(--orange);
+      color: var(--white);
+      border-color: var(--orange);
+    }
+
+    .controls-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =====================================================================
+       CANVAS DE SIMULAÇÃO (GRANDE DESTAQUE)
+       ===================================================================== */
+    .canvas-card {
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--white);
+      flex-wrap: wrap;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      background: #f8fafd;
+      overflow: hidden;
+    }
+
+    .canvas-wrap.tall {
+      height: 440px;
+    }
+
+    .canvas-wrap.house-wrap {
+      height: 310px;
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .status-badge.ok { background: var(--ok-soft); color: #047857; }
+    .status-badge.warn { background: var(--warn-soft); color: #b45309; }
+    .status-badge.danger { background: var(--danger-soft); color: #b91c1c; }
+    .status-badge.neutral { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+
+    .alert-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--danger-soft);
+      border-top: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .alert-banner.visible {
+      display: flex;
+      animation: pulseBg 1.3s infinite alternate;
+    }
+
+    @keyframes pulseBg {
+      from { background: #fef2f2; }
+      to { background: #fee2e2; }
+    }
+
+    /* =====================================================================
+       MÓDULO 2 — CADEIA DE TRANSFORMAÇÃO & SELETOR DE EXPERIMENTOS
+       ===================================================================== */
+    .exp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .exp-btn {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      text-align: left;
+      transition: all 0.16s ease;
+    }
+
+    .exp-btn:hover {
+      border-color: var(--orange-border);
+      background: var(--orange-soft);
+    }
+
+    .exp-btn.active {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+      box-shadow: 0 2px 10px rgba(255, 105, 11, 0.12);
+    }
+
+    .exp-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--bg);
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .exp-btn.active .exp-icon {
+      background: var(--orange);
+      color: var(--white);
+    }
+
+    .exp-info strong {
+      display: block;
+      font-size: 0.87rem;
+      color: var(--navy);
+    }
+
+    .exp-info span {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .energy-chain {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: linear-gradient(90deg, #14233d 0%, #1d355b 100%);
+      color: var(--white);
+      flex-wrap: wrap;
+    }
+
+    .chain-node {
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .chain-node.highlight {
+      background: var(--orange);
+      border-color: var(--orange);
+    }
+
+    .chain-arrow {
+      color: #ffb27d;
+      font-weight: 800;
+    }
+
+    /* =====================================================================
+       MÓDULO 3 — DISJUNTOR VISUAL, APARELHOS E GRÁFICOS
+       ===================================================================== */
+    .breaker-box {
+      background: #f1f5f9;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .breaker-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .breaker-switch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--navy);
+      color: var(--white);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .breaker-lever {
+      width: 38px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--ok);
+      position: relative;
+      transition: background 0.2s ease;
+    }
+
+    .breaker-lever::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 20px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--white);
+      transition: left 0.2s ease;
+    }
+
+    .breaker-lever.tripped {
+      background: var(--danger);
+    }
+
+    .breaker-lever.tripped::after {
+      left: 2px;
+    }
+
+    .load-bar-track {
+      width: 100%;
+      height: 10px;
+      background: #dbe4ef;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .load-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--ok);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .load-bar-fill.warn { background: var(--warn); }
+    .load-bar-fill.danger { background: var(--danger); }
+
+    .appliances-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .appliance-card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.18s ease;
+    }
+
+    .appliance-card.on {
+      border-color: var(--orange);
+      background: #fffaf6;
+      box-shadow: 0 4px 12px rgba(255, 105, 11, 0.1);
+    }
+
+    .appliance-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .appliance-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .app-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .appliance-card.on .app-icon {
+      background: var(--orange);
+      color: var(--white);
+    }
+
+    .toggle-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: #e2e8f0;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+
+    .appliance-card.on .toggle-pill {
+      background: var(--orange);
+      color: var(--white);
+    }
+
+    .appliance-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .mini-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mini-field label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .mini-field input {
+      width: 100%;
+      padding: 4px 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--white);
+    }
+
+    .appliance-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      font-weight: 600;
+    }
+
+    .chart-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 280px;
+      width: 100%;
+    }
+
+    /* =====================================================================
+       SEÇÃO "ENTENDA A FÍSICA"
+       ===================================================================== */
+    .physics-section {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--orange);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .physics-section.highlight-flash {
+      animation: sectionFlash 0.9s ease;
+    }
+
+    @keyframes sectionFlash {
+      0% { box-shadow: 0 0 0 4px rgba(255, 105, 11, 0.35); }
+      100% { box-shadow: var(--shadow-sm); }
+    }
+
+    .physics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .physics-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .physics-box h4 {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--orange-dark);
+      margin-bottom: 7px;
+    }
+
+    .physics-box p, .physics-box li {
+      font-size: 0.85rem;
+      color: var(--navy);
+    }
+
+    .physics-box ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .formula-line {
+      padding: 6px 8px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      overflow-x: auto;
+      font-size: 0.92rem;
+    }
+
+    .formula-line:last-child { margin-bottom: 0; }
+
+    .note-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--blue-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* =====================================================================
+       MÓDULO 4 — DESAFIOS
+       ===================================================================== */
+    .challenge-layout {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .score-box {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .score-box span {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .score-box strong {
+      font-family: var(--font-mono);
+      font-size: 1.5rem;
+      color: var(--navy);
+    }
+
+    .challenge-question {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.55;
+      margin: 10px 0 16px;
+    }
+
+    .mc-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .mc-option {
+      padding: 12px 14px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--white);
+      text-align: left;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--navy);
+      transition: all 0.15s ease;
+    }
+
+    .mc-option:hover {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .mc-option.selected {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+      box-shadow: 0 0 0 3px rgba(255, 105, 11, 0.16);
+    }
+
+    .numeric-answer-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .numeric-answer-row input {
+      width: 180px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .numeric-answer-row input:focus {
+      outline: none;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(255, 105, 11, 0.15);
+    }
+
+    .feedback-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+    }
+
+    .feedback-box.visible { display: block; }
+    .feedback-box.correct { background: var(--ok-soft); border: 1px solid #a7f3d0; color: #065f46; }
+    .feedback-box.wrong { background: var(--danger-soft); border: 1px solid #fecaca; color: #991b1b; }
+
+    .resolution-steps {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(0, 0, 0, 0.15);
+      color: var(--navy);
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* =====================================================================
+       RESPONSIVIDADE (CHROMEBOOK 1366x768, TABLETS, SMARTPHONES)
+       ===================================================================== */
+    @media (max-width: 1180px) {
+      .lab-grid {
+        grid-template-columns: 330px minmax(0, 1fr);
+      }
+      .appliances-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 1020px) {
+      .lab-grid {
+        grid-template-columns: 1fr;
+      }
+      .metrics-bar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .physics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .topbar-inner {
+        padding: 10px 12px;
+      }
+      .app-container {
+        padding: 12px 12px 32px;
+      }
+      .metrics-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .appliances-grid {
+        grid-template-columns: 1fr;
+      }
+      .mc-options {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrap {
+        height: 320px;
+      }
+      .canvas-wrap.tall {
+        height: 340px;
+      }
+      .nav-tab {
+        padding: 7px 10px;
+        font-size: 0.8rem;
+      }
+    }
+  </style>
 </head>
 <body>
 
-    <header class="top-bar">
-        <a href="https://erik-bernardo.github.io/SimuLab/simulacoes.html" class="logo-link">
-            <i class="fas fa-arrow-left" style="margin-right: 8px;"></i> Plataforma Educacional
-        </a>
-    </header>
-    <div id="mainContainer">
-        
-        <div id="painelControle">
-            <h2><i class="fas fa-calculator"></i> Cálculo de Potência (P)</h2>
-
-            <div class="input-group">
-                <label for="inputU">Tensão (U) - V</label>
-                <div class="slider-control">
-                    <input type="range" id="inputU" min="0" max="250" step="1" value="127">
-                    <span class="slider-value" id="displayU">127 V</span>
-                </div>
-            </div>
-
-            <div class="input-group">
-                <label for="inputR">Resistência (R) - $\Omega$</label>
-                <div class="slider-control">
-                    <input type="range" id="inputR" min="1" max="500" step="1" value="100">
-                    <span class="slider-value" id="displayR">100 Ω</span>
-                </div>
-            </div>
-
-            <div class="input-group">
-                <label for="inputI">Corrente (I) (Amperes, A):</label>
-                <input type="number" id="inputI" value="0.83" step="0.01" min="0" data-key="I">
-            </div>
-            
-            <div id="resultadoDisplay">
-                <div style="text-align: center; font-weight: 600;">Potência Calculada (P)</div>
-                <div class="valor-potencia"><span id="potenciaValor">0.00</span> W</div>
-                
-                <div id="calculoFormula">
-                    <p style="font-style: italic; color: #7f8c8d;">Fórmula Utilizada:</p>
-                </div>
-            </div>
+  <!-- =======================================================================
+       HEADER STICKY
+       ======================================================================= -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
         </div>
-
-        <div id="listaComparacao">
-            <h3><i class="fas fa-chart-bar"></i> Comparação de Aparelhos</h3>
-            <div id="listaAparelhos">
-                </div>
+        <div class="brand-text">
+          <span class="brand-name">SimuLab</span>
+          <span class="brand-title">Laboratório de Energia</span>
         </div>
+      </div>
 
+      <nav class="nav-tabs" aria-label="Módulos do Laboratório">
+        <button class="nav-tab active" data-module="mod1">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Potência Elétrica
+        </button>
+        <button class="nav-tab" data-module="mod2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Transformações
+        </button>
+        <button class="nav-tab" data-module="mod3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Consumo &amp; Disjuntor
+        </button>
+        <button class="nav-tab" data-module="mod4">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Desafios
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-soft btn-sm" id="btnScrollPhysics" title="Ir para a explicação física do módulo atual">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Entenda a Física
+        </button>
+        <button class="btn btn-outline btn-sm" id="btnGlobalReset" title="Reiniciar experimento atual">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Reiniciar
+        </button>
+      </div>
     </div>
-    
-    <div id="visualizacaoPrincipal">
-        <h1 style="color: var(--cor-secundaria);"><i class="fas fa-bolt"></i> Simulação Dinâmica</h1>
-        <p>A velocidade do Motor e as cores de alerta são controladas pela Potência **P** calculada.</p>
-        
-        <div id="indicadorPotencia">Potência: <span id="visualPotenciaValor" style="color: var(--cor-secundaria);">0.00</span> W</div>
+  </header>
 
-        <div id="motorContainer">
-            <div class="motor-corpo"></div>
-            <div id="rotor"></div>
-        </div>
-        
-        <p id="velocidadeIndicador" style="font-size: 1.2em; font-weight: 600; color: var(--cor-aceleracao);">Motor Parado</p>
-        
-        <div id="lampadaSimulacao">
-            <p style="font-size: 0.9em; color: #7f8c8d;">(Aparelhos de baixo consumo, como uma lâmpada LED)</p>
-            <div class="lamp-bulb"></div>
-            <div class="lamp-base"></div>
-            <div id="alertaSobrecarga">SOBRECARGA! Lâmpada Queimada.</div>
-        </div>
-        
-        <div id="visualizacaoAparelhos">
-            <h3><i class="fas fa-plug"></i> Simulação de Compatibilidade</h3>
-            <p style="font-size: 0.9em; color: #7f8c8d;">Aparelhos **escuros** (cinza) estão inativos. Aparelhos **vermelhos** queimariam.</p>
-            <div id="aparelhosContainer">
+  <main class="app-container">
+
+    <!-- =====================================================================
+         MÓDULO 1: POTÊNCIA ELÉTRICA (CIRCUITO ELÉTRICO)
+         ===================================================================== -->
+    <section id="mod1" class="module-panel active">
+      <div class="lab-grid">
+        <!-- Painel Lateral Esquerdo: Controles -->
+        <aside class="sidebar">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Parâmetros do Circuito</div>
+              <span class="card-subtitle">Lei de Ohm</span>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Grandeza calculada automaticamente:</span>
+              <div class="pill-row" id="m1SolveMode">
+                <button class="pill active" data-solve="I">Corrente (I)</button>
+                <button class="pill" data-solve="R">Resistência (R)</button>
+                <button class="pill" data-solve="U">Tensão (U)</button>
+              </div>
+            </div>
+
+            <!-- Tensão U -->
+            <div class="control-group">
+              <div class="control-top">
+                <label class="control-label" for="m1UInput">Tensão Elétrica (U)</label>
+                <div class="input-unit-wrap">
+                  <input type="text" class="num-input" id="m1UInput" value="24,0" />
+                  <span class="unit-tag">V</span>
                 </div>
+              </div>
+              <input type="range" id="m1USlider" min="0" max="240" step="1" value="24" />
+              <div class="pill-row" id="m1UPresets">
+                <button class="pill" data-u="12">12 V</button>
+                <button class="pill active" data-u="24">24 V</button>
+                <button class="pill" data-u="127">127 V</button>
+                <button class="pill" data-u="220">220 V</button>
+              </div>
+            </div>
+
+            <!-- Resistência R -->
+            <div class="control-group">
+              <div class="control-top">
+                <label class="control-label" for="m1RInput">Resistência Elétrica (R)</label>
+                <div class="input-unit-wrap">
+                  <input type="text" class="num-input" id="m1RInput" value="12,0" />
+                  <span class="unit-tag">&Omega;</span>
+                </div>
+              </div>
+              <input type="range" id="m1RSlider" min="1" max="500" step="1" value="12" />
+            </div>
+
+            <!-- Corrente I -->
+            <div class="control-group">
+              <div class="control-top">
+                <label class="control-label" for="m1IInput">Corrente Elétrica (I)</label>
+                <div class="input-unit-wrap">
+                  <input type="text" class="num-input" id="m1IInput" value="2,00" disabled />
+                  <span class="unit-tag">A</span>
+                </div>
+              </div>
+              <input type="range" id="m1ISlider" min="0" max="30" step="0.1" value="2" disabled />
+            </div>
+
+            <!-- Limite nominal de potência -->
+            <div class="control-group">
+              <div class="control-top">
+                <label class="control-label" for="m1LimitInput">Limite Nominal da Carga</label>
+                <div class="input-unit-wrap">
+                  <input type="text" class="num-input" id="m1LimitInput" value="120" />
+                  <span class="unit-tag">W</span>
+                </div>
+              </div>
+              <input type="range" id="m1LimitSlider" min="20" max="1500" step="10" value="120" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Componentes &amp; Controles</div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Carga em foco no circuito:</span>
+              <div class="pill-row" id="m1ComponentSelect">
+                <button class="pill active" data-comp="all">Todos</button>
+                <button class="pill" data-comp="lamp">Lâmpada</button>
+                <button class="pill" data-comp="motor">Motor</button>
+                <button class="pill" data-comp="resistor">Resistor</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Velocidade da animação:</span>
+              <div class="pill-row" id="m1SpeedSelect">
+                <button class="pill" data-speed="0.5">0,5&times;</button>
+                <button class="pill active" data-speed="1">1&times;</button>
+                <button class="pill" data-speed="2">2&times;</button>
+              </div>
+            </div>
+
+            <div class="controls-toolbar" style="margin-top: 8px;">
+              <button class="btn btn-primary" id="m1TogglePower">Desligar Circuito</button>
+              <button class="btn btn-outline" id="m1TogglePause">Pausar</button>
+              <button class="btn btn-outline btn-sm" id="m1Restore">Restaurar</button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Área Principal Direita -->
+        <div class="main-stage">
+          <!-- 5 Cartões de Resultados em Tempo Real -->
+          <div class="metrics-bar">
+            <div class="metric-card accent" id="m1CardP">
+              <span class="metric-label">Potência (P)</span>
+              <span class="metric-value" id="m1ValP">48,0 W</span>
+              <span class="metric-sub" id="m1SubP">40% do limite</span>
+            </div>
+            <div class="metric-card" id="m1CardI">
+              <span class="metric-label">Corrente (I)</span>
+              <span class="metric-value" id="m1ValI">2,00 A</span>
+              <span class="metric-sub">I = U / R</span>
+            </div>
+            <div class="metric-card" id="m1CardU">
+              <span class="metric-label">Tensão (U)</span>
+              <span class="metric-value" id="m1ValU">24,0 V</span>
+              <span class="metric-sub">Fonte DC</span>
+            </div>
+            <div class="metric-card" id="m1CardE">
+              <span class="metric-label">Energia Acumulada</span>
+              <span class="metric-value" id="m1ValE">0,0000 kWh</span>
+              <span class="metric-sub" id="m1ValWh">0,00 Wh</span>
+            </div>
+            <div class="metric-card" id="m1CardCost">
+              <span class="metric-label">Custo Estimado</span>
+              <span class="metric-value" id="m1ValCost">R$ 0,00</span>
+              <span class="metric-sub">Base R$ 0,85/kWh</span>
+            </div>
+          </div>
+
+          <!-- Grande Canvas de Simulação do Circuito -->
+          <div class="card canvas-card">
+            <div class="canvas-toolbar">
+              <div class="card-title">
+                Circuito Elétrico Interativo
+                <span class="card-subtitle">(clique na chave no circuito para ligar/desligar)</span>
+              </div>
+              <span class="status-badge ok" id="m1StatusBadge">Circuito Ligado • Operação Normal</span>
+            </div>
+            <div class="canvas-wrap tall" id="m1CanvasWrap">
+              <canvas id="m1Canvas"></canvas>
+            </div>
+            <div class="alert-banner" id="m1OverloadBanner">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span id="m1OverloadText">SOBRECARGA DETECTADA! A potência dissipada ultrapassou o limite nominal configurado. Reduza a tensão ou aumente a resistência.</span>
+            </div>
+          </div>
+
+          <!-- Entenda a Física — Módulo 1 -->
+          <section class="physics-section" id="m1Physics">
+            <div class="card-title">Entenda a Física — Lei de Ohm e Potência Elétrica</div>
+            <div class="physics-grid">
+              <div class="physics-box">
+                <h4>Conceito &amp; Variáveis</h4>
+                <p>A <strong>potência elétrica (P)</strong> mede a rapidez com que a energia elétrica é transformada em calor, luz ou movimento. Em um resistor ôhmico, a corrente elétrica é proporcional à tensão aplicada.</p>
+                <ul style="margin-top:8px;">
+                  <li><strong>U (V):</strong> Tensão elétrica (diferença de potencial) em Volts.</li>
+                  <li><strong>R (&Omega;):</strong> Resistência elétrica em Ohms.</li>
+                  <li><strong>I (A):</strong> Corrente elétrica em Ampères.</li>
+                  <li><strong>P (W):</strong> Potência elétrica em Watts (1 W = 1 J/s).</li>
+                </ul>
+              </div>
+              <div class="physics-box">
+                <h4>Fórmulas e Substituição em Tempo Real</h4>
+                <div class="formula-line" id="m1FormOhm"></div>
+                <div class="formula-line" id="m1FormPUI"></div>
+                <div class="formula-line" id="m1FormPRI2"></div>
+                <div class="formula-line" id="m1FormPU2R"></div>
+              </div>
+            </div>
+            <div class="note-box">
+              Nota pedagógica: A rotação do motor exibida no circuito é um <strong>modelo ilustrativo simplificado</strong> para representar o aproveitamento de potência elétrica; na prática, a velocidade de um motor depende também do torque resistente, da frequência e da construção do motor.
+            </div>
+          </section>
         </div>
-        
-    </div>
+      </div>
+    </section>
 
-    <script>
-        class CircuitoSimulacao {
-            // --- DADOS E REFERÊNCIAS ---
-            P_MIN_MOTOR = 50; 
-            P_MAX_LAMPADA_SEGURA = 20; 
-            VELOCIDADE_MAX_P = 2000; 
-            P_SOBRECARGA_MOTOR = 3000; 
-            DURACAO_MIN_ANIMACAO = 0.1; 
-            DURACAO_MAX_ANIMACAO = 4.0; 
-            
-            // Potências nominais (Média em Watts) para comparação
-            P_NOMINAL_APARELHOS = {
-                'Lâmpada LED (10W)': { P: 10, icon: 'fa-lightbulb' },
-                'Televisão (100W)': { P: 100, icon: 'fa-tv' },
-                'Videogame (150W)': { P: 150, icon: 'fa-gamepad' },
-                'Computador (250W)': { P: 250, icon: 'fa-desktop' },
-                'Impressão 3D (300W)': { P: 300, icon: 'fa-cube' },
-                'Ar Condicionado (900W)': { P: 900, icon: 'fa-fan' },
-                'Microondas (1500W)': { P: 1500, icon: 'fa-microwave' },
-                'Chuveiro Elétrico (5500W)': { P: 5500, icon: 'fa-shower' },
-            };
+    <!-- =====================================================================
+         MÓDULO 2: TRANSFORMAÇÕES DE ENERGIA
+         ===================================================================== -->
+    <section id="mod2" class="module-panel">
+      <div class="lab-grid">
+        <!-- Painel Lateral Esquerdo -->
+        <aside class="sidebar">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Escolha o Experimento</div>
+              <span class="card-subtitle">5 dispositivos</span>
+            </div>
 
-            constructor() {
-                // Elementos do Slider
-                this.inputU = document.getElementById('inputU');
-                this.displayU = document.getElementById('displayU');
-                this.inputR = document.getElementById('inputR');
-                this.displayR = document.getElementById('displayR');
-                
-                // Input I 
-                this.inputI = document.getElementById('inputI');
+            <div class="exp-list" id="m2ExpList">
+              <button class="exp-btn active" data-exp="motor">
+                <div class="exp-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                </div>
+                <div class="exp-info">
+                  <strong>Motor Elétrico</strong>
+                  <span>Elétrica &rarr; Mecânica</span>
+                </div>
+              </button>
 
-                this.potenciaDisplay = document.getElementById('potenciaValor');
-                this.formulaDisplay = document.getElementById('calculoFormula');
-                this.listaAparelhosContainer = document.getElementById('listaAparelhos');
-                
-                // Elementos da Simulação
-                this.rotorElement = document.getElementById('rotor');
-                this.visualPotenciaValor = document.getElementById('visualPotenciaValor');
-                this.velocidadeIndicador = document.getElementById('velocidadeIndicador');
-                this.lampadaSimulacao = document.getElementById('lampadaSimulacao');
-                this.lampadaBulbElement = this.lampadaSimulacao.querySelector('.lamp-bulb');
-                this.alertaSobrecarga = document.getElementById('alertaSobrecarga');
-                
-                // Container para visualização dos aparelhos (lado direito)
-                this.aparelhosContainerVisual = document.getElementById('aparelhosContainer');
+              <button class="exp-btn" data-exp="shower">
+                <div class="exp-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v6"/><path d="M5 10h14a2 2 0 0 1 2 2H3a2 2 0 0 1 2-2z"/><path d="M8 16v2M12 15v3M16 16v2M10 20v1M14 20v1"/></svg>
+                </div>
+                <div class="exp-info">
+                  <strong>Chuveiro Elétrico</strong>
+                  <span>Elétrica &rarr; Térmica</span>
+                </div>
+              </button>
 
-                this.configurarEventos();
-                this.inicializarListaAparelhos();
-                this.calcularEAtualizar();
-            }
+              <button class="exp-btn" data-exp="lamp">
+                <div class="exp-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+                </div>
+                <div class="exp-info">
+                  <strong>Lâmpada (LED vs Incandescente)</strong>
+                  <span>Elétrica &rarr; Luminosa + Térmica</span>
+                </div>
+              </button>
 
-            // --- FUNÇÕES DE SETUP E CONTROLES ---
-            configurarEventos() {
-                // Sliders U e R - Disparam cálculo em tempo real no evento 'input'
-                this.inputU.addEventListener('input', () => {
-                    this.handleSliderChange(this.inputU, this.displayU, ' V');
-                    this.calcularEAtualizar();
-                });
-                
-                this.inputR.addEventListener('input', () => {
-                    this.handleSliderChange(this.inputR, this.displayR, ' Ω');
-                    this.calcularEAtualizar();
-                });
+              <button class="exp-btn" data-exp="speaker">
+                <div class="exp-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                </div>
+                <div class="exp-info">
+                  <strong>Alto-Falante</strong>
+                  <span>Elétrica &rarr; Sonora</span>
+                </div>
+              </button>
 
-                // Input I (tipo number) - Dispara cálculo no evento 'input'
-                this.inputI.addEventListener('input', () => {
-                    this.calcularEAtualizar();
-                });
-                
-                // Inicializa os displays dos sliders com os valores iniciais
-                this.handleSliderChange(this.inputU, this.displayU, ' V');
-                this.handleSliderChange(this.inputR, this.displayR, ' Ω');
-            }
+              <button class="exp-btn" data-exp="solar">
+                <div class="exp-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+                </div>
+                <div class="exp-info">
+                  <strong>Painel Solar Fotovoltaico</strong>
+                  <span>Luminosa &rarr; Elétrica</span>
+                </div>
+              </button>
+            </div>
+          </div>
 
-            handleSliderChange(slider, display, unit) {
-                const value = parseFloat(slider.value);
-                display.textContent = `${value}${unit}`;
-            }
+          <!-- Controles Dinâmicos do Experimento Selecionado -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" id="m2CtrlTitle">Parâmetros — Motor Elétrico</div>
+            </div>
+            <div id="m2DynamicControls"></div>
 
-            pegarValores() {
-                let U = parseFloat(this.inputU.value) || 0;
-                let R = parseFloat(this.inputR.value) || 0;
-                let I = parseFloat(this.inputI.value) || 0; 
-                
-                U = Math.max(0, U);
-                R = Math.max(0, R);
-                I = Math.max(0, I);
-                
-                return { U, R, I };
-            }
+            <div class="controls-toolbar" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
+              <button class="btn btn-primary btn-sm" id="m2TogglePause">Pausar</button>
+              <button class="btn btn-outline btn-sm" id="m2Restore">Restaurar</button>
+              <div class="pill-row" id="m2SpeedSelect" style="margin-left:auto;">
+                <button class="pill" data-speed="0.5">0,5&times;</button>
+                <button class="pill active" data-speed="1">1&times;</button>
+                <button class="pill" data-speed="2">2&times;</button>
+              </div>
+            </div>
+          </div>
+        </aside>
 
-            calcularEAtualizar() {
-                let { U, R, I } = this.pegarValores();
-                let P = 0;
-                let formulaTexto = '<p style="font-style: italic; color: #7f8c8d;">Fórmula Utilizada:</p>';
-                let campoCalculado = null; 
-                
-                // --- 1. Decide a fórmula e completa a Lei de Ohm (U=RI) ---
-                if (U > 0 && I > 0) {
-                    R = U / I; 
-                    campoCalculado = this.inputR;
-                    P = U * I;
-                    formulaTexto = `$$P = U \\cdot I \\Rightarrow P = ${U.toFixed(2)} \\cdot ${I.toFixed(2)}$$`;
-                } else if (R > 0 && I > 0) {
-                    U = R * I; 
-                    campoCalculado = this.inputU;
-                    P = R * I * I;
-                    formulaTexto = `$$P = R \\cdot I^2 \\Rightarrow P = ${R.toFixed(2)} \\cdot (${I.toFixed(2)})^2$$`;
-                } else if (U > 0 && R > 0) {
-                    I = U / R; 
-                    campoCalculado = this.inputI;
-                    P = (U * U) / R;
-                    formulaTexto = `$$P = \\frac{U^2}{R} \\Rightarrow P = \\frac{${U.toFixed(2)}^2}{${R.toFixed(2)}}$$`;
-                } else {
-                    P = 0;
-                    formulaTexto = `<p style="font-style: italic; color: #7f8c8d;">Insira pelo menos 2 valores (U, R ou I).</p>`;
-                }
+        <!-- Área Principal Direita -->
+        <div class="main-stage">
+          <!-- 5 Cartões Dinâmicos do Módulo 2 -->
+          <div class="metrics-bar" id="m2MetricsBar">
+            <div class="metric-card accent"><span class="metric-label" id="m2ML0">Potência Entrada</span><span class="metric-value" id="m2MV0">500 W</span><span class="metric-sub" id="m2MS0">Elétrica</span></div>
+            <div class="metric-card"><span class="metric-label" id="m2ML1">Potência Útil</span><span class="metric-value" id="m2MV1">400 W</span><span class="metric-sub" id="m2MS1">Mecânica</span></div>
+            <div class="metric-card"><span class="metric-label" id="m2ML2">Perdas Térmicas</span><span class="metric-value" id="m2MV2">100 W</span><span class="metric-sub" id="m2MS2">Calor</span></div>
+            <div class="metric-card"><span class="metric-label" id="m2ML3">Eficiência (&eta;)</span><span class="metric-value" id="m2MV3">80%</span><span class="metric-sub" id="m2MS3">Rendimento</span></div>
+            <div class="metric-card"><span class="metric-label" id="m2ML4">Energia (1 h)</span><span class="metric-value" id="m2MV4">0,50 kWh</span><span class="metric-sub" id="m2MS4">R$ 0,43/h</span></div>
+          </div>
 
-                // --- 2. Atualiza o valor do campo calculado (se houver) ---
-                if (campoCalculado && P > 0.001) {
-                    if (campoCalculado === this.inputI) {
-                        campoCalculado.value = I.toFixed(2);
-                    } else if (campoCalculado === this.inputU) {
-                        campoCalculado.value = U.toFixed(2);
-                        this.handleSliderChange(this.inputU, this.displayU, ' V');
-                    } else if (campoCalculado === this.inputR) {
-                        campoCalculado.value = R.toFixed(2);
-                        this.handleSliderChange(this.inputR, this.displayR, ' Ω');
-                    }
-                }
-                
-                if (isNaN(P) || !isFinite(P) || P < 0) P = 0;
+          <!-- Canvas + Cadeia de Transformação -->
+          <div class="card canvas-card">
+            <div class="energy-chain" id="m2EnergyChain">
+              <span class="chain-node">Energia Elétrica</span>
+              <span class="chain-arrow">&rarr;</span>
+              <span class="chain-node highlight">Motor Elétrico</span>
+              <span class="chain-arrow">&rarr;</span>
+              <span class="chain-node">Energia Mecânica (+ Calor)</span>
+            </div>
+            <div class="canvas-wrap tall" id="m2CanvasWrap">
+              <canvas id="m2Canvas"></canvas>
+            </div>
+          </div>
 
-                this.potenciaDisplay.textContent = P.toFixed(2);
-                this.visualPotenciaValor.textContent = P.toFixed(2);
-                this.formulaDisplay.innerHTML = formulaTexto;
-                
-                // --- 4. Atualiza os Visuais e Listas ---
-                this.atualizarMotor(P);
-                this.atualizarListaAparelhos(P); // Lista lateral (comparação percentual)
-                this.renderAparelhosVisual(P); // Visualização central (ícones que rodam/queimam)
+          <!-- Entenda a Física — Módulo 2 -->
+          <section class="physics-section" id="m2Physics">
+            <div class="card-title" id="m2PhysicsTitle">Entenda a Física — Transformações de Energia</div>
+            <div class="physics-grid">
+              <div class="physics-box">
+                <h4>Explicação do Fenômeno</h4>
+                <p id="m2PhysicsDesc"></p>
+              </div>
+              <div class="physics-box">
+                <h4>Fórmulas e Substituição ao Vivo</h4>
+                <div id="m2PhysicsFormulas"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
 
-                if (window.MathJax) {
-                    MathJax.typesetPromise([this.formulaDisplay]).catch((err) => console.error('MathJax Error:', err));
-                }
-            }
-            
-            // --- FUNÇÕES DE VISUALIZAÇÃO DINÂMICA (Aprimorado) ---
-            renderAparelhosVisual(P_calculada) {
-                let html = '';
-                for (const [nome, dados] of Object.entries(this.P_NOMINAL_APARELHOS)) {
-                    const P_nominal = dados.P;
-                    let classe = '';
-                    let tooltip = '';
-                    let showSkull = false; // Flag para a caveira
-                    
-                    if (P_calculada === 0) {
-                        // Ponto 1: Cinza (Inativo / P=0)
-                        classe = ''; 
-                        tooltip = `${nome} - Potência P=0W. Desligado.`;
-                    } else if (P_calculada < P_nominal * 0.5) {
-                        // Ponto 2: Cinza (Inativo / Muito Longe da ideal W)
-                        classe = ''; 
-                        tooltip = `${nome} - Inativo. P (${P_calculada.toFixed(0)}W) é muito baixa para operar eficientemente.`;
-                    } else if (P_calculada <= P_nominal * 1.1) {
-                        // Ponto 3: Ideal (Verde) - Rodando dentro de 10% do nominal
-                        classe = 'ideal';
-                        tooltip = `${nome} - **IDEAL**. P (${P_calculada.toFixed(0)}W) ~ P_nom (${P_nominal}W).`;
-                    } else if (P_calculada <= P_nominal * 1.5) {
-                        // Ponto 4: Alerta (Laranja) - Sobrecarga leve (entre 10% e 50% acima)
-                        classe = 'alerta';
-                        tooltip = `${nome} - Alerta de Sobrecarga. P (${P_calculada.toFixed(0)}W) > P_nom (${P_nominal}W).`;
-                    } else {
-                        // Ponto 5: Queimado (Vermelho/Caveira) - Sobrecarga Crítica (Mais de 50% acima)
-                        classe = 'queimado';
-                        tooltip = `${nome} - SOBRECARGA CRÍTICA. Aparelho queimaria! P (${P_calculada.toFixed(0)}W) >> P_nom (${P_nominal}W).`;
-                        showSkull = true;
-                    }
-                    
-                    const nomeCurto = nome.split(' (')[0];
-                    
-                    // Inclui a caveira condicionalmente
-                    const skullHtml = showSkull ? `<i class="fas fa-skull skull-overlay"></i>` : ''; 
+    <!-- =====================================================================
+         MÓDULO 3: CONSUMO DE ENERGIA ELÉTRICA + DISJUNTOR + GRÁFICOS
+         ===================================================================== -->
+    <section id="mod3" class="module-panel">
+      <div class="lab-grid">
+        <!-- Painel Lateral Esquerdo: Instalação, Disjuntor e Relógio -->
+        <aside class="sidebar">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Quadro de Distribuição</div>
+              <span class="status-badge ok" id="m3BreakerStatus">Normal</span>
+            </div>
 
-                    html += `
-                        <div class="aparelho-visual ${classe}" title="${tooltip}">
-                            ${skullHtml} 
-                            <i class="fas ${dados.icon}"></i>
-                            <span>${nomeCurto}</span>
-                        </div>
-                    `;
-                }
-                this.aparelhosContainerVisual.innerHTML = html;
-            }
+            <!-- Disjuntor Visual Interativo -->
+            <div class="breaker-box">
+              <div class="breaker-top">
+                <div>
+                  <div style="font-size:0.78rem; font-weight:800; color:var(--navy);">DISJUNTOR GERAL</div>
+                  <div style="font-size:0.74rem; color:var(--muted); font-weight:700;" id="m3BreakerSpec">220 V • Máx 32 A (7040 W)</div>
+                </div>
+                <div class="breaker-switch">
+                  <span id="m3BreakerText">ON</span>
+                  <div class="breaker-lever" id="m3BreakerLever"></div>
+                </div>
+              </div>
 
-            // --- FUNÇÃO DE VISUALIZAÇÃO DO MOTOR/LÂMPADA (Mantidas) ---
-            atualizarMotor(P) {
-                let corRotor = 'var(--cor-aceleracao)'; 
-                if (P > this.P_SOBRECARGA_MOTOR) {
-                    corRotor = 'var(--cor-sobrecarga)';
-                } else if (P >= this.VELOCIDADE_MAX_P) {
-                    corRotor = 'var(--cor-alerta)';
-                }
-                this.rotorElement.style.setProperty('--cor-rotor', corRotor);
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.74rem; font-weight:700; margin-bottom:4px;">
+                  <span>Carga do Circuito</span>
+                  <span class="tabular" id="m3LoadPct">0%</span>
+                </div>
+                <div class="load-bar-track">
+                  <div class="load-bar-fill" id="m3LoadBar"></div>
+                </div>
+              </div>
 
+              <button class="btn btn-danger btn-sm" id="m3RearmBtn" style="display:none; width:100%;">
+                Rearmar Disjuntor
+              </button>
+            </div>
 
-                if (P < this.P_MIN_MOTOR) {
-                    this.rotorElement.style.setProperty('animation-play-state', 'paused');
-                    this.velocidadeIndicador.textContent = 'Motor Parado';
-                    this.velocidadeIndicador.style.color = '#7f8c8d';
-                    
-                } else {
-                    let P_normalizada = Math.min(this.VELOCIDADE_MAX_P, P) - this.P_MIN_MOTOR;
-                    let rangePotencia = this.VELOCIDADE_MAX_P - this.P_MIN_MOTOR;
-                    let fatorVelocidade = P_normalizada / rangePotencia; 
+            <div class="control-group" style="margin-top:12px;">
+              <div class="control-top">
+                <label class="control-label" for="m3VoltageInput">Tensão da Rede (U)</label>
+                <div class="input-unit-wrap">
+                  <input type="text" class="num-input" id="m3VoltageInput" value="220" />
+                  <span class="unit-tag">V</span>
+                </div>
+              </div>
+              <div class="pill-row" id="m3VoltagePresets">
+                <button class="pill" data-v="127">127 V</button>
+                <button class="pill active" data-v="220">220 V</button>
+              </div>
+            </div>
 
-                    let duracao = this.DURACAO_MAX_ANIMACAO - (fatorVelocidade * (this.DURACAO_MAX_ANIMACAO - this.DURACAO_MIN_ANIMACAO));
-                    duracao = Math.max(this.DURACAO_MIN_ANIMACAO, Math.min(this.DURACAO_MAX_ANIMACAO, duracao));
+            <div class="control-group">
+              <div class="control-top">
+                <label class="control-label" for="m3MaxIInput">Corrente Máx. Disjuntor</label>
+                <div class="input-unit-wrap">
+                  <input type="text" class="num-input" id="m3MaxIInput" value="32" />
+                  <span class="unit-tag">A</span>
+                </div>
+              </div>
+              <input type="range" id="m3MaxISlider" min="10" max="100" step="2" value="32" />
+            </div>
 
-                    this.rotorElement.style.setProperty('--velocidade-motor', `${duracao}s`);
-                    this.rotorElement.style.setProperty('animation-play-state', 'running');
+            <div class="control-group">
+              <div class="control-top">
+                <label class="control-label" for="m3TariffInput">Tarifa de Energia</label>
+                <div class="input-unit-wrap">
+                  <span class="unit-tag">R$</span>
+                  <input type="text" class="num-input" id="m3TariffInput" value="0,85" />
+                  <span class="unit-tag">/kWh</span>
+                </div>
+              </div>
+            </div>
 
-                    let rpm = 60 / duracao;
-                    
-                    if (P > this.P_SOBRECARGA_MOTOR) {
-                        this.velocidadeIndicador.textContent = 'SOBRECARGA CRÍTICA! (Aquecendo)';
-                        this.velocidadeIndicador.style.color = 'var(--cor-sobrecarga)';
-                    } else if (duracao === this.DURACAO_MIN_ANIMACAO) {
-                        this.velocidadeIndicador.textContent = 'VELOCIDADE MÁXIMA (Aviso)';
-                        this.velocidadeIndicador.style.color = 'var(--cor-alerta)';
-                    } else {
-                        this.velocidadeIndicador.textContent = `Velocidade: ${rpm.toFixed(0)} RPM (aproximada)`;
-                        this.velocidadeIndicador.style.color = 'var(--cor-aceleracao)';
-                    }
-                }
-            }
-            
-            // --- FUNÇÕES DA LISTA DE APARELHOS (Lateral) ---
+            <div class="note-box">
+              <strong>Atenção:</strong> Um aparelho de alta potência não queima automaticamente por consumir mais watts; a segurança depende da tensão correta, da corrente nominal (I = P / U) e da capacidade do disjuntor e da fiação.
+            </div>
+          </div>
 
-            inicializarListaAparelhos() {
-                let html = '';
-                for (const [nome, dados] of Object.entries(this.P_NOMINAL_APARELHOS)) {
-                    html += `
-                        <div class="aparelho-item" data-aparelho="${nome}">
-                            <div class="aparelho-nome"><i class="fas ${dados.icon}"></i> ${nome}</div>
-                            <div class="aparelho-info">
-                                <span class="aparelho-potencia-nominal">${dados.P} W</span><br>
-                                <span class="aparelho-porcentagem">0%</span>
-                            </div>
-                        </div>
-                    `;
-                }
-                this.listaAparelhosContainer.innerHTML = html;
-            }
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Relógio Simulado</div>
+              <span class="tabular" id="m3ClockDisplay" style="font-weight:800; color:var(--orange-dark);">00h 00min</span>
+            </div>
 
-            atualizarListaAparelhos(P_calculada) {
-                const itens = this.listaAparelhosContainer.querySelectorAll('.aparelho-item');
-                
-                itens.forEach(item => {
-                    const nomeAparelho = item.getAttribute('data-aparelho');
-                    const dados = this.P_NOMINAL_APARELHOS[nomeAparelho];
-                    const P_nominal = dados.P;
-                    const spanPorcentagem = item.querySelector('.aparelho-porcentagem'); 
-                    
-                    let porcentagem = 0;
-                    let classeCor = '';
-                    
-                    if (P_calculada > 0.001) {
-                        porcentagem = (P_calculada / P_nominal) * 100;
-                        
-                        if (porcentagem > 200) { 
-                            classeCor = 'porcentagem-sobrecarga'; 
-                        } else if (porcentagem > 120) { 
-                            classeCor = 'porcentagem-alerta';
-                        } else {
-                            classeCor = ''; 
-                        }
-                        
-                        const percentualExibido = Math.min(9999, porcentagem); 
-                        spanPorcentagem.textContent = `${percentualExibido.toFixed(1)}%`;
-                        
-                    } else {
-                        spanPorcentagem.textContent = '0%';
-                        classeCor = '';
-                    }
-                    
-                    spanPorcentagem.classList.remove('porcentagem-alerta', 'porcentagem-sobrecarga');
-                    
-                    if (classeCor) {
-                        spanPorcentagem.classList.add(classeCor);
-                    }
-                });
-            }
+            <div class="control-group">
+              <span class="control-label">Velocidade do tempo:</span>
+              <div class="pill-row" id="m3TimeSpeed">
+                <button class="pill" data-ts="1">1 min/s</button>
+                <button class="pill active" data-ts="10">10 min/s</button>
+                <button class="pill" data-ts="30">30 min/s</button>
+                <button class="pill" data-ts="60">1 h/s</button>
+              </div>
+            </div>
+
+            <div class="controls-toolbar">
+              <button class="btn btn-primary btn-sm" id="m3ToggleClock">Pausar Relógio</button>
+              <button class="btn btn-outline btn-sm" id="m3ResetAccum">Zerar Acumulado</button>
+              <button class="btn btn-outline btn-sm" id="m3AllOff">Desligar Todos</button>
+              <button class="btn btn-soft btn-sm" id="m3DemoScenario">Cenário Exemplo</button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Área Principal Direita -->
+        <div class="main-stage">
+          <!-- 5 Cartões de Resultados em Tempo Real -->
+          <div class="metrics-bar">
+            <div class="metric-card accent" id="m3CardP">
+              <span class="metric-label">Potência Atual</span>
+              <span class="metric-value" id="m3ValP">0 W</span>
+              <span class="metric-sub" id="m3SubP">Limite: 7040 W</span>
+            </div>
+            <div class="metric-card" id="m3CardI">
+              <span class="metric-label">Corrente Total</span>
+              <span class="metric-value" id="m3ValI">0,00 A</span>
+              <span class="metric-sub" id="m3SubI">Máx: 32 A</span>
+            </div>
+            <div class="metric-card" id="m3CardU">
+              <span class="metric-label">Tensão da Rede</span>
+              <span class="metric-value" id="m3ValU">220 V</span>
+              <span class="metric-sub">Residencial</span>
+            </div>
+            <div class="metric-card" id="m3CardE">
+              <span class="metric-label">Energia Acumulada</span>
+              <span class="metric-value" id="m3ValE">0,000 kWh</span>
+              <span class="metric-sub" id="m3SubDaily">Diário prev: 0,0 kWh</span>
+            </div>
+            <div class="metric-card" id="m3CardCost">
+              <span class="metric-label">Custo Acumulado</span>
+              <span class="metric-value" id="m3ValCost">R$ 0,00</span>
+              <span class="metric-sub" id="m3SubMonthly">Mensal prev: R$ 0,00</span>
+            </div>
+          </div>
+
+          <!-- Residência Interativa Visual (Canvas 2D) -->
+          <div class="card canvas-card">
+            <div class="canvas-toolbar">
+              <div class="card-title">Residência Interativa — Monitoramento em Tempo Real</div>
+              <span class="card-subtitle">Ligue os aparelhos abaixo e observe a casa e o disjuntor</span>
+            </div>
+            <div class="canvas-wrap house-wrap" id="m3CanvasWrap">
+              <canvas id="m3Canvas"></canvas>
+            </div>
+            <div class="alert-banner" id="m3TripBanner">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>DISJUNTOR DESARMADO POR SOBRECARGA! A corrente demandada excedeu a capacidade do circuito. Desligue algum aparelho ou ajuste o disjuntor e clique em "Rearmar Disjuntor".</span>
+            </div>
+          </div>
+
+          <!-- Grade Interativa dos 9 Aparelhos -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Aparelhos Residenciais (9 dispositivos)</div>
+              <span class="card-subtitle">Clique para ligar/desligar ou edite potência (W) e uso diário (h/dia)</span>
+            </div>
+            <div class="appliances-grid" id="m3AppliancesGrid"></div>
+          </div>
+
+          <!-- 4 Gráficos Interativos com Chart.js -->
+          <div class="card">
+            <div class="card-header" style="flex-wrap:wrap;">
+              <div class="card-title">Gráficos de Consumo e Potência</div>
+              <div class="chart-tabs" id="m3ChartTabs">
+                <button class="pill active" data-chart="powerTime">Potência &times; Tempo</button>
+                <button class="pill" data-chart="energyTime">Consumo &times; Tempo</button>
+                <button class="pill" data-chart="compareApps">Comparação de Aparelhos</button>
+                <button class="pill" data-chart="distribution">Distribuição (%)</button>
+              </div>
+            </div>
+            <div id="m3ComparePeriodWrap" style="display:none; margin-bottom:10px; align-items:center; gap:8px;">
+              <span class="card-subtitle">Período de comparação:</span>
+              <div class="pill-row" id="m3ComparePeriod">
+                <button class="pill active" data-hours="1">1 hora</button>
+                <button class="pill" data-hours="5">5 horas</button>
+                <button class="pill" data-hours="30">30 horas (mensal)</button>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="m3ChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Entenda a Física — Módulo 3 -->
+          <section class="physics-section" id="m3Physics">
+            <div class="card-title">Entenda a Física — Consumo Elétrico (kWh) e Capacidade do Circuito</div>
+            <div class="physics-grid">
+              <div class="physics-box">
+                <h4>Conceito &amp; Variáveis</h4>
+                <p>A conta de luz cobra pela <strong>energia elétrica consumida (E)</strong>, medida em <strong>quilowatt-hora (kWh)</strong>, e não apenas pela potência do aparelho. Já o disjuntor protege a instalação contra <strong>sobrecorrente (I = P / U)</strong>.</p>
+                <ul style="margin-top:8px;">
+                  <li><strong>P (W):</strong> Potência total dos aparelhos ligados.</li>
+                  <li><strong>t (h):</strong> Tempo de funcionamento em horas.</li>
+                  <li><strong>E (kWh):</strong> Energia consumida = (P &times; t) / 1000.</li>
+                  <li><strong>Custo (R$):</strong> E (kWh) &times; Tarifa (R$/kWh).</li>
+                </ul>
+              </div>
+              <div class="physics-box">
+                <h4>Cálculos em Tempo Real da Residência</h4>
+                <div class="formula-line" id="m3FormI"></div>
+                <div class="formula-line" id="m3FormE"></div>
+                <div class="formula-line" id="m3FormCost"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÓDULO 4: MODO DE DESAFIOS
+         ===================================================================== -->
+    <section id="mod4" class="module-panel">
+      <div class="challenge-layout">
+        <div class="scoreboard">
+          <div class="score-box">
+            <span>Acertos</span>
+            <strong id="m4ScoreCorrect" style="color:var(--ok);">0</strong>
+          </div>
+          <div class="score-box">
+            <span>Tentativas</span>
+            <strong id="m4ScoreTotal">0</strong>
+          </div>
+          <div class="score-box">
+            <span>Sequência Atual</span>
+            <strong id="m4ScoreStreak" style="color:var(--orange);">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="flex-wrap:wrap;">
+            <div class="card-title">Filtrar Categoria do Desafio</div>
+            <button class="btn btn-primary btn-sm" id="m4NewChallenge">Novo Desafio</button>
+          </div>
+          <div class="pill-row" id="m4CategoryFilters">
+            <button class="pill active" data-cat="all">Todos</button>
+            <button class="pill" data-cat="current">Potência &amp; Corrente</button>
+            <button class="pill" data-cat="shower">Consumo &amp; Custo</button>
+            <button class="pill" data-cat="breaker">Disjuntor &amp; Sobrecarga</button>
+            <button class="pill" data-cat="transform">Transformações</button>
+            <button class="pill" data-cat="led">LED vs Incandescente</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="status-badge neutral" id="m4CatBadge">Categoria</span>
+            <span class="card-subtitle" id="m4HintUnit"></span>
+          </div>
+          <div class="challenge-question" id="m4QuestionText"></div>
+
+          <div id="m4McWrap" class="mc-options" style="display:none;"></div>
+
+          <div id="m4NumWrap" class="numeric-answer-row" style="display:none;">
+            <input type="text" id="m4NumInput" placeholder="Ex: 12,5" autocomplete="off" />
+            <span class="unit-tag" id="m4NumUnit" style="font-size:0.95rem;"></span>
+          </div>
+
+          <div class="controls-toolbar">
+            <button class="btn btn-primary" id="m4VerifyBtn">Verificar Resposta</button>
+            <button class="btn btn-outline" id="m4ShowSolBtn">Ver Resolução</button>
+            <button class="btn btn-soft" id="m4NextBtn">Próximo Desafio &rarr;</button>
+          </div>
+
+          <div class="feedback-box" id="m4Feedback">
+            <strong id="m4FeedbackTitle"></strong>
+            <div class="resolution-steps" id="m4Resolution"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       UTILS & MATH RENDERER (KaTeX com fallback seguro)
+       ========================================================================= */
+    const Utils = {
+      fmt(num, dec = 2) {
+        if (!Number.isFinite(num)) return '0,00';
+        return num.toFixed(dec).replace('.', ',');
+      },
+      parseNum(str) {
+        if (typeof str === 'number') return str;
+        const cleaned = String(str).trim().replace(',', '.');
+        const val = parseFloat(cleaned);
+        return Number.isFinite(val) ? val : NaN;
+      },
+      clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      },
+      pulseEl(el) {
+        if (!el) return;
+        el.classList.remove('pulse-update');
+        void el.offsetWidth;
+        el.classList.add('pulse-update');
+      },
+      setupHiDPICanvas(canvas, wrap) {
+        const rect = wrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(260, Math.floor(rect.width));
+        const h = Math.max(220, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+    };
+
+    const MathRenderer = {
+      render(el, tex, fallbackHtml) {
+        if (!el) return;
+        if (window.katex && typeof window.katex.render === 'function') {
+          try {
+            window.katex.render(tex, el, { throwOnError: false, displayMode: false });
+            return;
+          } catch (e) { /* fallback abaixo */ }
+        }
+        el.innerHTML = fallbackHtml || tex;
+      }
+    };
+
+    /* =========================================================================
+       MÓDULO 1 — POTÊNCIA ELÉTRICA (CIRCUITO ELÉTRICO)
+       ========================================================================= */
+    const Module1Circuit = (() => {
+      const state = {
+        solveFor: 'I', // 'I' | 'R' | 'U'
+        U: 24,
+        R: 12,
+        I: 2,
+        limitW: 120,
+        component: 'all', // 'all' | 'lamp' | 'motor' | 'resistor'
+        powerOn: true,
+        paused: false,
+        speed: 1,
+        energyWh: 0,
+        chargePhase: 0,
+        rotorAngle: 0,
+        sparkTimer: 0,
+        switchRect: { x: 0, y: 0, w: 0, h: 0 }
+      };
+
+      const el = {
+        canvas: document.getElementById('m1Canvas'),
+        wrap: document.getElementById('m1CanvasWrap'),
+        uInput: document.getElementById('m1UInput'),
+        uSlider: document.getElementById('m1USlider'),
+        rInput: document.getElementById('m1RInput'),
+        rSlider: document.getElementById('m1RSlider'),
+        iInput: document.getElementById('m1IInput'),
+        iSlider: document.getElementById('m1ISlider'),
+        limitInput: document.getElementById('m1LimitInput'),
+        limitSlider: document.getElementById('m1LimitSlider'),
+        valP: document.getElementById('m1ValP'),
+        subP: document.getElementById('m1SubP'),
+        valI: document.getElementById('m1ValI'),
+        valU: document.getElementById('m1ValU'),
+        valE: document.getElementById('m1ValE'),
+        valWh: document.getElementById('m1ValWh'),
+        valCost: document.getElementById('m1ValCost'),
+        cardP: document.getElementById('m1CardP'),
+        statusBadge: document.getElementById('m1StatusBadge'),
+        overloadBanner: document.getElementById('m1OverloadBanner'),
+        togglePower: document.getElementById('m1TogglePower'),
+        togglePause: document.getElementById('m1TogglePause')
+      };
+
+      function recalcOhm() {
+        if (state.solveFor === 'I') {
+          state.R = Math.max(1, state.R);
+          state.I = state.U / state.R;
+        } else if (state.solveFor === 'R') {
+          state.I = Math.max(0.05, state.I);
+          state.R = Utils.clamp(state.U / state.I, 1, 500);
+          state.I = state.U / state.R;
+        } else if (state.solveFor === 'U') {
+          state.U = Utils.clamp(state.R * state.I, 0, 240);
+          state.I = state.U / state.R;
+        }
+        syncUI(true);
+      }
+
+      function getActiveP() {
+        return state.powerOn ? state.U * state.I : 0;
+      }
+
+      function getActiveI() {
+        return state.powerOn ? state.I : 0;
+      }
+
+      function syncUI(pulse = false) {
+        el.uInput.disabled = state.solveFor === 'U';
+        el.uSlider.disabled = state.solveFor === 'U';
+        el.rInput.disabled = state.solveFor === 'R';
+        el.rSlider.disabled = state.solveFor === 'R';
+        el.iInput.disabled = state.solveFor === 'I';
+        el.iSlider.disabled = state.solveFor === 'I';
+
+        if (document.activeElement !== el.uInput) el.uInput.value = Utils.fmt(state.U, 1);
+        el.uSlider.value = Utils.clamp(state.U, 0, 240);
+
+        if (document.activeElement !== el.rInput) el.rInput.value = Utils.fmt(state.R, 1);
+        el.rSlider.value = Utils.clamp(state.R, 1, 500);
+
+        if (document.activeElement !== el.iInput) el.iInput.value = Utils.fmt(state.I, 2);
+        el.iSlider.value = Utils.clamp(state.I, 0, 30);
+
+        if (document.activeElement !== el.limitInput) el.limitInput.value = Utils.fmt(state.limitW, 0);
+        el.limitSlider.value = state.limitW;
+
+        const P = getActiveP();
+        const I = getActiveI();
+        const overloaded = state.powerOn && P > state.limitW;
+        const pctLimit = state.limitW > 0 ? (P / state.limitW) * 100 : 0;
+
+        el.valP.textContent = `${Utils.fmt(P, 1)} W`;
+        el.subP.textContent = state.powerOn ? `${Utils.fmt(pctLimit, 0)}% do limite (${Utils.fmt(state.limitW, 0)} W)` : 'Circuito aberto';
+        el.valI.textContent = `${Utils.fmt(I, 2)} A`;
+        el.valU.textContent = `${Utils.fmt(state.U, 1)} V`;
+
+        const kWh = state.energyWh / 1000;
+        el.valE.textContent = `${Utils.fmt(kWh, 4)} kWh`;
+        el.valWh.textContent = `${Utils.fmt(state.energyWh, 2)} Wh`;
+        el.valCost.textContent = `R$ ${Utils.fmt(kWh * 0.85, 2)}`;
+
+        el.cardP.classList.toggle('danger', overloaded);
+        el.overloadBanner.classList.toggle('visible', overloaded);
+
+        if (!state.powerOn) {
+          el.statusBadge.className = 'status-badge neutral';
+          el.statusBadge.textContent = 'Circuito Desligado (Chave Aberta)';
+        } else if (overloaded) {
+          el.statusBadge.className = 'status-badge danger';
+          el.statusBadge.textContent = 'SOBRECARGA! Acima do limite nominal';
+        } else if (pctLimit >= 80) {
+          el.statusBadge.className = 'status-badge warn';
+          el.statusBadge.textContent = 'Atenção • Próximo do limite nominal';
+        } else {
+          el.statusBadge.className = 'status-badge ok';
+          el.statusBadge.textContent = 'Circuito Ligado • Operação Normal';
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            new CircuitoSimulacao();
+        el.togglePower.textContent = state.powerOn ? 'Desligar Circuito' : 'Ligar Circuito';
+        el.togglePause.textContent = state.paused ? 'Continuar' : 'Pausar';
+
+        if (pulse) Utils.pulseEl(el.cardP);
+
+        // Atualiza fórmulas KaTeX
+        const uS = Utils.fmt(state.U, 1);
+        const rS = Utils.fmt(state.R, 1);
+        const iS = Utils.fmt(I, 2);
+        const pS = Utils.fmt(P, 1);
+
+        MathRenderer.render(
+          document.getElementById('m1FormOhm'),
+          `U = R \\cdot I \\Rightarrow ${uS}\\,\\text{V} = ${rS}\\,\\Omega \\cdot ${Utils.fmt(state.I, 2)}\\,\\text{A}`,
+          `<b>U = R &times; I</b> &rarr; ${uS} V = ${rS} &Omega; &times; ${Utils.fmt(state.I, 2)} A`
+        );
+        MathRenderer.render(
+          document.getElementById('m1FormPUI'),
+          `P = U \\cdot I = ${uS} \\cdot ${iS} = ${pS}\\,\\text{W}`,
+          `<b>P = U &times; I</b> = ${uS} &times; ${iS} = <b>${pS} W</b>`
+        );
+        MathRenderer.render(
+          document.getElementById('m1FormPRI2'),
+          `P = R \\cdot I^2 = ${rS} \\cdot (${iS})^2 = ${pS}\\,\\text{W}`,
+          `<b>P = R &times; I&sup2;</b> = ${rS} &times; (${iS})&sup2; = <b>${pS} W</b>`
+        );
+        MathRenderer.render(
+          document.getElementById('m1FormPU2R'),
+          `P = \\frac{U^2}{R} = \\frac{(${uS})^2}{${rS}} = ${Utils.fmt(state.powerOn ? (state.U * state.U) / state.R : 0, 1)}\\,\\text{W}`,
+          `<b>P = U&sup2; / R</b> = (${uS})&sup2; / ${rS} = <b>${pS} W</b>`
+        );
+      }
+
+      function update(dt) {
+        if (state.paused) return;
+        const P = getActiveP();
+        const I = getActiveI();
+        if (state.powerOn && I > 0) {
+          // Acumula energia (simulação acelerada 1s real = 1 min para o aluno ver Wh crescendo)
+          state.energyWh += (P * (dt * state.speed * 60)) / 3600;
+          state.chargePhase = (state.chargePhase + dt * state.speed * Math.min(14, 0.8 + I * 1.4)) % 1;
+          const motorVel = Math.min(22, 1.2 + Math.sqrt(P) * 0.65);
+          state.rotorAngle += dt * state.speed * motorVel;
+          if (P > state.limitW) {
+            state.sparkTimer += dt * 12;
+          }
+        }
+      }
+
+      function draw() {
+        const { ctx, w, h } = Utils.setupHiDPICanvas(el.canvas, el.wrap);
+        const P = getActiveP();
+        const I = getActiveI();
+        const overloaded = state.powerOn && P > state.limitW;
+        const ratio = Math.min(1.6, state.limitW > 0 ? P / state.limitW : 0);
+
+        // Fundo de bancada técnica com grade sutil
+        ctx.fillStyle = '#f8fafd';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#e7edf6';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 28) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = 0; gy < h; gy += 28) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+
+        // Geometria do loop do circuito
+        const padX = Math.max(54, w * 0.11);
+        const padY = Math.max(56, h * 0.16);
+        const left = padX;
+        const right = w - padX;
+        const top = padY;
+        const bottom = h - padY;
+        const midX = (left + right) / 2;
+        const midY = (top + bottom) / 2;
+
+        // Desenho dos fios condutores
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = overloaded ? '#dc2626' : (state.powerOn ? '#14233d' : '#94a3b8');
+        ctx.lineWidth = 5;
+
+        // Retângulo do circuito com abertura para a chave no topo
+        const swX1 = left + (right - left) * 0.25;
+        const swX2 = swX1 + 64;
+        state.switchRect = { x: swX1 - 12, y: top - 28, w: 88, h: 48 };
+
+        ctx.beginPath();
+        ctx.moveTo(left, midY);
+        ctx.lineTo(left, top);
+        ctx.lineTo(swX1, top);
+        ctx.moveTo(swX2, top);
+        ctx.lineTo(right, top);
+        ctx.lineTo(right, bottom);
+        ctx.lineTo(left, bottom);
+        ctx.lineTo(left, midY);
+        ctx.stroke();
+
+        // Partículas de corrente elétrica animadas ao longo do perímetro
+        if (state.powerOn && I > 0.01) {
+          const perimPoints = [
+            [left, top], [right, top], [right, bottom], [left, bottom], [left, top]
+          ];
+          const segLens = [];
+          let totalLen = 0;
+          for (let k = 0; k < 4; k++) {
+            const dx = perimPoints[k + 1][0] - perimPoints[k][0];
+            const dy = perimPoints[k + 1][1] - perimPoints[k][1];
+            const len = Math.hypot(dx, dy);
+            segLens.push(len);
+            totalLen += len;
+          }
+          const numCharges = 22;
+          for (let c = 0; c < numCharges; c++) {
+            let d = ((c / numCharges + state.chargePhase) % 1) * totalLen;
+            for (let k = 0; k < 4; k++) {
+              if (d <= segLens[k]) {
+                const t = d / segLens[k];
+                const px = perimPoints[k][0] + (perimPoints[k + 1][0] - perimPoints[k][0]) * t;
+                const py = perimPoints[k][1] + (perimPoints[k + 1][1] - perimPoints[k][1]) * t;
+                ctx.beginPath();
+                ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+                ctx.fillStyle = overloaded ? '#ef4444' : '#ff690b';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+                ctx.fillStyle = overloaded ? 'rgba(239,68,68,0.22)' : 'rgba(255,105,11,0.24)';
+                ctx.fill();
+                break;
+              }
+              d -= segLens[k];
+            }
+          }
+        }
+
+        // Chave Interruptora (no fio superior)
+        ctx.fillStyle = '#14233d';
+        ctx.beginPath(); ctx.arc(swX1, top, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(swX2, top, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = state.powerOn ? '#10b981' : '#ef4444';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(swX1, top);
+        ctx.lineTo(swX2 - (state.powerOn ? 0 : 8), state.powerOn ? top : top - 24);
+        ctx.stroke();
+        ctx.fillStyle = '#52637a';
+        ctx.font = '700 11px "Nunito Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.powerOn ? 'CHAVE FECHADA' : 'CHAVE ABERTA', (swX1 + swX2) / 2, top - 30);
+
+        // Fonte de Tensão Regulável (lado esquerdo)
+        const srcW = 86, srcH = 112;
+        const srcX = left - srcW / 2, srcY = midY - srcH / 2;
+        ctx.fillStyle = '#14233d';
+        ctx.beginPath(); ctx.roundRect(srcX, srcY, srcW, srcH, 12); ctx.fill();
+        ctx.fillStyle = '#0b1526';
+        ctx.beginPath(); ctx.roundRect(srcX + 9, srcY + 14, srcW - 18, 34, 6); ctx.fill();
+        ctx.fillStyle = '#ff690b';
+        ctx.font = '700 14px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${Utils.fmt(state.U, 1)}V`, left, srcY + 36);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 10px "Nunito Sans", sans-serif';
+        ctx.fillText('FONTE DC', left, srcY + 66);
+        ctx.fillStyle = '#10b981';
+        ctx.fillText('+', left - 18, srcY + 86);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillText('−', left + 18, srcY + 86);
+
+        // Medidores Digitais (Amperímetro no topo direito, Wattímetro na base)
+        const ampX = right - (right - left) * 0.22;
+        drawMeter(ctx, ampX, top, 'A', `${Utils.fmt(I, 2)} A`, '#2563eb');
+        drawMeter(ctx, midX, bottom, 'W', `${Utils.fmt(P, 1)} W`, overloaded ? '#ef4444' : '#ff690b');
+
+        // Componentes de Carga no ramo direito (ou selecionado)
+        const showLamp = state.component === 'all' || state.component === 'lamp';
+        const showMotor = state.component === 'all' || state.component === 'motor';
+        const showRes = state.component === 'all' || state.component === 'resistor';
+
+        // Lâmpada (parte superior direita)
+        if (showLamp) {
+          const ly = state.component === 'lamp' ? midY : top + (bottom - top) * 0.25;
+          drawLamp(ctx, right, ly, ratio, state.powerOn, overloaded);
+        }
+
+        // Resistor (centro direito ou base esquerda)
+        if (showRes) {
+          const rx = state.component === 'resistor' ? right : left + (right - left) * 0.24;
+          const ry = state.component === 'resistor' ? midY : bottom;
+          drawResistor(ctx, rx, ry, state.component === 'resistor', ratio, state.powerOn, state.R);
+        }
+
+        // Motor Elétrico (parte inferior direita)
+        if (showMotor) {
+          const my = state.component === 'motor' ? midY : top + (bottom - top) * 0.72;
+          drawMotor(ctx, right, my, state.rotorAngle, state.powerOn, overloaded);
+        }
+
+        // Faíscas de sobrecarga
+        if (overloaded) {
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          for (let s = 0; s < 7; s++) {
+            const ang = (s / 7) * Math.PI * 2 + state.sparkTimer;
+            const r1 = 18 + (s % 2) * 8;
+            const r2 = r1 + 14;
+            ctx.beginPath();
+            ctx.moveTo(right + Math.cos(ang) * r1, midY + Math.sin(ang) * r1);
+            ctx.lineTo(right + Math.cos(ang) * r2, midY + Math.sin(ang) * r2);
+            ctx.stroke();
+          }
+        }
+      }
+
+      function drawMeter(ctx, x, y, symbol, text, color) {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(x, y, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = '800 13px "Nunito Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(symbol, x, y + 4);
+        ctx.fillStyle = '#14233d';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText(text, x, y + 38);
+      }
+
+      function drawLamp(ctx, x, y, ratio, on, overloaded) {
+        const glow = on ? Math.min(1, ratio) : 0;
+        if (glow > 0.02) {
+          const rad = ctx.createRadialGradient(x, y, 6, x, y, 26 + glow * 42);
+          rad.addColorStop(0, overloaded ? 'rgba(255,90,40,0.85)' : `rgba(255, 200, 60, ${0.45 + glow * 0.45})`);
+          rad.addColorStop(1, 'rgba(255, 200, 60, 0)');
+          ctx.fillStyle = rad;
+          ctx.beginPath(); ctx.arc(x, y, 26 + glow * 42, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = on ? `rgba(255, 244, 190, ${0.4 + glow * 0.6})` : '#e2e8f0';
+        ctx.strokeStyle = '#14233d';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Filamento
+        ctx.strokeStyle = on ? (overloaded ? '#dc2626' : '#f59e0b') : '#64748b';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x - 8, y + 6);
+        ctx.lineTo(x - 4, y - 5);
+        ctx.lineTo(x, y + 3);
+        ctx.lineTo(x + 4, y - 5);
+        ctx.lineTo(x + 8, y + 6);
+        ctx.stroke();
+
+        ctx.fillStyle = '#14233d';
+        ctx.font = '700 11px "Nunito Sans", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('Lâmpada', x - 28, y + 4);
+      }
+
+      function drawResistor(ctx, x, y, vertical, ratio, on, R) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (vertical) ctx.rotate(Math.PI / 2);
+        if (on && ratio > 0.1) {
+          const rad = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+          rad.addColorStop(0, `rgba(239, 68, 68, ${Math.min(0.65, ratio * 0.45)})`);
+          rad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = rad;
+          ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#f3d9b1';
+        ctx.strokeStyle = '#14233d';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-28, -12, 56, 24, 6); ctx.fill(); ctx.stroke();
+        // Faixas coloridas
+        const bands = ['#b45309', '#ef4444', '#ff690b', '#d97706'];
+        bands.forEach((c, idx) => {
+          ctx.fillStyle = c;
+          ctx.fillRect(-18 + idx * 11, -11, 5, 22);
         });
-    </script>
+        ctx.restore();
+        ctx.fillStyle = '#14233d';
+        ctx.font = '700 11px "Nunito Sans", sans-serif';
+        ctx.textAlign = vertical ? 'right' : 'center';
+        ctx.fillText(`Resistor (${Utils.fmt(R, 0)} Ω)`, vertical ? x - 22 : x, vertical ? y + 4 : y - 20);
+      }
+
+      function drawMotor(ctx, x, y, angle, on, overloaded) {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = overloaded ? '#ef4444' : '#14233d';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(x, y, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Hélice / rotor girando
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        for (let b = 0; b < 3; b++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          ctx.fillStyle = on ? '#ff690b' : '#94a3b8';
+          ctx.beginPath();
+          ctx.ellipse(0, -10, 4.5, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#14233d';
+        ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#14233d';
+        ctx.font = '700 11px "Nunito Sans", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('Motor Elétrico', x - 30, y - 2);
+        ctx.fillStyle = '#52637a';
+        ctx.font = '600 9.5px "Nunito Sans", sans-serif';
+        ctx.fillText('(modelo ilustrativo simplificado)', x - 30, y + 11);
+      }
+
+      function reset() {
+        state.solveFor = 'I';
+        state.U = 24;
+        state.R = 12;
+        state.I = 2;
+        state.limitW = 120;
+        state.component = 'all';
+        state.powerOn = true;
+        state.paused = false;
+        state.speed = 1;
+        state.energyWh = 0;
+        document.querySelectorAll('#m1SolveMode .pill').forEach(b => b.classList.toggle('active', b.dataset.solve === 'I'));
+        document.querySelectorAll('#m1ComponentSelect .pill').forEach(b => b.classList.toggle('active', b.dataset.comp === 'all'));
+        document.querySelectorAll('#m1SpeedSelect .pill').forEach(b => b.classList.toggle('active', b.dataset.speed === '1'));
+        recalcOhm();
+      }
+
+      function init() {
+        // Modo Lei de Ohm
+        document.querySelectorAll('#m1SolveMode .pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#m1SolveMode .pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.solveFor = btn.dataset.solve;
+            recalcOhm();
+          });
+        });
+
+        // Presets de tensão
+        document.querySelectorAll('#m1UPresets .pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.solveFor === 'U') {
+              state.solveFor = 'I';
+              document.querySelectorAll('#m1SolveMode .pill').forEach(b => b.classList.toggle('active', b.dataset.solve === 'I'));
+            }
+            state.U = Number(btn.dataset.u);
+            document.querySelectorAll('#m1UPresets .pill').forEach(b => b.classList.toggle('active', b === btn));
+            recalcOhm();
+          });
+        });
+
+        // Sliders e Inputs
+        el.uSlider.addEventListener('input', () => { state.U = Number(el.uSlider.value); recalcOhm(); });
+        el.uInput.addEventListener('change', () => {
+          const v = Utils.parseNum(el.uInput.value);
+          if (!Number.isNaN(v)) state.U = Utils.clamp(v, 0, 240);
+          recalcOhm();
+        });
+
+        el.rSlider.addEventListener('input', () => { state.R = Number(el.rSlider.value); recalcOhm(); });
+        el.rInput.addEventListener('change', () => {
+          const v = Utils.parseNum(el.rInput.value);
+          if (!Number.isNaN(v)) state.R = Utils.clamp(v, 1, 500);
+          recalcOhm();
+        });
+
+        el.iSlider.addEventListener('input', () => { state.I = Number(el.iSlider.value); recalcOhm(); });
+        el.iInput.addEventListener('change', () => {
+          const v = Utils.parseNum(el.iInput.value);
+          if (!Number.isNaN(v)) state.I = Utils.clamp(v, 0.05, 30);
+          recalcOhm();
+        });
+
+        el.limitSlider.addEventListener('input', () => { state.limitW = Number(el.limitSlider.value); syncUI(); });
+        el.limitInput.addEventListener('change', () => {
+          const v = Utils.parseNum(el.limitInput.value);
+          if (!Number.isNaN(v)) state.limitW = Utils.clamp(v, 20, 1500);
+          syncUI();
+        });
+
+        document.querySelectorAll('#m1ComponentSelect .pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#m1ComponentSelect .pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.component = btn.dataset.comp;
+          });
+        });
+
+        document.querySelectorAll('#m1SpeedSelect .pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#m1SpeedSelect .pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.speed = Number(btn.dataset.speed);
+          });
+        });
+
+        el.togglePower.addEventListener('click', () => { state.powerOn = !state.powerOn; syncUI(true); });
+        el.togglePause.addEventListener('click', () => { state.paused = !state.paused; syncUI(); });
+        document.getElementById('m1Restore').addEventListener('click', reset);
+
+        // Clique na chave diretamente no Canvas
+        el.canvas.addEventListener('click', (e) => {
+          const rect = el.canvas.getBoundingClientRect();
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          const sw = state.switchRect;
+          if (cx >= sw.x && cx <= sw.x + sw.w && cy >= sw.y && cy <= sw.y + sw.h) {
+            state.powerOn = !state.powerOn;
+            syncUI(true);
+          }
+        });
+
+        recalcOhm();
+      }
+
+      return { init, update, draw, reset, syncUI };
+    })();
+
+    /* =========================================================================
+       MÓDULO 2 — TRANSFORMAÇÕES DE ENERGIA (5 EXPERIMENTOS)
+       ========================================================================= */
+    const Module2Transform = (() => {
+      const state = {
+        exp: 'motor', // 'motor' | 'shower' | 'lamp' | 'speaker' | 'solar'
+        paused: false,
+        speed: 1,
+        time: 0,
+        // Parâmetros por experimento
+        motorP: 500, motorEff: 80, motorAngle: 0,
+        showerP: 5500, showerFlow: 4.5, showerTin: 22, showerTcur: 22,
+        lampMode: 'compare', lampP: 15,
+        speakerP: 60, speakerFreq: 220,
+        solarIrr: 800, solarArea: 2.0, solarEff: 20
+      };
+
+      const el = {
+        canvas: document.getElementById('m2Canvas'),
+        wrap: document.getElementById('m2CanvasWrap'),
+        ctrlTitle: document.getElementById('m2CtrlTitle'),
+        dynControls: document.getElementById('m2DynamicControls'),
+        chain: document.getElementById('m2EnergyChain'),
+        physTitle: document.getElementById('m2PhysicsTitle'),
+        physDesc: document.getElementById('m2PhysicsDesc'),
+        physFormulas: document.getElementById('m2PhysicsFormulas'),
+        togglePause: document.getElementById('m2TogglePause')
+      };
+
+      function setMetric(idx, label, val, sub) {
+        document.getElementById(`m2ML${idx}`).textContent = label;
+        document.getElementById(`m2MV${idx}`).textContent = val;
+        document.getElementById(`m2MS${idx}`).textContent = sub;
+      }
+
+      function buildControls() {
+        const c = el.dynControls;
+        if (state.exp === 'motor') {
+          el.ctrlTitle.textContent = 'Parâmetros — Motor Elétrico';
+          c.innerHTML = `
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Potência Elétrica</label><span class="tabular">${state.motorP} W</span></div>
+              <input type="range" id="m2MotorP" min="50" max="2000" step="50" value="${state.motorP}" />
+            </div>
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Eficiência Mecânica (&eta;)</label><span class="tabular">${state.motorEff}%</span></div>
+              <input type="range" id="m2MotorEff" min="50" max="95" step="1" value="${state.motorEff}" />
+            </div>`;
+          document.getElementById('m2MotorP').oninput = e => { state.motorP = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+          document.getElementById('m2MotorEff').oninput = e => { state.motorEff = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+        } else if (state.exp === 'shower') {
+          el.ctrlTitle.textContent = 'Parâmetros — Chuveiro Elétrico';
+          c.innerHTML = `
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Potência do Chuveiro</label><span class="tabular">${state.showerP} W</span></div>
+              <input type="range" id="m2ShowerP" min="2000" max="7500" step="250" value="${state.showerP}" />
+              <div class="pill-row">
+                <button class="pill ${state.showerP === 2500 ? 'active' : ''}" data-sp="2500">Verão (2500 W)</button>
+                <button class="pill ${state.showerP === 4500 ? 'active' : ''}" data-sp="4500">Morno (4500 W)</button>
+                <button class="pill ${state.showerP === 6500 ? 'active' : ''}" data-sp="6500">Inverno (6500 W)</button>
+              </div>
+            </div>
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Vazão de Água</label><span class="tabular">${Utils.fmt(state.showerFlow, 1)} L/min</span></div>
+              <input type="range" id="m2ShowerFlow" min="2" max="10" step="0.5" value="${state.showerFlow}" />
+            </div>
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Temp. de Entrada</label><span class="tabular">${state.showerTin} °C</span></div>
+              <input type="range" id="m2ShowerTin" min="15" max="30" step="1" value="${state.showerTin}" />
+            </div>`;
+          document.getElementById('m2ShowerP').oninput = e => { state.showerP = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+          document.getElementById('m2ShowerFlow').oninput = e => { state.showerFlow = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+          document.getElementById('m2ShowerTin').oninput = e => { state.showerTin = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+          c.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { state.showerP = Number(b.dataset.sp); buildControls(); updateMetricsAndPhysics(); });
+        } else if (state.exp === 'lamp') {
+          el.ctrlTitle.textContent = 'Parâmetros — Lâmpada LED vs Incandescente';
+          c.innerHTML = `
+            <div class="control-group">
+              <span class="control-label">Modo de visualização:</span>
+              <div class="pill-row">
+                <button class="pill ${state.lampMode === 'compare' ? 'active' : ''}" data-lm="compare">Lado a Lado</button>
+                <button class="pill ${state.lampMode === 'led' ? 'active' : ''}" data-lm="led">LED</button>
+                <button class="pill ${state.lampMode === 'inc' ? 'active' : ''}" data-lm="inc">Incandescente</button>
+              </div>
+            </div>
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Potência Configurada</label><span class="tabular">${state.lampP} W</span></div>
+              <input type="range" id="m2LampP" min="5" max="100" step="1" value="${state.lampP}" />
+            </div>`;
+          c.querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { state.lampMode = b.dataset.lm; buildControls(); updateMetricsAndPhysics(); });
+          document.getElementById('m2LampP').oninput = e => { state.lampP = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+        } else if (state.exp === 'speaker') {
+          el.ctrlTitle.textContent = 'Parâmetros — Alto-Falante';
+          c.innerHTML = `
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Potência Elétrica</label><span class="tabular">${state.speakerP} W</span></div>
+              <input type="range" id="m2SpkP" min="1" max="200" step="1" value="${state.speakerP}" />
+            </div>
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Frequência do Sinal</label><span class="tabular">${state.speakerFreq} Hz</span></div>
+              <input type="range" id="m2SpkF" min="60" max="1000" step="10" value="${state.speakerFreq}" />
+            </div>`;
+          document.getElementById('m2SpkP').oninput = e => { state.speakerP = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+          document.getElementById('m2SpkF').oninput = e => { state.speakerFreq = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+        } else if (state.exp === 'solar') {
+          el.ctrlTitle.textContent = 'Parâmetros — Painel Solar';
+          c.innerHTML = `
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Irradiância Solar</label><span class="tabular">${state.solarIrr} W/m²</span></div>
+              <input type="range" id="m2SolI" min="0" max="1000" step="20" value="${state.solarIrr}" />
+            </div>
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Área do Painel</label><span class="tabular">${Utils.fmt(state.solarArea, 1)} m²</span></div>
+              <input type="range" id="m2SolA" min="0.5" max="10" step="0.5" value="${state.solarArea}" />
+            </div>
+            <div class="control-group">
+              <div class="control-top"><label class="control-label">Eficiência (&eta;)</label><span class="tabular">${state.solarEff}%</span></div>
+              <input type="range" id="m2SolE" min="10" max="25" step="1" value="${state.solarEff}" />
+            </div>`;
+          document.getElementById('m2SolI').oninput = e => { state.solarIrr = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+          document.getElementById('m2SolA').oninput = e => { state.solarArea = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+          document.getElementById('m2SolE').oninput = e => { state.solarEff = Number(e.target.value); buildControls(); updateMetricsAndPhysics(); };
+        }
+      }
+
+      function updateMetricsAndPhysics() {
+        const fWrap = el.physFormulas;
+        fWrap.innerHTML = '';
+
+        if (state.exp === 'motor') {
+          const pUtil = state.motorP * (state.motorEff / 100);
+          const pHeat = state.motorP - pUtil;
+          el.chain.innerHTML = `<span class="chain-node">Energia Elétrica</span><span class="chain-arrow">&rarr;</span><span class="chain-node highlight">Motor Elétrico</span><span class="chain-arrow">&rarr;</span><span class="chain-node">Energia Mecânica (${state.motorEff}%) + Calor (${100 - state.motorEff}%)</span>`;
+          setMetric(0, 'Potência Entrada', `${state.motorP} W`, 'Elétrica');
+          setMetric(1, 'Potência Mecânica', `${Utils.fmt(pUtil, 0)} W`, 'Trabalho útil');
+          setMetric(2, 'Perdas Térmicas', `${Utils.fmt(pHeat, 0)} W`, 'Efeito Joule/atrito');
+          setMetric(3, 'Eficiência (η)', `${state.motorEff}%`, 'Rendimento');
+          setMetric(4, 'Energia (1 h)', `${Utils.fmt(state.motorP / 1000, 2)} kWh`, `R$ ${Utils.fmt((state.motorP / 1000) * 0.85, 2)}/h`);
+
+          el.physTitle.textContent = 'Entenda a Física — Motor Elétrico (Elétrica → Mecânica)';
+          el.physDesc.textContent = 'O motor elétrico usa campos magnéticos gerados pela corrente elétrica para produzir torque no rotor, convertendo energia elétrica em energia mecânica de rotação. Parte da energia é dissipada em calor por resistência elétrica e atrito.';
+          const d1 = document.createElement('div'); d1.className = 'formula-line';
+          MathRenderer.render(d1, `P_{\\text{útil}} = P_{\\text{el}} \\cdot \\eta = ${state.motorP} \\cdot ${Utils.fmt(state.motorEff / 100, 2)} = ${Utils.fmt(pUtil, 0)}\\,\\text{W}`);
+          const d2 = document.createElement('div'); d2.className = 'formula-line';
+          MathRenderer.render(d2, `P_{\\text{calor}} = P_{\\text{el}} - P_{\\text{útil}} = ${Utils.fmt(pHeat, 0)}\\,\\text{W}`);
+          fWrap.append(d1, d2);
+        } else if (state.exp === 'shower') {
+          const flowKgS = state.showerFlow / 60;
+          const deltaT = state.showerP / (flowKgS * 4186);
+          const tEq = state.showerTin + deltaT;
+          el.chain.innerHTML = `<span class="chain-node">Energia Elétrica</span><span class="chain-arrow">&rarr;</span><span class="chain-node highlight">Chuveiro (Efeito Joule)</span><span class="chain-arrow">&rarr;</span><span class="chain-node">Energia Térmica (Aquecimento da Água)</span>`;
+          setMetric(0, 'Potência', `${state.showerP} W`, 'Resistência');
+          setMetric(1, 'Temp. Atual Água', `${Utils.fmt(state.showerTcur, 1)} °C`, `Equilíbrio: ${Utils.fmt(tEq, 1)} °C`);
+          setMetric(2, 'Elevação (ΔT)', `+${Utils.fmt(deltaT, 1)} °C`, `Entrada: ${state.showerTin} °C`);
+          setMetric(3, 'Vazão', `${Utils.fmt(state.showerFlow, 1)} L/min`, `${Utils.fmt(flowKgS, 3)} kg/s`);
+          setMetric(4, 'Banho 15 min', `${Utils.fmt((state.showerP * 0.25) / 1000, 2)} kWh`, `R$ ${Utils.fmt(((state.showerP * 0.25) / 1000) * 0.85, 2)}`);
+
+          el.physTitle.textContent = 'Entenda a Física — Chuveiro Elétrico (Efeito Joule)';
+          el.physDesc.textContent = 'No chuveiro elétrico, a corrente atravessa uma resistência metálica, transformando quase 100% da energia elétrica em calor (Efeito Joule). Quanto menor a vazão de água, maior a elevação de temperatura (ΔT).';
+          const d1 = document.createElement('div'); d1.className = 'formula-line';
+          MathRenderer.render(d1, `\\Delta T = \\frac{P}{\\dot{m} \\cdot c} = \\frac{${state.showerP}}{${Utils.fmt(flowKgS, 3)} \\cdot 4186} = ${Utils.fmt(deltaT, 1)}\\,^\\circ\\text{C}`);
+          const d2 = document.createElement('div'); d2.className = 'formula-line';
+          MathRenderer.render(d2, `T_{\\text{final}} = T_{\\text{entrada}} + \\Delta T = ${state.showerTin} + ${Utils.fmt(deltaT, 1)} = ${Utils.fmt(tEq, 1)}\\,^\\circ\\text{C}`);
+          fWrap.append(d1, d2);
+        } else if (state.exp === 'lamp') {
+          const ledLumens = state.lampP * 90;
+          const incLumens = state.lampP * 14;
+          const ledLightPct = 85, incLightPct = 10;
+          el.chain.innerHTML = `<span class="chain-node">Energia Elétrica</span><span class="chain-arrow">&rarr;</span><span class="chain-node highlight">Lâmpada LED vs Incandescente</span><span class="chain-arrow">&rarr;</span><span class="chain-node">Luz Visível + Calor</span>`;
+          setMetric(0, 'Potência', `${state.lampP} W`, 'Mesma entrada');
+          setMetric(1, 'Fluxo LED', `${Utils.fmt(ledLumens, 0)} lm`, `${ledLightPct}% luz / 15% calor`);
+          setMetric(2, 'Fluxo Incand.', `${Utils.fmt(incLumens, 0)} lm`, `${incLightPct}% luz / 90% calor`);
+          setMetric(3, 'Eficiência Rel.', `6,4×`, 'LED gera mais luz/W');
+          setMetric(4, 'Consumo 5h/dia', `${Utils.fmt((state.lampP * 5 * 30) / 1000, 1)} kWh/mês`, `R$ ${Utils.fmt(((state.lampP * 5 * 30) / 1000) * 0.85, 2)}/mês`);
+
+          el.physTitle.textContent = 'Entenda a Física — Lâmpadas (Luminosa vs Térmica)';
+          el.physDesc.textContent = 'Lâmpadas incandescentes aquecem um filamento até brilhar, dissipando cerca de 90% da energia em calor (infravermelho). Já o LED emite luz por eletroluminescência, entregando muito mais lúmens por Watt com mínimo aquecimento.';
+          const d1 = document.createElement('div'); d1.className = 'formula-line';
+          MathRenderer.render(d1, `\\Phi_{\\text{LED}} \\approx ${state.lampP}\\,\\text{W} \\cdot 90\\,\\text{lm/W} = ${Utils.fmt(ledLumens, 0)}\\,\\text{lm}`);
+          const d2 = document.createElement('div'); d2.className = 'formula-line';
+          MathRenderer.render(d2, `\\Phi_{\\text{Incand.}} \\approx ${state.lampP}\\,\\text{W} \\cdot 14\\,\\text{lm/W} = ${Utils.fmt(incLumens, 0)}\\,\\text{lm}`);
+          fWrap.append(d1, d2);
+        } else if (state.exp === 'speaker') {
+          const pSound = state.speakerP * 0.05;
+          const db = 70 + 10 * Math.log10(Math.max(1, state.speakerP));
+          el.chain.innerHTML = `<span class="chain-node">Energia Elétrica (Sinal)</span><span class="chain-arrow">&rarr;</span><span class="chain-node highlight">Alto-Falante (Bobina + Cone)</span><span class="chain-arrow">&rarr;</span><span class="chain-node">Energia Sonora (Ondas no Ar)</span>`;
+          setMetric(0, 'Potência Elétrica', `${state.speakerP} W`, 'Sinal de áudio');
+          setMetric(1, 'Frequência', `${state.speakerFreq} Hz`, state.speakerFreq < 250 ? 'Grave' : (state.speakerFreq < 600 ? 'Médio' : 'Agudo'));
+          setMetric(2, 'Nível Sonoro Est.', `${Utils.fmt(db, 1)} dB`, 'A 1 m de distância');
+          setMetric(3, 'Pot. Acústica', `${Utils.fmt(pSound, 2)} W`, '~5% eficiência típica');
+          setMetric(4, 'Período (T)', `${Utils.fmt(1000 / state.speakerFreq, 2)} ms`, 'T = 1 / f');
+
+          el.physTitle.textContent = 'Entenda a Física — Alto-Falante (Elétrica → Sonora)';
+          el.physDesc.textContent = 'A corrente elétrica alternada na bobina interage com um ímã permanente, fazendo o cone vibrar. Essa vibração comprime e rarefaz o ar ao redor, gerando ondas sonoras longitudinais.';
+          const d1 = document.createElement('div'); d1.className = 'formula-line';
+          MathRenderer.render(d1, `T = \\frac{1}{f} = \\frac{1}{${state.speakerFreq}\\,\\text{Hz}} = ${Utils.fmt(1000 / state.speakerFreq, 2)}\\,\\text{ms}`);
+          const d2 = document.createElement('div'); d2.className = 'formula-line';
+          MathRenderer.render(d2, `\\lambda = \\frac{v_{\\text{som}}}{f} = \\frac{340}{${state.speakerFreq}} = ${Utils.fmt(340 / state.speakerFreq, 2)}\\,\\text{m}`);
+          fWrap.append(d1, d2);
+        } else if (state.exp === 'solar') {
+          const pInc = state.solarIrr * state.solarArea;
+          const pEl = pInc * (state.solarEff / 100);
+          el.chain.innerHTML = `<span class="chain-node">Energia Luminosa (Sol)</span><span class="chain-arrow">&rarr;</span><span class="chain-node highlight">Painel Fotovoltaico</span><span class="chain-arrow">&rarr;</span><span class="chain-node">Energia Elétrica (${Utils.fmt(pEl, 0)} W)</span>`;
+          setMetric(0, 'Irradiância', `${state.solarIrr} W/m²`, 'Luz solar');
+          setMetric(1, 'Pot. Incidente', `${Utils.fmt(pInc, 0)} W`, `Área: ${Utils.fmt(state.solarArea, 1)} m²`);
+          setMetric(2, 'Pot. Elétrica Gerada', `${Utils.fmt(pEl, 1)} W`, `η = ${state.solarEff}%`);
+          setMetric(3, 'Geração (5 h sol)', `${Utils.fmt((pEl * 5) / 1000, 2)} kWh/dia`, 'Média diária');
+          setMetric(4, 'Economia Mensal', `R$ ${Utils.fmt(((pEl * 5 * 30) / 1000) * 0.85, 2)}`, '30 dias');
+
+          el.physTitle.textContent = 'Entenda a Física — Painel Solar (Efeito Fotovoltaico)';
+          el.physDesc.textContent = 'Fótons da luz solar incidem sobre células semicondutoras de silício, liberando elétrons e gerando corrente elétrica contínua. A potência gerada depende da irradiância, da área do painel e de sua eficiência.';
+          const d1 = document.createElement('div'); d1.className = 'formula-line';
+          MathRenderer.render(d1, `P_{\\text{el}} = I_{\\text{solar}} \\cdot A \\cdot \\eta = ${state.solarIrr} \\cdot ${Utils.fmt(state.solarArea, 1)} \\cdot ${Utils.fmt(state.solarEff / 100, 2)} = ${Utils.fmt(pEl, 1)}\\,\\text{W}`);
+          fWrap.append(d1);
+        }
+      }
+
+      function update(dt) {
+        if (state.paused) return;
+        const sdt = dt * state.speed;
+        state.time += sdt;
+
+        if (state.exp === 'motor') {
+          const pUtil = state.motorP * (state.motorEff / 100);
+          state.motorAngle += sdt * (1.5 + Math.sqrt(pUtil) * 0.38);
+        } else if (state.exp === 'shower') {
+          const flowKgS = state.showerFlow / 60;
+          const tEq = state.showerTin + state.showerP / (flowKgS * 4186);
+          state.showerTcur += (tEq - state.showerTcur) * Math.min(1, sdt * 1.4);
+          document.getElementById('m2MV1').textContent = `${Utils.fmt(state.showerTcur, 1)} °C`;
+        }
+      }
+
+      function draw() {
+        const { ctx, w, h } = Utils.setupHiDPICanvas(el.canvas, el.wrap);
+        ctx.fillStyle = '#f8fafd';
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.exp === 'motor') drawMotorExp(ctx, w, h);
+        else if (state.exp === 'shower') drawShowerExp(ctx, w, h);
+        else if (state.exp === 'lamp') drawLampExp(ctx, w, h);
+        else if (state.exp === 'speaker') drawSpeakerExp(ctx, w, h);
+        else if (state.exp === 'solar') drawSolarExp(ctx, w, h);
+      }
+
+      function drawMotorExp(ctx, w, h) {
+        const cx = w * 0.42, cy = h * 0.5;
+        // Fios de entrada elétrica
+        ctx.strokeStyle = '#ff690b'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(40, cy - 22); ctx.lineTo(cx - 70, cy - 22); ctx.stroke();
+        ctx.strokeStyle = '#14233d';
+        ctx.beginPath(); ctx.moveTo(40, cy + 22); ctx.lineTo(cx - 70, cy + 22); ctx.stroke();
+
+        // Partículas de energia entrando
+        for (let i = 0; i < 4; i++) {
+          const px = 45 + ((state.time * 90 + i * 35) % Math.max(40, cx - 120));
+          ctx.fillStyle = '#ff690b';
+          ctx.beginPath(); ctx.arc(px, cy - 22, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Carcaça do motor
+        ctx.fillStyle = '#14233d';
+        ctx.beginPath(); ctx.roundRect(cx - 70, cy - 58, 140, 116, 16); ctx.fill();
+        ctx.fillStyle = '#253d66';
+        ctx.beginPath(); ctx.roundRect(cx - 56, cy - 44, 112, 88, 10); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 13px "Nunito Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('MOTOR ELÉTRICO', cx, cy - 6);
+        ctx.fillStyle = '#ffb27d';
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.fillText(`${state.motorP} W (${state.motorEff}%)`, cx, cy + 16);
+
+        // Eixo acoplado à hélice
+        const propX = cx + 150;
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(cx + 70, cy - 8, 80, 16);
+
+        // Hélice girando
+        ctx.save();
+        ctx.translate(propX, cy);
+        ctx.rotate(state.motorAngle);
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = '#ff690b';
+          ctx.beginPath(); ctx.ellipse(0, -38, 12, 34, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#14233d';
+        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // Linhas de vento / movimento mecânico
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.35)';
+        ctx.lineWidth = 2.5;
+        for (let k = -1; k <= 1; k++) {
+          const offset = (state.time * 120 + k * 25) % 60;
+          ctx.beginPath();
+          ctx.moveTo(propX + 45 + offset, cy + k * 26);
+          ctx.lineTo(propX + 75 + offset, cy + k * 26);
+          ctx.stroke();
+        }
+      }
+
+      function drawShowerExp(ctx, w, h) {
+        const cx = w * 0.5;
+        const heatRatio = Utils.clamp((state.showerTcur - 15) / 35, 0, 1);
+
+        // Cano de entrada
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(cx - 120, 48, 120, 18);
+
+        // Corpo do chuveiro (câmara com resistência visível)
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#14233d';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(cx - 58, 42, 116, 86, 18); ctx.fill(); ctx.stroke();
+
+        // Resistência interna aquecendo (cinza -> laranja -> vermelho)
+        ctx.strokeStyle = `rgb(${Math.round(120 + heatRatio * 135)}, ${Math.round(110 - heatRatio * 55)}, ${Math.round(110 - heatRatio * 90)})`;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        for (let i = 0; i <= 8; i++) {
+          const rx = cx - 36 + i * 9;
+          const ry = 85 + (i % 2 === 0 ? -14 : 14);
+          if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+        }
+        ctx.stroke();
+
+        // Base espalhadora
+        ctx.fillStyle = '#14233d';
+        ctx.beginPath(); ctx.roundRect(cx - 66, 122, 132, 16, 6); ctx.fill();
+
+        // Gotas de água mudando de cor conforme a temperatura (azul -> morno -> quente)
+        const rCol = Math.round(37 + heatRatio * 218);
+        const gCol = Math.round(130 - heatRatio * 30);
+        const bCol = Math.round(235 - heatRatio * 200);
+        ctx.strokeStyle = `rgb(${rCol},${gCol},${bCol})`;
+        ctx.lineWidth = 3;
+        const dropCols = Math.max(5, Math.round(state.showerFlow * 1.4));
+        for (let i = 0; i < dropCols; i++) {
+          const dx = cx - 50 + (i / (dropCols - 1)) * 100;
+          for (let j = 0; j < 4; j++) {
+            const dy = 146 + ((state.time * (140 + state.showerFlow * 12) + j * 55 + i * 17) % (h - 175));
+            ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx, dy + 14); ctx.stroke();
+          }
+        }
+
+        // Vapor animado se quente (> 32 °C)
+        if (state.showerTcur > 32) {
+          const vapAlpha = Math.min(0.6, (state.showerTcur - 32) / 25);
+          ctx.strokeStyle = `rgba(148, 163, 184, ${vapAlpha})`;
+          ctx.lineWidth = 3;
+          for (let v = 0; v < 5; v++) {
+            const vx = cx - 70 + v * 35;
+            const vy = h - 40 - ((state.time * 40 + v * 30) % 140);
+            ctx.beginPath();
+            ctx.arc(vx + Math.sin(state.time * 3 + v) * 8, vy, 12, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Termômetro visual lateral
+        const tx = Math.min(w - 65, cx + 150);
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(tx - 12, 60, 24, h - 130, 12); ctx.fill(); ctx.stroke();
+        const fillH = heatRatio * (h - 150);
+        ctx.fillStyle = `rgb(${rCol},${gCol},${bCol})`;
+        ctx.beginPath(); ctx.roundRect(tx - 7, h - 76 - fillH, 14, fillH + 6, 7); ctx.fill();
+        ctx.fillStyle = '#14233d'; ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`${Utils.fmt(state.showerTcur, 1)}°C`, tx, 46);
+      }
+
+      function drawLampExp(ctx, w, h) {
+        const cy = h * 0.5;
+        const drawSingle = (x, isLed) => {
+          const lum = isLed ? state.lampP * 90 : state.lampP * 14;
+          const glowR = 45 + Math.min(130, Math.sqrt(lum) * 1.9);
+          const rad = ctx.createRadialGradient(x, cy - 10, 10, x, cy - 10, glowR);
+          rad.addColorStop(0, isLed ? 'rgba(255, 248, 210, 0.95)' : 'rgba(255, 195, 90, 0.85)');
+          rad.addColorStop(1, 'rgba(255, 240, 180, 0)');
+          ctx.fillStyle = rad;
+          ctx.beginPath(); ctx.arc(x, cy - 10, glowR, 0, Math.PI * 2); ctx.fill();
+
+          // Ondas de calor (muito intensas na incandescente)
+          const heatWaves = isLed ? 2 : 6;
+          ctx.strokeStyle = isLed ? 'rgba(239,68,68,0.22)' : 'rgba(239,68,68,0.65)';
+          ctx.lineWidth = 2.2;
+          for (let k = 0; k < heatWaves; k++) {
+            const ang = (k / heatWaves) * Math.PI * 2 + state.time * 0.8;
+            const d1 = 44 + ((state.time * 28 + k * 9) % 24);
+            ctx.beginPath();
+            ctx.moveTo(x + Math.cos(ang) * d1, cy - 10 + Math.sin(ang) * d1);
+            ctx.lineTo(x + Math.cos(ang) * (d1 + 14), cy - 10 + Math.sin(ang) * (d1 + 14));
+            ctx.stroke();
+          }
+
+          // Bulbo
+          ctx.fillStyle = isLed ? '#fffef5' : '#fef3c7';
+          ctx.strokeStyle = '#14233d'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(x, cy - 10, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Rosca
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath(); ctx.roundRect(x - 16, cy + 20, 32, 24, 5); ctx.fill();
+
+          // Rótulos
+          ctx.fillStyle = '#14233d'; ctx.font = '800 14px "Nunito Sans", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(isLed ? 'Lâmpada LED' : 'Incandescente', x, cy + 72);
+          ctx.fillStyle = '#ff690b'; ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.fillText(`${Utils.fmt(lum, 0)} lm • ${isLed ? '85% Luz / 15% Calor' : '10% Luz / 90% Calor'}`, x, cy + 92);
+        };
+
+        if (state.lampMode === 'compare') {
+          drawSingle(w * 0.3, true);
+          drawSingle(w * 0.7, false);
+        } else {
+          drawSingle(w * 0.5, state.lampMode === 'led');
+        }
+      }
+
+      function drawSpeakerExp(ctx, w, h) {
+        const sx = w * 0.28, cy = h * 0.5;
+        const amp = 3 + Math.sqrt(state.speakerP) * 0.9;
+        const visFreq = 2 + (state.speakerFreq / 1000) * 14;
+        const disp = Math.sin(state.time * visFreq * Math.PI * 2) * amp;
+
+        // Caixa acústica
+        ctx.fillStyle = '#14233d';
+        ctx.beginPath(); ctx.roundRect(sx - 68, cy - 72, 68, 144, 12); ctx.fill();
+
+        // Cone vibrando
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#ff690b'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sx, cy - 28);
+        ctx.lineTo(sx + 46 + disp, cy - 66);
+        ctx.lineTo(sx + 46 + disp, cy + 66);
+        ctx.lineTo(sx, cy + 28);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Frentes de onda sonoras concêntricas
+        const waveCount = 7;
+        const maxR = Math.max(180, w - sx - 60);
+        for (let i = 0; i < waveCount; i++) {
+          const prog = (state.time * (0.45 + state.speakerFreq / 1200) + i / waveCount) % 1;
+          const r = 45 + prog * maxR;
+          ctx.strokeStyle = `rgba(255, 105, 11, ${(1 - prog) * 0.85})`;
+          ctx.lineWidth = 2 + (state.speakerP / 200) * 4 * (1 - prog);
+          ctx.beginPath();
+          ctx.arc(sx + 44, cy, r, -0.78, 0.78);
+          ctx.stroke();
+        }
+      }
+
+      function drawSolarExp(ctx, w, h) {
+        const irrRatio = state.solarIrr / 1000;
+        // Céu dinâmico
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, `rgba(56, 189, 248, ${0.12 + irrRatio * 0.4})`);
+        sky.addColorStop(1, '#f8fafd');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // Sol
+        const sunX = w * 0.2, sunY = 78;
+        const sunR = 26 + irrRatio * 14;
+        if (irrRatio > 0.05) {
+          const rad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, sunR * 2.4);
+          rad.addColorStop(0, `rgba(251, 191, 36, ${0.4 + irrRatio * 0.6})`);
+          rad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = rad;
+          ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 2.4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = irrRatio > 0.05 ? '#f59e0b' : '#94a3b8';
+        ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2); ctx.fill();
+
+        // Painel Fotovoltaico inclinado
+        const px = w * 0.5, py = h * 0.58;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(-0.28);
+        ctx.fillStyle = '#1e3a8a';
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(-95, -42, 190, 84, 6); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.5;
+        for (let gx = -65; gx <= 65; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, -42); ctx.lineTo(gx, 42); ctx.stroke(); }
+        for (let gy = -14; gy <= 14; gy += 28) { ctx.beginPath(); ctx.moveTo(-95, gy); ctx.lineTo(95, gy); ctx.stroke(); }
+        ctx.restore();
+
+        // Fótons viajando do Sol ao Painel
+        if (irrRatio > 0.02) {
+          const count = Math.max(2, Math.round(irrRatio * 8));
+          ctx.fillStyle = '#f59e0b';
+          for (let i = 0; i < count; i++) {
+            const t = (state.time * 0.7 + i / count) % 1;
+            const fx = sunX + (px - sunX) * t + (i % 3 - 1) * 18;
+            const fy = sunY + (py - sunY) * t;
+            ctx.beginPath(); ctx.arc(fx, fy, 4, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // Cabo para bateria/carga à direita
+        const batX = w * 0.82, batY = h * 0.62;
+        ctx.strokeStyle = '#14233d'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(px + 82, py + 10); ctx.lineTo(batX - 30, batY); ctx.stroke();
+        if (irrRatio > 0.02) {
+          const t = (state.time * (0.6 + irrRatio * 1.4)) % 1;
+          ctx.fillStyle = '#ff690b';
+          ctx.beginPath();
+          ctx.arc(px + 82 + (batX - 30 - (px + 82)) * t, py + 10 + (batY - (py + 10)) * t, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#14233d';
+        ctx.beginPath(); ctx.roundRect(batX - 30, batY - 38, 60, 76, 10); ctx.fill();
+        const pEl = state.solarIrr * state.solarArea * (state.solarEff / 100);
+        const fillPct = Utils.clamp(pEl / 1500, 0, 1);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(batX - 22, batY + 30 - fillPct * 56, 44, fillPct * 56);
+        ctx.fillStyle = '#ffffff'; ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`${Utils.fmt(pEl, 0)}W`, batX, batY + 5);
+      }
+
+      function reset() {
+        state.paused = false;
+        state.speed = 1;
+        state.motorP = 500; state.motorEff = 80;
+        state.showerP = 5500; state.showerFlow = 4.5; state.showerTin = 22; state.showerTcur = 22;
+        state.lampMode = 'compare'; state.lampP = 15;
+        state.speakerP = 60; state.speakerFreq = 220;
+        state.solarIrr = 800; state.solarArea = 2.0; state.solarEff = 20;
+        el.togglePause.textContent = 'Pausar';
+        buildControls();
+        updateMetricsAndPhysics();
+      }
+
+      function init() {
+        document.querySelectorAll('#m2ExpList .exp-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#m2ExpList .exp-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.exp = btn.dataset.exp;
+            buildControls();
+            updateMetricsAndPhysics();
+          });
+        });
+
+        el.togglePause.addEventListener('click', () => {
+          state.paused = !state.paused;
+          el.togglePause.textContent = state.paused ? 'Continuar' : 'Pausar';
+        });
+        document.getElementById('m2Restore').addEventListener('click', reset);
+        document.querySelectorAll('#m2SpeedSelect .pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#m2SpeedSelect .pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.speed = Number(btn.dataset.speed);
+          });
+        });
+
+        buildControls();
+        updateMetricsAndPhysics();
+      }
+
+      return { init, update, draw, reset, updateMetricsAndPhysics };
+    })();
+
+    /* =========================================================================
+       MÓDULO 3 — CONSUMO DE ENERGIA ELÉTRICA + DISJUNTOR + 4 GRÁFICOS CHART.JS
+       ========================================================================= */
+    const Module3Consumption = (() => {
+      const DEFAULT_APPS = [
+        { id: 'led',     name: 'Lâmpada LED',     room: 'Sala',       watts: 10,   hoursDay: 5,   on: true,  accumKwh: 0 },
+        { id: 'tv',      name: 'Televisão',       room: 'Sala',       watts: 120,  hoursDay: 4,   on: true,  accumKwh: 0 },
+        { id: 'pc',      name: 'Computador',      room: 'Quarto',     watts: 250,  hoursDay: 4,   on: false, accumKwh: 0 },
+        { id: 'console', name: 'Videogame',       room: 'Sala',       watts: 180,  hoursDay: 2,   on: false, accumKwh: 0 },
+        { id: 'fridge',  name: 'Geladeira',       room: 'Cozinha',    watts: 200,  hoursDay: 8,   on: true,  accumKwh: 0 },
+        { id: 'micro',   name: 'Micro-ondas',     room: 'Cozinha',    watts: 1200, hoursDay: 0.3, on: false, accumKwh: 0 },
+        { id: 'shower',  name: 'Chuveiro',        room: 'Banheiro',   watts: 5500, hoursDay: 0.5, on: false, accumKwh: 0 },
+        { id: 'ac',      name: 'Ar-condicionado', room: 'Quarto',     watts: 1400, hoursDay: 4,   on: false, accumKwh: 0 },
+        { id: 'washer',  name: 'Máq. de Lavar',   room: 'Lavanderia', watts: 500,  hoursDay: 1,   on: false, accumKwh: 0 }
+      ];
+
+      const state = {
+        voltage: 220,
+        maxI: 32,
+        tariff: 0.85,
+        tripped: false,
+        clockRunning: true,
+        timeSpeedMinPerSec: 10,
+        simMinutes: 0,
+        apps: DEFAULT_APPS.map(a => ({ ...a })),
+        activeChart: 'powerTime',
+        compareHours: 1,
+        historyLabels: ['00:00'],
+        historyPower: [330],
+        historyEnergy: [0],
+        sampleAcc: 0,
+        chartInstance: null
+      };
+
+      const el = {
+        canvas: document.getElementById('m3Canvas'),
+        wrap: document.getElementById('m3CanvasWrap'),
+        grid: document.getElementById('m3AppliancesGrid'),
+        valP: document.getElementById('m3ValP'),
+        subP: document.getElementById('m3SubP'),
+        valI: document.getElementById('m3ValI'),
+        subI: document.getElementById('m3SubI'),
+        valU: document.getElementById('m3ValU'),
+        valE: document.getElementById('m3ValE'),
+        subDaily: document.getElementById('m3SubDaily'),
+        valCost: document.getElementById('m3ValCost'),
+        subMonthly: document.getElementById('m3SubMonthly'),
+        cardP: document.getElementById('m3CardP'),
+        breakerStatus: document.getElementById('m3BreakerStatus'),
+        breakerSpec: document.getElementById('m3BreakerSpec'),
+        breakerText: document.getElementById('m3BreakerText'),
+        breakerLever: document.getElementById('m3BreakerLever'),
+        loadPct: document.getElementById('m3LoadPct'),
+        loadBar: document.getElementById('m3LoadBar'),
+        rearmBtn: document.getElementById('m3RearmBtn'),
+        tripBanner: document.getElementById('m3TripBanner'),
+        clockDisplay: document.getElementById('m3ClockDisplay'),
+        toggleClock: document.getElementById('m3ToggleClock')
+      };
+
+      function getDemandedP() {
+        return state.apps.reduce((s, a) => s + (a.on ? a.watts : 0), 0);
+      }
+
+      function getMaxP() {
+        return state.voltage * state.maxI;
+      }
+
+      function checkBreaker() {
+        const demP = getDemandedP();
+        const maxP = getMaxP();
+        if (!state.tripped && demP > maxP) {
+          state.tripped = true;
+        }
+      }
+
+      function renderAppliances() {
+        el.grid.innerHTML = '';
+        state.apps.forEach(app => {
+          const card = document.createElement('div');
+          card.className = `appliance-card ${app.on && !state.tripped ? 'on' : ''}`;
+          card.innerHTML = `
+            <div class="appliance-head">
+              <div class="appliance-title">
+                <div class="app-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </div>
+                <div>
+                  <div>${app.name}</div>
+                  <div style="font-size:0.68rem; color:var(--muted); font-weight:600;">${app.room}</div>
+                </div>
+              </div>
+              <button class="toggle-pill" data-toggle="${app.id}">${app.on ? 'LIGADO' : 'OFF'}</button>
+            </div>
+            <div class="appliance-fields">
+              <div class="mini-field">
+                <label>Potência (W)</label>
+                <input type="number" min="1" max="10000" value="${app.watts}" data-watts="${app.id}" />
+              </div>
+              <div class="mini-field">
+                <label>Uso (h/dia)</label>
+                <input type="number" min="0" max="24" step="0.1" value="${app.hoursDay}" data-hours="${app.id}" />
+              </div>
+            </div>
+            <div class="appliance-stats">
+              <span>Acum: <strong class="tabular" id="appAcc_${app.id}">${Utils.fmt(app.accumKwh, 3)}</strong> kWh</span>
+              <span>Mês: <strong class="tabular">${Utils.fmt((app.watts * app.hoursDay * 30) / 1000, 1)}</strong> kWh</span>
+            </div>
+          `;
+          el.grid.appendChild(card);
+        });
+
+        el.grid.querySelectorAll('[data-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const app = state.apps.find(a => a.id === btn.dataset.toggle);
+            app.on = !app.on;
+            checkBreaker();
+            renderAppliances();
+            syncUI(true);
+            updateChart();
+          });
+        });
+
+        el.grid.querySelectorAll('[data-watts]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const app = state.apps.find(a => a.id === inp.dataset.watts);
+            const v = Utils.parseNum(inp.value);
+            if (!Number.isNaN(v)) app.watts = Utils.clamp(v, 1, 10000);
+            checkBreaker();
+            renderAppliances();
+            syncUI(true);
+            updateChart();
+          });
+        });
+
+        el.grid.querySelectorAll('[data-hours]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const app = state.apps.find(a => a.id === inp.dataset.hours);
+            const v = Utils.parseNum(inp.value);
+            if (!Number.isNaN(v)) app.hoursDay = Utils.clamp(v, 0, 24);
+            renderAppliances();
+            syncUI();
+            updateChart();
+          });
+        });
+      }
+
+      function syncUI(pulse = false) {
+        const demP = getDemandedP();
+        const activeP = state.tripped ? 0 : demP;
+        const activeI = state.voltage > 0 ? activeP / state.voltage : 0;
+        const maxP = getMaxP();
+        const loadPct = maxP > 0 ? (demP / maxP) * 100 : 0;
+
+        const totalAccumKwh = state.apps.reduce((s, a) => s + a.accumKwh, 0);
+        const dailyKwh = state.apps.reduce((s, a) => s + (a.on ? (a.watts * a.hoursDay) / 1000 : 0), 0);
+        const monthlyKwh = dailyKwh * 30;
+
+        el.valP.textContent = `${Utils.fmt(activeP, 0)} W`;
+        el.subP.textContent = `Limite: ${Utils.fmt(maxP, 0)} W`;
+        el.valI.textContent = `${Utils.fmt(activeI, 2)} A`;
+        el.subI.textContent = `Máx: ${state.maxI} A`;
+        el.valU.textContent = `${state.voltage} V`;
+        el.valE.textContent = `${Utils.fmt(totalAccumKwh, 3)} kWh`;
+        el.subDaily.textContent = `Diário prev: ${Utils.fmt(dailyKwh, 1)} kWh`;
+        el.valCost.textContent = `R$ ${Utils.fmt(totalAccumKwh * state.tariff, 2)}`;
+        el.subMonthly.textContent = `Mensal prev: R$ ${Utils.fmt(monthlyKwh * state.tariff, 2)}`;
+
+        el.breakerSpec.textContent = `${state.voltage} V • Máx ${state.maxI} A (${Utils.fmt(maxP, 0)} W)`;
+        el.loadPct.textContent = `${Utils.fmt(loadPct, 0)}%`;
+        el.loadBar.style.width = `${Math.min(100, loadPct)}%`;
+        el.loadBar.className = 'load-bar-fill' + (loadPct > 100 ? ' danger' : (loadPct >= 80 ? ' warn' : ''));
+
+        el.breakerLever.classList.toggle('tripped', state.tripped);
+        el.breakerText.textContent = state.tripped ? 'OFF' : 'ON';
+        el.rearmBtn.style.display = state.tripped ? 'inline-flex' : 'none';
+        el.tripBanner.classList.toggle('visible', state.tripped);
+        el.cardP.classList.toggle('danger', state.tripped);
+
+        if (state.tripped) {
+          el.breakerStatus.className = 'status-badge danger';
+          el.breakerStatus.textContent = 'DESARMADO';
+        } else if (loadPct >= 80) {
+          el.breakerStatus.className = 'status-badge warn';
+          el.breakerStatus.textContent = 'Próx. Limite';
+        } else {
+          el.breakerStatus.className = 'status-badge ok';
+          el.breakerStatus.textContent = 'Normal';
+        }
+
+        const hrs = Math.floor(state.simMinutes / 60);
+        const mins = Math.floor(state.simMinutes % 60);
+        el.clockDisplay.textContent = `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}min`;
+        el.toggleClock.textContent = state.clockRunning ? 'Pausar Relógio' : 'Iniciar Relógio';
+
+        if (pulse) Utils.pulseEl(el.cardP);
+
+        // Atualiza fórmulas KaTeX
+        MathRenderer.render(
+          document.getElementById('m3FormI'),
+          `I = \\frac{P}{U} = \\frac{${Utils.fmt(activeP, 0)}\\,\\text{W}}{${state.voltage}\\,\\text{V}} = ${Utils.fmt(activeI, 2)}\\,\\text{A}`,
+          `<b>I = P / U</b> = ${Utils.fmt(activeP, 0)} / ${state.voltage} = <b>${Utils.fmt(activeI, 2)} A</b>`
+        );
+        MathRenderer.render(
+          document.getElementById('m3FormE'),
+          `E_{\\text{acum}} = \\sum \\frac{P \\cdot t}{1000} = ${Utils.fmt(totalAccumKwh, 3)}\\,\\text{kWh}`,
+          `<b>E = P &times; t / 1000</b> = <b>${Utils.fmt(totalAccumKwh, 3)} kWh</b>`
+        );
+        MathRenderer.render(
+          document.getElementById('m3FormCost'),
+          `\\text{Custo} = ${Utils.fmt(totalAccumKwh, 3)}\\,\\text{kWh} \\cdot \\text{R\\$} ${Utils.fmt(state.tariff, 2)} = \\text{R\\$} ${Utils.fmt(totalAccumKwh * state.tariff, 2)}`,
+          `<b>Custo</b> = ${Utils.fmt(totalAccumKwh, 3)} &times; R$ ${Utils.fmt(state.tariff, 2)} = <b>R$ ${Utils.fmt(totalAccumKwh * state.tariff, 2)}</b>`
+        );
+      }
+
+      function update(dt) {
+        if (!state.clockRunning || state.tripped) return;
+        const dMin = dt * state.timeSpeedMinPerSec;
+        const dHours = dMin / 60;
+        state.simMinutes += dMin;
+
+        state.apps.forEach(a => {
+          if (a.on) {
+            a.accumKwh += (a.watts * dHours) / 1000;
+            const accEl = document.getElementById(`appAcc_${a.id}`);
+            if (accEl) accEl.textContent = Utils.fmt(a.accumKwh, 3);
+          }
+        });
+
+        state.sampleAcc += dt;
+        if (state.sampleAcc >= 1.0) {
+          state.sampleAcc = 0;
+          const hrs = Math.floor(state.simMinutes / 60);
+          const mins = Math.floor(state.simMinutes % 60);
+          state.historyLabels.push(`${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`);
+          state.historyPower.push(getDemandedP());
+          state.historyEnergy.push(Number(state.apps.reduce((s, a) => s + a.accumKwh, 0).toFixed(4)));
+          if (state.historyLabels.length > 36) {
+            state.historyLabels.shift();
+            state.historyPower.shift();
+            state.historyEnergy.shift();
+          }
+          if (state.activeChart === 'powerTime' || state.activeChart === 'energyTime') {
+            updateChart();
+          }
+        }
+        syncUI(false);
+      }
+
+      function draw() {
+        const { ctx, w, h } = Utils.setupHiDPICanvas(el.canvas, el.wrap);
+        const dark = state.tripped;
+
+        // Fundo
+        ctx.fillStyle = dark ? '#0f172a' : '#eef4fb';
+        ctx.fillRect(0, 0, w, h);
+
+        // Planta baixa simplificada da residência (5 cômodos)
+        const pad = 16;
+        const houseX = pad, houseY = 38, houseW = w - pad * 2, houseH = h - 54;
+
+        // Telhado
+        ctx.fillStyle = dark ? '#1e293b' : '#14233d';
+        ctx.beginPath();
+        ctx.moveTo(houseX - 6, houseY);
+        ctx.lineTo(w / 2, 8);
+        ctx.lineTo(houseX + houseW + 6, houseY);
+        ctx.closePath();
+        ctx.fill();
+
+        const rooms = [
+          { name: 'Sala',       x: houseX,                 y: houseY,              w: houseW * 0.4,  h: houseH * 0.55 },
+          { name: 'Cozinha',    x: houseX + houseW * 0.4,  y: houseY,              w: houseW * 0.35, h: houseH * 0.55 },
+          { name: 'Banheiro',   x: houseX + houseW * 0.75, y: houseY,              w: houseW * 0.25, h: houseH * 0.55 },
+          { name: 'Quarto',     x: houseX,                 y: houseY + houseH * 0.55, w: houseW * 0.55, h: houseH * 0.45 },
+          { name: 'Lavanderia', x: houseX + houseW * 0.55, y: houseY + houseH * 0.55, w: houseW * 0.45, h: houseH * 0.45 }
+        ];
+
+        rooms.forEach(r => {
+          const roomApps = state.apps.filter(a => a.room === r.name);
+          const anyOn = !dark && roomApps.some(a => a.on);
+
+          ctx.fillStyle = dark ? '#1e293b' : (anyOn ? '#fffbeb' : '#ffffff');
+          ctx.strokeStyle = dark ? '#334155' : '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.fillRect(r.x, r.y, r.w, r.h);
+          ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+          // Nome do cômodo
+          ctx.fillStyle = dark ? '#94a3b8' : '#14233d';
+          ctx.font = '800 11px "Nunito Sans", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(r.name.toUpperCase(), r.x + 8, r.y + 16);
+
+          // Badges dos aparelhos no cômodo
+          roomApps.forEach((a, idx) => {
+            const bx = r.x + 8;
+            const by = r.y + 24 + idx * 22;
+            if (by + 16 > r.y + r.h) return;
+            const active = a.on && !dark;
+            ctx.fillStyle = active ? '#ff690b' : (dark ? '#334155' : '#e2e8f0');
+            ctx.beginPath(); ctx.roundRect(bx, by, Math.min(r.w - 16, 132), 18, 5); ctx.fill();
+            ctx.fillStyle = active ? '#ffffff' : (dark ? '#94a3b8' : '#475569');
+            ctx.font = '700 10px "Nunito Sans", sans-serif';
+            ctx.fillText(`${a.name} (${a.watts}W)`, bx + 6, by + 12);
+          });
+        });
+      }
+
+      function updateChart() {
+        if (!window.Chart) return;
+        const ctx = document.getElementById('m3ChartCanvas').getContext('2d');
+        if (state.chartInstance) state.chartInstance.destroy();
+
+        const periodWrap = document.getElementById('m3ComparePeriodWrap');
+        periodWrap.style.display = state.activeChart === 'compareApps' ? 'flex' : 'none';
+
+        if (state.activeChart === 'powerTime') {
+          const maxP = getMaxP();
+          state.chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels: state.historyLabels,
+              datasets: [
+                {
+                  label: 'Potência Demandada (W)',
+                  data: state.historyPower,
+                  borderColor: '#ff690b',
+                  backgroundColor: 'rgba(255,105,11,0.12)',
+                  fill: true,
+                  tension: 0.25
+                },
+                {
+                  label: 'Limite do Disjuntor (W)',
+                  data: state.historyLabels.map(() => maxP),
+                  borderColor: '#ef4444',
+                  borderDash: [6, 4],
+                  pointRadius: 0
+                }
+              ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, animation: false }
+          });
+        } else if (state.activeChart === 'energyTime') {
+          state.chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels: state.historyLabels,
+              datasets: [{
+                label: 'Energia Acumulada (kWh)',
+                data: state.historyEnergy,
+                borderColor: '#14233d',
+                backgroundColor: 'rgba(20,35,61,0.1)',
+                fill: true,
+                tension: 0.2
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, animation: false }
+          });
+        } else if (state.activeChart === 'compareApps') {
+          const hrs = state.compareHours;
+          state.chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: state.apps.map(a => a.name),
+              datasets: [{
+                label: `Consumo em ${hrs} h (kWh)`,
+                data: state.apps.map(a => Number(((a.watts * hrs) / 1000).toFixed(3))),
+                backgroundColor: '#ff690b',
+                borderRadius: 6
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+          });
+        } else if (state.activeChart === 'distribution') {
+          const monthlyVals = state.apps.map(a => Number(((a.watts * a.hoursDay * 30) / 1000).toFixed(2)));
+          state.chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+              labels: state.apps.map(a => a.name),
+              datasets: [{
+                data: monthlyVals,
+                backgroundColor: ['#ff690b', '#14233d', '#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899']
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+          });
+        }
+      }
+
+      function reset() {
+        state.voltage = 220;
+        state.maxI = 32;
+        state.tariff = 0.85;
+        state.tripped = false;
+        state.clockRunning = true;
+        state.simMinutes = 0;
+        state.apps = DEFAULT_APPS.map(a => ({ ...a }));
+        state.historyLabels = ['00:00'];
+        state.historyPower = [getDemandedP()];
+        state.historyEnergy = [0];
+        document.getElementById('m3VoltageInput').value = '220';
+        document.getElementById('m3MaxIInput').value = '32';
+        document.getElementById('m3MaxISlider').value = '32';
+        document.getElementById('m3TariffInput').value = '0,85';
+        renderAppliances();
+        syncUI();
+        updateChart();
+      }
+
+      function init() {
+        document.querySelectorAll('#m3VoltagePresets .pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.voltage = Number(btn.dataset.v);
+            document.getElementById('m3VoltageInput').value = state.voltage;
+            document.querySelectorAll('#m3VoltagePresets .pill').forEach(b => b.classList.toggle('active', b === btn));
+            checkBreaker();
+            renderAppliances();
+            syncUI(true);
+            updateChart();
+          });
+        });
+
+        document.getElementById('m3VoltageInput').addEventListener('change', e => {
+          const v = Utils.parseNum(e.target.value);
+          if (!Number.isNaN(v)) state.voltage = Utils.clamp(v, 100, 250);
+          e.target.value = state.voltage;
+          checkBreaker(); renderAppliances(); syncUI(true); updateChart();
+        });
+
+        const maxISlider = document.getElementById('m3MaxISlider');
+        const maxIInput = document.getElementById('m3MaxIInput');
+        maxISlider.addEventListener('input', () => {
+          state.maxI = Number(maxISlider.value);
+          maxIInput.value = state.maxI;
+          checkBreaker(); renderAppliances(); syncUI(); updateChart();
+        });
+        maxIInput.addEventListener('change', () => {
+          const v = Utils.parseNum(maxIInput.value);
+          if (!Number.isNaN(v)) state.maxI = Utils.clamp(v, 10, 100);
+          maxIInput.value = state.maxI; maxISlider.value = state.maxI;
+          checkBreaker(); renderAppliances(); syncUI(); updateChart();
+        });
+
+        document.getElementById('m3TariffInput').addEventListener('change', e => {
+          const v = Utils.parseNum(e.target.value);
+          if (!Number.isNaN(v)) state.tariff = Utils.clamp(v, 0.1, 5);
+          e.target.value = Utils.fmt(state.tariff, 2);
+          syncUI();
+        });
+
+        el.rearmBtn.addEventListener('click', () => {
+          if (getDemandedP() <= getMaxP()) {
+            state.tripped = false;
+            renderAppliances();
+            syncUI(true);
+          } else {
+            el.tripBanner.classList.add('visible');
+          }
+        });
+
+        el.toggleClock.addEventListener('click', () => { state.clockRunning = !state.clockRunning; syncUI(); });
+        document.getElementById('m3ResetAccum').addEventListener('click', () => {
+          state.simMinutes = 0;
+          state.apps.forEach(a => a.accumKwh = 0);
+          state.historyLabels = ['00:00'];
+          state.historyPower = [getDemandedP()];
+          state.historyEnergy = [0];
+          renderAppliances(); syncUI(); updateChart();
+        });
+        document.getElementById('m3AllOff').addEventListener('click', () => {
+          state.apps.forEach(a => a.on = false);
+          state.tripped = false;
+          renderAppliances(); syncUI(true); updateChart();
+        });
+        document.getElementById('m3DemoScenario').addEventListener('click', () => {
+          state.apps.forEach(a => { a.on = ['led', 'tv', 'fridge', 'ac', 'shower'].includes(a.id); });
+          checkBreaker(); renderAppliances(); syncUI(true); updateChart();
+        });
+
+        document.querySelectorAll('#m3TimeSpeed .pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#m3TimeSpeed .pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.timeSpeedMinPerSec = Number(btn.dataset.ts);
+          });
+        });
+
+        document.querySelectorAll('#m3ChartTabs .pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#m3ChartTabs .pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.activeChart = btn.dataset.chart;
+            updateChart();
+          });
+        });
+
+        document.querySelectorAll('#m3ComparePeriod .pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#m3ComparePeriod .pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.compareHours = Number(btn.dataset.hours);
+            updateChart();
+          });
+        });
+
+        renderAppliances();
+        syncUI();
+        setTimeout(updateChart, 150);
+      }
+
+      return { init, update, draw, reset, updateChart };
+    })();
+
+    /* =========================================================================
+       MÓDULO 4 — MODO DE DESAFIOS (GERADOR ALGORÍTMICO)
+       ========================================================================= */
+    const Module4Challenges = (() => {
+      const state = {
+        category: 'all',
+        current: null,
+        selectedMc: null,
+        answered: false,
+        correct: 0,
+        total: 0,
+        streak: 0
+      };
+
+      function randPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+      function generate(cat) {
+        const cats = ['current', 'shower', 'breaker', 'transform', 'led'];
+        const chosen = cat === 'all' ? randPick(cats) : cat;
+
+        if (chosen === 'current') {
+          const devices = [
+            { name: 'um chuveiro elétrico', P: randPick([4400, 5500, 6600]), U: 220 },
+            { name: 'um micro-ondas', P: randPick([1270, 1524]), U: 127 },
+            { name: 'um ar-condicionado', P: randPick([1100, 1320, 1760]), U: 220 },
+            { name: 'uma cafeteira elétrica', P: randPick([635, 889]), U: 127 }
+          ];
+          const d = randPick(devices);
+          const ans = d.P / d.U;
+          return {
+            catLabel: 'Potência & Corrente',
+            type: 'numeric',
+            unit: 'A',
+            question: `Qual é a corrente elétrica nominal (em Ampères) de ${d.name} com potência de ${d.P} W ligado corretamente em uma rede de ${d.U} V?`,
+            answer: ans,
+            steps: [
+              `Usamos a relação entre potência, tensão e corrente: P = U × I → I = P / U.`,
+              `Substituindo os valores: I = ${d.P} W / ${d.U} V = ${Utils.fmt(ans, 2)} A.`
+            ]
+          };
+        }
+
+        if (chosen === 'shower') {
+          const P = randPick([4500, 5000, 5500, 6000]);
+          const mins = randPick([15, 20, 30]);
+          const days = randPick([10, 20, 30]);
+          const tariff = randPick([0.80, 0.85, 0.90, 1.00]);
+          const totalH = (mins / 60) * days;
+          const kwh = (P * totalH) / 1000;
+          const cost = kwh * tariff;
+          return {
+            catLabel: 'Consumo & Custo',
+            type: 'numeric',
+            unit: 'R$',
+            question: `Um chuveiro de ${P} W fica ligado ${mins} minutos por dia durante ${days} dias. Considerando a tarifa de R$ ${Utils.fmt(tariff, 2)}/kWh, qual é o custo total estimado em reais?`,
+            answer: cost,
+            steps: [
+              `Tempo total em horas: t = (${mins} / 60) × ${days} = ${Utils.fmt(totalH, 2)} h.`,
+              `Energia consumida: E = (${P} × ${Utils.fmt(totalH, 2)}) / 1000 = ${Utils.fmt(kwh, 2)} kWh.`,
+              `Custo total: ${Utils.fmt(kwh, 2)} kWh × R$ ${Utils.fmt(tariff, 2)} = R$ ${Utils.fmt(cost, 2)}.`
+            ]
+          };
+        }
+
+        if (chosen === 'led') {
+          const pInc = 60, pLed = 9;
+          const hours = randPick([100, 150, 200]);
+          const tariff = randPick([0.80, 0.90, 1.00]);
+          const saveKwh = ((pInc - pLed) * hours) / 1000;
+          const saveRs = saveKwh * tariff;
+          return {
+            catLabel: 'LED vs Incandescente',
+            type: 'numeric',
+            unit: 'R$',
+            question: `Ao substituir uma lâmpada incandescente de ${pInc} W por uma LED de ${pLed} W (mesma luminosidade), funcionando durante ${hours} horas a R$ ${Utils.fmt(tariff, 2)}/kWh, qual é a economia em reais?`,
+            answer: saveRs,
+            steps: [
+              `Diferença de potência: ΔP = ${pInc} W − ${pLed} W = ${pInc - pLed} W.`,
+              `Energia economizada: ΔE = (${pInc - pLed} × ${hours}) / 1000 = ${Utils.fmt(saveKwh, 2)} kWh.`,
+              `Economia financeira: ${Utils.fmt(saveKwh, 2)} × R$ ${Utils.fmt(tariff, 2)} = R$ ${Utils.fmt(saveRs, 2)}.`
+            ]
+          };
+        }
+
+        if (chosen === 'breaker') {
+          const U = 220, maxI = 25;
+          const maxP = U * maxI; // 5500 W
+          return {
+            catLabel: 'Disjuntor & Sobrecarga',
+            type: 'mc',
+            question: `Um circuito residencial de ${U} V é protegido por um disjuntor de ${maxI} A (potência máxima de ${maxP} W). Qual combinação de aparelhos ligados simultaneamente fará o disjuntor desarmar?`,
+            options: [
+              'Geladeira (200 W) + TV (120 W) + Computador (250 W)',
+              'Chuveiro (5500 W) + Micro-ondas (1200 W)',
+              'Ar-condicionado (1400 W) + Máquina de lavar (500 W)',
+              'Micro-ondas (1200 W) + 5 Lâmpadas LED (50 W total)'
+            ],
+            correctIndex: 1,
+            steps: [
+              `A potência máxima suportada é P_máx = U × I_máx = ${U} × ${maxI} = ${maxP} W.`,
+              `Chuveiro (5500 W) + Micro-ondas (1200 W) = 6700 W, que ultrapassa ${maxP} W (corrente de 30,5 A > 25 A), desarmando o disjuntor.`
+            ]
+          };
+        }
+
+        // transform
+        const items = [
+          { dev: 'Chuveiro elétrico', ans: 'Energia elétrica → Energia térmica', opts: ['Energia elétrica → Energia mecânica', 'Energia elétrica → Energia térmica', 'Energia luminosa → Energia elétrica', 'Energia elétrica → Energia sonora'] },
+          { dev: 'Painel solar fotovoltaico', ans: 'Energia luminosa → Energia elétrica', opts: ['Energia térmica → Energia mecânica', 'Energia elétrica → Energia luminosa', 'Energia luminosa → Energia elétrica', 'Energia sonora → Energia elétrica'] },
+          { dev: 'Alto-falante', ans: 'Energia elétrica → Energia sonora', opts: ['Energia elétrica → Energia sonora', 'Energia sonora → Energia térmica', 'Energia luminosa → Energia sonora', 'Energia mecânica → Energia luminosa'] }
+        ];
+        const it = randPick(items);
+        return {
+          catLabel: 'Transformações de Energia',
+          type: 'mc',
+          question: `Qual é a transformação de energia principal realizada por um(a) ${it.dev}?`,
+          options: it.opts,
+          correctIndex: it.opts.indexOf(it.ans),
+          steps: [`O dispositivo "${it.dev}" tem como finalidade principal realizar a conversão: ${it.ans}.`]
+        };
+      }
+
+      function renderChallenge() {
+        const ch = state.current;
+        state.selectedMc = null;
+        state.answered = false;
+        document.getElementById('m4CatBadge').textContent = ch.catLabel;
+        document.getElementById('m4QuestionText').textContent = ch.question;
+        document.getElementById('m4Feedback').className = 'feedback-box';
+
+        const mcWrap = document.getElementById('m4McWrap');
+        const numWrap = document.getElementById('m4NumWrap');
+
+        if (ch.type === 'mc') {
+          mcWrap.style.display = 'grid';
+          numWrap.style.display = 'none';
+          document.getElementById('m4HintUnit').textContent = 'Selecione uma alternativa';
+          mcWrap.innerHTML = '';
+          ch.options.forEach((opt, idx) => {
+            const b = document.createElement('button');
+            b.className = 'mc-option';
+            b.textContent = opt;
+            b.onclick = () => {
+              if (state.answered) return;
+              state.selectedMc = idx;
+              mcWrap.querySelectorAll('.mc-option').forEach((x, i) => x.classList.toggle('selected', i === idx));
+            };
+            mcWrap.appendChild(b);
+          });
+        } else {
+          mcWrap.style.display = 'none';
+          numWrap.style.display = 'flex';
+          document.getElementById('m4NumInput').value = '';
+          document.getElementById('m4NumUnit').textContent = ch.unit;
+          document.getElementById('m4HintUnit').textContent = `Resposta numérica em ${ch.unit} (use vírgula ou ponto)`;
+        }
+      }
+
+      function showFeedback(isCorrect, forceShow = false) {
+        const ch = state.current;
+        const fb = document.getElementById('m4Feedback');
+        const title = document.getElementById('m4FeedbackTitle');
+        const res = document.getElementById('m4Resolution');
+
+        fb.className = `feedback-box visible ${isCorrect ? 'correct' : 'wrong'}`;
+        if (forceShow) {
+          title.textContent = 'Resolução Passo a Passo:';
+        } else {
+          title.textContent = isCorrect ? 'Parabéns! Resposta correta.' : 'Resposta incorreta. Confira a resolução abaixo:';
+        }
+        res.innerHTML = ch.steps.map(s => `<div>• ${s}</div>`).join('');
+      }
+
+      function verify() {
+        if (state.answered) return;
+        const ch = state.current;
+        let ok = false;
+
+        if (ch.type === 'mc') {
+          if (state.selectedMc === null) return;
+          ok = state.selectedMc === ch.correctIndex;
+        } else {
+          const val = Utils.parseNum(document.getElementById('m4NumInput').value);
+          if (Number.isNaN(val)) return;
+          const tol = Math.max(0.05, Math.abs(ch.answer) * 0.02);
+          ok = Math.abs(val - ch.answer) <= tol;
+        }
+
+        state.answered = true;
+        state.total++;
+        if (ok) { state.correct++; state.streak++; } else { state.streak = 0; }
+        document.getElementById('m4ScoreCorrect').textContent = state.correct;
+        document.getElementById('m4ScoreTotal').textContent = state.total;
+        document.getElementById('m4ScoreStreak').textContent = state.streak;
+        showFeedback(ok);
+      }
+
+      function nextChallenge() {
+        state.current = generate(state.category);
+        renderChallenge();
+      }
+
+      function init() {
+        document.querySelectorAll('#m4CategoryFilters .pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#m4CategoryFilters .pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.category = btn.dataset.cat;
+            nextChallenge();
+          });
+        });
+        document.getElementById('m4NewChallenge').addEventListener('click', nextChallenge);
+        document.getElementById('m4NextBtn').addEventListener('click', nextChallenge);
+        document.getElementById('m4VerifyBtn').addEventListener('click', verify);
+        document.getElementById('m4ShowSolBtn').addEventListener('click', () => showFeedback(false, true));
+        document.getElementById('m4NumInput').addEventListener('keydown', e => { if (e.key === 'Enter') verify(); });
+        nextChallenge();
+      }
+
+      return { init, reset: nextChallenge };
+    })();
+
+    /* =========================================================================
+       APP CONTROLLER & LOOP PRINCIPAL (requestAnimationFrame)
+       ========================================================================= */
+    const AppController = (() => {
+      let activeModule = 'mod1';
+      let lastTime = performance.now();
+
+      function switchModule(modId) {
+        activeModule = modId;
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.module === modId));
+        document.querySelectorAll('.module-panel').forEach(p => p.classList.toggle('active', p.id === modId));
+        if (modId === 'mod3') Module3Consumption.updateChart();
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (activeModule === 'mod1') {
+          Module1Circuit.update(dt);
+          Module1Circuit.draw();
+        } else if (activeModule === 'mod2') {
+          Module2Transform.update(dt);
+          Module2Transform.draw();
+        } else if (activeModule === 'mod3') {
+          Module3Consumption.update(dt);
+          Module3Consumption.draw();
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      function init() {
+        Module1Circuit.init();
+        Module2Transform.init();
+        Module3Consumption.init();
+        Module4Challenges.init();
+
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+          tab.addEventListener('click', () => switchModule(tab.dataset.module));
+        });
+
+        document.getElementById('btnGlobalReset').addEventListener('click', () => {
+          if (activeModule === 'mod1') Module1Circuit.reset();
+          else if (activeModule === 'mod2') Module2Transform.reset();
+          else if (activeModule === 'mod3') Module3Consumption.reset();
+          else Module4Challenges.reset();
+        });
+
+        document.getElementById('btnScrollPhysics').addEventListener('click', () => {
+          const targetId = activeModule === 'mod1' ? 'm1Physics' : (activeModule === 'mod2' ? 'm2Physics' : 'm3Physics');
+          const sec = document.getElementById(targetId);
+          if (sec) {
+            sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            sec.classList.remove('highlight-flash');
+            void sec.offsetWidth;
+            sec.classList.add('highlight-flash');
+          }
+        });
+
+        // Re-renderiza KaTeX assim que o script defer terminar de carregar
+        window.addEventListener('load', () => {
+          Module1Circuit.syncUI();
+          Module2Transform.updateMetricsAndPhysics();
+          Module3Consumption.updateChart();
+        });
+
+        requestAnimationFrame(loop);
+      }
+
+      return { init };
+    })();
+
+    document.addEventListener('DOMContentLoaded', AppController.init);
+  </script>
 </body>
 </html>
