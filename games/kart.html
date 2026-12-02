@@ -1,0 +1,3403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MATH KART | Corrida Matemática 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Three.js r128 UMD -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --orange: #ff690b;
+      --orange-dark: #d94f00;
+      --navy: #14233d;
+      --navy-light: #1e3357;
+      --white: #ffffff;
+      --bg-light: #f7f9fc;
+      --text-muted: #5a6b85;
+      --green: #10b981;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+      --gold: #f59e0b;
+      --cyan: #06b6d4;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(20, 35, 61, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--navy);
+      color: var(--navy);
+    }
+
+    .font-arcade {
+      font-family: 'Chakra Petch', 'Inter', sans-serif;
+    }
+
+    /* Canvas 3D de tela cheia */
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Linhas de velocidade arcade */
+    #speed-lines {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      background: radial-gradient(circle at center, transparent 48%, rgba(255, 105, 11, 0.18) 85%, rgba(255, 255, 255, 0.28) 100%);
+    }
+
+    /* Camada de UI */
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* Fundo translúcido estilo SimuLab para menus */
+    .menu-backdrop {
+      background: linear-gradient(135deg, rgba(247, 249, 252, 0.92) 0%, rgba(247, 249, 252, 0.80) 50%, rgba(20, 35, 61, 0.18) 100%);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Barra superior dos menus */
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 28px;
+      background: rgba(255, 255, 255, 0.92);
+      border-bottom: 2px solid rgba(20, 35, 61, 0.08);
+      box-shadow: 0 4px 16px rgba(20, 35, 61, 0.06);
+      flex-shrink: 0;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--orange), #ff8c38);
+      color: var(--white);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-style: italic;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 1.15rem;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 12px rgba(255, 105, 11, 0.35);
+    }
+    .brand-sub {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--navy);
+      color: var(--white);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 12px rgba(20, 35, 61, 0.2);
+    }
+    .coin-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffd43b, #f59e0b);
+      color: #78350f;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      border: 2px solid #fef3c7;
+    }
+
+    /* Botões padrão */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      border: none;
+      font-family: 'Chakra Petch', 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--orange), #ff8533);
+      color: var(--white);
+      box-shadow: 0 6px 18px rgba(255, 105, 11, 0.38);
+    }
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 10px 24px rgba(255, 105, 11, 0.48);
+    }
+    .btn-navy {
+      background: var(--navy);
+      color: var(--white);
+      box-shadow: 0 6px 16px rgba(20, 35, 61, 0.25);
+    }
+    .btn-navy:hover:not(:disabled) {
+      background: var(--navy-light);
+    }
+    .btn-ghost {
+      background: var(--white);
+      color: var(--navy);
+      border: 2px solid rgba(20, 35, 61, 0.14);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      border-radius: 10px;
+    }
+
+    /* MENU INICIAL */
+    .menu-hero {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 28px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .logo-box {
+      text-align: center;
+    }
+    .logo-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(2.8rem, 6vw, 4.8rem);
+      font-weight: 700;
+      font-style: italic;
+      line-height: 1;
+      color: var(--navy);
+      text-shadow: 0 6px 0 rgba(255, 105, 11, 0.2);
+      letter-spacing: -1px;
+    }
+    .logo-title span {
+      color: var(--orange);
+    }
+    .logo-tagline {
+      margin-top: 8px;
+      display: inline-block;
+      background: var(--navy);
+      color: var(--white);
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(220px, 1fr));
+      gap: 18px;
+      width: 100%;
+    }
+    .mode-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 24px 20px;
+      border: 2px solid rgba(20, 35, 61, 0.08);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+    .mode-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: var(--orange);
+    }
+    .mode-card.champ::after { background: var(--gold); }
+    .mode-card.train::after { background: var(--cyan); }
+    .mode-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--orange);
+      box-shadow: 0 18px 36px rgba(20, 35, 61, 0.18);
+    }
+    .mode-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(255, 105, 11, 0.12);
+      color: var(--orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+    }
+    .mode-card.champ .mode-icon { background: rgba(245, 158, 11, 0.14); color: var(--gold); }
+    .mode-card.train .mode-icon { background: rgba(6, 182, 212, 0.14); color: var(--cyan); }
+    .mode-card h3 {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.35rem;
+      color: var(--navy);
+    }
+    .mode-card p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      flex: 1;
+    }
+    .mode-cta {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      color: var(--orange);
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    /* SELEÇÃO DE KART */
+    .garage-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 20px;
+      padding: 20px 28px;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: center;
+    }
+    .garage-stage {
+      height: 100%;
+      min-height: 300px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .garage-stage-badge {
+      pointer-events: auto;
+      align-self: flex-start;
+      background: rgba(20, 35, 61, 0.85);
+      color: var(--white);
+      padding: 10px 18px;
+      border-radius: 14px;
+      backdrop-filter: blur(6px);
+    }
+    .garage-panel {
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      border: 2px solid rgba(20, 35, 61, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+    }
+    .kart-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .kart-item {
+      padding: 12px;
+      border-radius: 14px;
+      border: 2px solid rgba(20, 35, 61, 0.1);
+      background: var(--bg-light);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+    .kart-item:hover {
+      border-color: var(--orange);
+    }
+    .kart-item.selected {
+      border-color: var(--orange);
+      background: rgba(255, 105, 11, 0.08);
+      box-shadow: 0 4px 12px rgba(255, 105, 11, 0.2);
+    }
+    .kart-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .kart-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--white);
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
+    }
+    .kart-name {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--navy);
+    }
+    .kart-tag {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .lock-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 2px 7px;
+      border-radius: 999px;
+      align-self: flex-start;
+      margin-top: 2px;
+    }
+
+    .stat-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-light);
+      padding: 14px;
+      border-radius: 14px;
+    }
+    .stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .stat-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .stat-track {
+      height: 9px;
+      background: rgba(20, 35, 61, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .stat-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* SELEÇÃO DE PISTA */
+    .track-container {
+      flex: 1;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+    .track-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .track-card {
+      background: var(--white);
+      border-radius: 20px;
+      overflow: hidden;
+      border: 3px solid transparent;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .track-card:hover {
+      transform: translateY(-4px);
+    }
+    .track-card.selected {
+      border-color: var(--orange);
+      box-shadow: 0 14px 32px rgba(255, 105, 11, 0.25);
+    }
+    .track-banner {
+      height: 140px;
+      display: flex;
+      align-items: flex-end;
+      padding: 14px;
+      position: relative;
+      color: var(--white);
+    }
+    .track-banner.tropical {
+      background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 50%, #10b981 100%);
+    }
+    .track-banner.neon {
+      background: linear-gradient(135deg, #0f172a 0%, #311068 55%, #ec4899 100%);
+    }
+    .track-banner.mountain {
+      background: linear-gradient(135deg, #3b82f6 0%, #64748b 50%, #15803d 100%);
+    }
+    .track-banner-emoji {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      font-size: 2.4rem;
+      opacity: 0.9;
+    }
+    .track-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .track-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg-light);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+
+    /* HUD DE CORRIDA */
+    #screen-race {
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #screen-race button, #screen-race .interactive {
+      pointer-events: auto;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 15;
+    }
+    .hud-pill {
+      background: rgba(20, 35, 61, 0.84);
+      backdrop-filter: blur(8px);
+      color: var(--white);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .hud-pos {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--orange);
+      line-height: 1;
+    }
+    .hud-pos small {
+      font-size: 0.9rem;
+      color: rgba(255, 255, 255, 0.7);
+    }
+    .hud-metric {
+      display: flex;
+      flex-direction: column;
+    }
+    .hud-metric-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: rgba(255, 255, 255, 0.65);
+      font-weight: 700;
+    }
+    .hud-metric-val {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .race-progress-wrap {
+      flex: 1;
+      max-width: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .race-progress-bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .race-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--orange), #ffd43b);
+      border-radius: 999px;
+      transition: width 0.15s linear;
+    }
+
+    /* Painel Lateral de Atributos (Esquerda) */
+    .hud-stats {
+      position: fixed;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 210px;
+      background: rgba(20, 35, 61, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 12px 14px;
+      color: var(--white);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+    }
+    .hud-stats-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 1px;
+      color: var(--orange);
+      font-weight: 700;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hud-stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .hud-stat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .hud-stat-bar {
+      height: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .hud-stat-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .temp-badge {
+      font-size: 0.65rem;
+      background: var(--gold);
+      color: var(--navy);
+      padding: 1px 5px;
+      border-radius: 6px;
+      font-weight: 800;
+      margin-left: 4px;
+    }
+
+    /* Feed de ações da IA */
+    #ai-feed {
+      position: fixed;
+      top: 76px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 15;
+      max-width: 260px;
+      pointer-events: none;
+    }
+    .feed-msg {
+      background: rgba(20, 35, 61, 0.85);
+      color: var(--white);
+      border-left: 4px solid var(--orange);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      animation: slideInRight 0.25s ease;
+    }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* HUD Inferior */
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      z-index: 15;
+    }
+
+    /* Minimapa */
+    .minimap-box {
+      background: rgba(20, 35, 61, 0.84);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 8px;
+      width: 146px;
+      height: 146px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #minimap-canvas {
+      width: 130px;
+      height: 130px;
+      display: block;
+    }
+
+    /* Slot de Power-Up */
+    .powerup-dock {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(20, 35, 61, 0.88);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 18px;
+      padding: 10px 16px;
+      backdrop-filter: blur(8px);
+      color: var(--white);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .powerup-slot {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px dashed rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .powerup-slot.ready {
+      border-style: solid;
+      border-color: var(--white);
+      animation: pulseGlow 1.4s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 105, 11, 0.6); }
+      50% { transform: scale(1.06); box-shadow: 0 0 18px 4px rgba(255, 105, 11, 0.5); }
+    }
+
+    /* Velocímetro */
+    .speedo-box {
+      background: rgba(20, 35, 61, 0.86);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 10px 18px;
+      color: var(--white);
+      text-align: right;
+      min-width: 148px;
+      backdrop-filter: blur(8px);
+    }
+    .speedo-num {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--white);
+    }
+    .speedo-unit {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--orange);
+      letter-spacing: 1px;
+    }
+    .speedo-bar {
+      margin-top: 6px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .speedo-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #f59e0b, #ff690b);
+      transition: width 0.08s linear;
+    }
+
+    /* Barra Rápida do Modo Treinamento */
+    #training-bar {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 35, 61, 0.88);
+      border: 1.5px solid rgba(6, 182, 212, 0.5);
+      border-radius: 14px;
+      padding: 6px 10px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      z-index: 16;
+      backdrop-filter: blur(8px);
+    }
+    .train-op-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      color: var(--white);
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: transform 0.12s ease;
+    }
+    .train-op-btn:hover { transform: scale(1.08); }
+
+    /* PAINEL DE UTILIZAÇÃO DE POWER-UP */
+    #powerup-modal {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(92vw, 480px);
+      background: rgba(20, 35, 61, 0.96);
+      border: 2px solid var(--orange);
+      border-radius: 22px;
+      padding: 20px;
+      color: var(--white);
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
+    }
+    #powerup-modal.active {
+      display: flex;
+    }
+    .pu-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .pu-symbol-big {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .pu-attr-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .pu-attr-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 12px;
+      color: var(--white);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .pu-attr-btn:hover {
+      background: rgba(255, 105, 11, 0.25);
+      border-color: var(--orange);
+      transform: translateY(-2px);
+    }
+    .pu-rival-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .pu-rival-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid transparent;
+      color: var(--white);
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .pu-rival-btn.selected {
+      border-color: var(--orange);
+      background: rgba(255, 105, 11, 0.22);
+    }
+
+    /* BANNER DE ANIMAÇÃO MATEMÁTICA */
+    #math-toast {
+      position: fixed;
+      top: 92px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: rgba(20, 35, 61, 0.95);
+      border: 2.5px solid var(--orange);
+      border-radius: 18px;
+      padding: 12px 24px;
+      color: var(--white);
+      text-align: center;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      min-width: 280px;
+    }
+    #math-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+    .math-toast-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.82rem;
+      letter-spacing: 1px;
+      color: var(--orange);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .math-toast-eq {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin: 2px 0;
+    }
+    .math-toast-sub {
+      font-size: 0.8rem;
+      color: #a7f3d0;
+      font-weight: 700;
+    }
+
+    /* CONTAGEM REGRESSIVA */
+    #countdown-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 28;
+      pointer-events: none;
+    }
+    #countdown-text {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(4.5rem, 12vw, 8.5rem);
+      font-weight: 700;
+      font-style: italic;
+      color: var(--white);
+      text-shadow: 0 8px 0 var(--orange), 0 16px 40px rgba(0, 0, 0, 0.5);
+      animation: popCount 0.8s ease;
+    }
+    @keyframes popCount {
+      0% { transform: scale(1.7); opacity: 0; }
+      35% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 1; }
+    }
+
+    /* MODAIS (Pausa, Histórico, Resultados) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 35, 61, 0.72);
+      backdrop-filter: blur(8px);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal-card {
+      background: var(--white);
+      border-radius: 24px;
+      padding: 26px;
+      width: min(94vw, 680px);
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .results-table th {
+      text-align: left;
+      padding: 8px 10px;
+      background: var(--bg-light);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+    }
+    .results-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(20, 35, 61, 0.08);
+      font-weight: 600;
+    }
+    .results-table tr.player-row {
+      background: rgba(255, 105, 11, 0.12);
+      color: var(--navy);
+      font-weight: 800;
+    }
+
+    /* CONTROLES TOUCHSCREEN */
+    #touch-controls {
+      position: fixed;
+      bottom: 18px;
+      left: 16px;
+      right: 16px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .touch-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .touch-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 18px;
+      background: rgba(20, 35, 61, 0.78);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      color: var(--white);
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      touch-action: none;
+    }
+    .touch-btn.gas {
+      background: rgba(255, 105, 11, 0.85);
+      border-color: var(--white);
+    }
+
+    /* RESPONSIVIDADE */
+    @media (max-width: 960px) {
+      .mode-grid, .track-grid {
+        grid-template-columns: 1fr;
+      }
+      .garage-layout {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+      .garage-stage {
+        min-height: 150px;
+      }
+      .hud-stats {
+        top: 66px;
+        transform: none;
+        width: 168px;
+        padding: 8px 10px;
+        gap: 5px;
+      }
+      .minimap-box {
+        display: none;
+      }
+    }
+    @media (max-width: 640px) {
+      .top-nav {
+        padding: 12px 14px;
+      }
+      .brand-sub { display: none; }
+      .race-progress-wrap { display: none; }
+      .hud-bottom {
+        bottom: 92px;
+      }
+      .speedo-box {
+        min-width: 105px;
+        padding: 6px 10px;
+      }
+      .speedo-num { font-size: 1.5rem; }
+      .powerup-dock {
+        padding: 6px 10px;
+      }
+      .powerup-slot {
+        width: 44px;
+        height: 44px;
+        font-size: 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Canvas 3D Three.js -->
+  <canvas id="game-canvas"></canvas>
+  <div id="speed-lines"></div>
+
+  <!-- ================= TELA 1: MENU INICIAL ================= -->
+  <section id="screen-menu" class="screen menu-backdrop active">
+    <header class="top-nav">
+      <div class="brand-mini">
+        <div class="brand-badge">MATH KART</div>
+        <span class="brand-sub">Corrida Matemática 3D</span>
+      </div>
+      <div class="nav-actions">
+        <div class="coin-pill" title="Moedas acumuladas">
+          <span class="coin-icon">$</span>
+          <span id="menu-coins">0</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-history">🏆 Histórico & Recordes</button>
+        <button class="btn btn-ghost btn-sm" id="btn-sound-menu">🔊 Som: ON</button>
+      </div>
+    </header>
+
+    <div class="menu-hero">
+      <div class="logo-box">
+        <h1 class="logo-title">MATH <span>KART</span></h1>
+        <div class="logo-tagline">Velocidade Arcade • Estratégia Matemática 3D</div>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-card" data-mode="quick">
+          <div class="mode-icon">🏁</div>
+          <h3>Corrida Rápida</h3>
+          <p>Escolha seu kart e seu circuito favorito para uma disputa intensa de 3 voltas contra 5 rivais de IA.</p>
+          <span class="mode-cta">Jogar Agora →</span>
+        </button>
+
+        <button class="mode-card champ" data-mode="championship">
+          <div class="mode-icon">🏆</div>
+          <h3>Campeonato</h3>
+          <p>Enfrente os 3 circuitos em sequência, acumule pontos a cada etapa e conquiste o troféu Math Kart.</p>
+          <span class="mode-cta">Iniciar Copa →</span>
+        </button>
+
+        <button class="mode-card train" data-mode="training">
+          <div class="mode-icon">🧪</div>
+          <h3>Treinamento</h3>
+          <p>Teste livremente todas as operações (+2, -2, ×2, ÷2, x², √x) na pista e sinta o impacto real na física.</p>
+          <span class="mode-cta">Treinar Livremente →</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TELA 2: SELEÇÃO DE KART ================= -->
+  <section id="screen-garage" class="screen">
+    <header class="top-nav">
+      <div class="brand-mini">
+        <button class="btn btn-ghost btn-sm" id="btn-garage-back">← Menu</button>
+        <span class="brand-sub" id="garage-mode-label">Seleção de Kart</span>
+      </div>
+      <div class="nav-actions">
+        <div class="coin-pill">
+          <span class="coin-icon">$</span>
+          <span id="garage-coins">0</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="garage-layout">
+      <div class="garage-stage">
+        <div class="garage-stage-badge">
+          <div style="font-size:0.75rem; opacity:0.75; text-transform:uppercase; font-weight:700;">Prévia 3D Interativa</div>
+          <div class="font-arcade" style="font-size:1.45rem; font-weight:700;" id="preview-kart-name">Speedster</div>
+          <div style="font-size:0.82rem; color:#ff9e5e;" id="preview-kart-desc">Velocidade máxima de ponta para retas.</div>
+        </div>
+        <div style="align-self:flex-start; background:rgba(20,35,61,0.72); color:#fff; padding:6px 12px; border-radius:10px; font-size:0.78rem;">
+          💡 Arraste na tela para girar o kart 3D
+        </div>
+      </div>
+
+      <div class="garage-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 class="font-arcade" style="font-size:1.3rem;">Escolha seu Veículo</h2>
+          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">Atributos (0–10)</span>
+        </div>
+
+        <div class="kart-list" id="kart-list"></div>
+
+        <div class="stat-bars" id="garage-stats"></div>
+
+        <div id="garage-action-area" style="display:flex; gap:10px;">
+          <button class="btn btn-primary" style="flex:1;" id="btn-garage-next">Continuar →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TELA 3: SELEÇÃO DE PISTA ================= -->
+  <section id="screen-tracks" class="screen menu-backdrop">
+    <header class="top-nav">
+      <div class="brand-mini">
+        <button class="btn btn-ghost btn-sm" id="btn-tracks-back">← Karts</button>
+        <span class="brand-sub">Escolha o Circuito</span>
+      </div>
+      <div class="nav-actions">
+        <div class="coin-pill">
+          <span class="coin-icon">$</span>
+          <span id="tracks-coins">0</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="track-container">
+      <div>
+        <h2 class="font-arcade" style="font-size:1.8rem; color:var(--navy);">Selecione a Pista</h2>
+        <p style="color:var(--text-muted); font-size:0.95rem;">Cada circuito possui curvas, ambiente 3D e estratégia própria.</p>
+      </div>
+
+      <div class="track-grid" id="track-grid"></div>
+
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn btn-primary" id="btn-start-race" style="padding:14px 34px; font-size:1.1rem;">🏁 Largar Agora!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TELA 4: CORRIDA (HUD) ================= -->
+  <section id="screen-race" class="screen">
+    <!-- HUD Superior -->
+    <div class="hud-top">
+      <div class="hud-pill">
+        <div class="hud-pos" id="hud-pos">1º <small>/ 6</small></div>
+        <div class="hud-metric">
+          <span class="hud-metric-label">Volta</span>
+          <span class="hud-metric-val" id="hud-lap">1 / 3</span>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-metric-label">Tempo</span>
+          <span class="hud-metric-val" id="hud-time">00:00.00</span>
+        </div>
+      </div>
+
+      <div class="hud-pill race-progress-wrap">
+        <div style="display:flex; justify-content:space-between; font-size:0.72rem; font-weight:700;">
+          <span id="hud-track-name">Circuito Tropical</span>
+          <span id="hud-progress-pct">0%</span>
+        </div>
+        <div class="race-progress-bar">
+          <div class="race-progress-fill" id="hud-progress-fill"></div>
+        </div>
+      </div>
+
+      <button class="btn btn-navy btn-sm interactive" id="btn-pause">⏸ Pausa</button>
+    </div>
+
+    <!-- Barra de Treinamento Livre -->
+    <div id="training-bar" class="interactive">
+      <span style="color:#67e8f9; font-size:0.75rem; font-weight:800; margin-right:4px;">TREINO:</span>
+    </div>
+
+    <!-- Painel Permanente de Atributos -->
+    <aside class="hud-stats" id="hud-stats-panel">
+      <div class="hud-stats-title">
+        <span>Atributos do Kart</span>
+        <span style="font-size:0.68rem; color:rgba(255,255,255,0.65);">0–10</span>
+      </div>
+      <div id="hud-stats-rows" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </aside>
+
+    <!-- Feed de Ações dos Adversários -->
+    <div id="ai-feed"></div>
+
+    <!-- Toast de Animação Matemática -->
+    <div id="math-toast">
+      <div class="math-toast-title" id="math-toast-title">VELOCIDADE</div>
+      <div class="math-toast-eq" id="math-toast-eq">6 + 2 = 8</div>
+      <div class="math-toast-sub" id="math-toast-sub">ATRIBUTO ATUALIZADO!</div>
+    </div>
+
+    <!-- Contagem Regressiva -->
+    <div id="countdown-overlay">
+      <div id="countdown-text">3</div>
+    </div>
+
+    <!-- HUD Inferior -->
+    <div class="hud-bottom">
+      <div class="minimap-box">
+        <canvas id="minimap-canvas" width="130" height="130"></canvas>
+      </div>
+
+      <div class="powerup-dock interactive">
+        <div class="powerup-slot" id="hud-pu-slot">?</div>
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <div style="font-size:0.72rem; color:rgba(255,255,255,0.7); font-weight:700; text-transform:uppercase;">Power-Up Matemático</div>
+          <div class="font-arcade" style="font-size:0.95rem; font-weight:700;" id="hud-pu-name">Colete uma caixa "?"</div>
+          <button class="btn btn-primary btn-sm" id="btn-use-powerup" disabled>[ESPAÇO] Usar</button>
+        </div>
+      </div>
+
+      <div class="speedo-box">
+        <div class="speedo-num" id="hud-speed">0</div>
+        <div class="speedo-unit">KM/H</div>
+        <div class="speedo-bar">
+          <div class="speedo-fill" id="hud-speed-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles Touch (Mobile/Tablet) -->
+    <div id="touch-controls">
+      <div class="touch-group">
+        <button class="touch-btn" id="touch-left">◀</button>
+        <button class="touch-btn" id="touch-right">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="touch-btn" id="touch-brake">⬇</button>
+        <button class="touch-btn gas" id="touch-gas">⬆</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PAINEL DE POWER-UP ================= -->
+  <div id="powerup-modal">
+    <div class="pu-header">
+      <div class="pu-symbol-big" id="pu-modal-symbol">+2</div>
+      <div style="flex:1;">
+        <div style="font-size:0.75rem; color:var(--orange); font-weight:800; text-transform:uppercase;">Power-Up Disponível</div>
+        <div class="font-arcade" style="font-size:1.3rem; font-weight:700;" id="pu-modal-title">Adição (+2)</div>
+        <div style="font-size:0.82rem; color:rgba(255,255,255,0.78);" id="pu-modal-desc">Soma 2 a um atributo próprio.</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btn-pu-cancel" style="padding:6px 10px;">✕</button>
+    </div>
+
+    <div id="pu-rival-section" style="display:none; flex-direction:column; gap:6px;">
+      <div style="font-size:0.78rem; font-weight:700; color:#fca5a5; text-transform:uppercase;">1. Escolha o adversário alvo:</div>
+      <div class="pu-rival-list" id="pu-rival-list"></div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <div style="font-size:0.78rem; font-weight:700; color:#cbd5e1; text-transform:uppercase;" id="pu-attr-prompt">Escolha o atributo (ou teclas 1–4):</div>
+      <div class="pu-attr-grid" id="pu-attr-grid"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE PAUSA ================= -->
+  <div id="modal-pause" class="modal-overlay">
+    <div class="modal-card" style="max-width:380px; text-align:center;">
+      <h2 class="font-arcade" style="font-size:1.8rem;">Jogo Pausado</h2>
+      <p style="color:var(--text-muted); font-size:0.9rem;">Controles: W/A/S/D ou Setas • Espaço: Power-Up • 1–4: Atalho</p>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:6px;">
+        <button class="btn btn-primary" id="btn-resume">▶ Continuar Corrida</button>
+        <button class="btn btn-navy" id="btn-restart">↻ Reiniciar Corrida</button>
+        <button class="btn btn-ghost" id="btn-sound-pause">🔊 Som: ON</button>
+        <button class="btn btn-ghost" id="btn-quit-menu">🏠 Voltar ao Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE RESULTADOS ================= -->
+  <div id="modal-results" class="modal-overlay">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <div style="font-size:0.8rem; font-weight:800; color:var(--orange); text-transform:uppercase;" id="res-subtitle">Fim de Corrida</div>
+          <h2 class="font-arcade" style="font-size:1.9rem;" id="res-title">1º Lugar! 🏆</h2>
+        </div>
+        <div class="coin-pill">
+          <span class="coin-icon">$</span>
+          <span id="res-coins-earned">+100 moedas</span>
+        </div>
+      </div>
+
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Pos</th>
+            <th>Piloto</th>
+            <th>Kart</th>
+            <th>Tempo</th>
+            <th id="res-pts-head" style="display:none;">Pts Copa</th>
+          </tr>
+        </thead>
+        <tbody id="res-table-body"></tbody>
+      </table>
+
+      <div style="background:var(--bg-light); padding:12px 14px; border-radius:14px;">
+        <div style="font-size:0.78rem; font-weight:800; color:var(--navy); text-transform:uppercase; margin-bottom:6px;">📐 Operações Matemáticas Aplicadas por Você</div>
+        <div id="res-math-log" style="font-size:0.84rem; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn btn-ghost" id="btn-res-menu">Menu Inicial</button>
+        <button class="btn btn-navy" id="btn-res-retry">Correr Novamente</button>
+        <button class="btn btn-primary" id="btn-res-next" style="display:none;">Próxima Etapa →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE HISTÓRICO & RECORDES ================= -->
+  <div id="modal-history" class="modal-overlay">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 class="font-arcade" style="font-size:1.6rem;">🏆 Histórico & Recordes</h2>
+        <button class="btn btn-ghost btn-sm" id="btn-close-history">Fechar</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;" id="history-records"></div>
+
+      <div style="font-size:0.82rem; font-weight:800; color:var(--navy); text-transform:uppercase;">Últimas Corridas</div>
+      <div id="history-list" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. DADOS DO JOGO: KARTS, PISTAS, POWER-UPS, ADVERSÁRIOS E PERSISTÊNCIA
+       ========================================================================= */
+    const ATTR_META = [
+      { key: 'vel',  label: 'Velocidade', color: '#ff690b', short: 'VEL' },
+      { key: 'acel', label: 'Aceleração', color: '#f59e0b', short: 'ACE' },
+      { key: 'cont', label: 'Controle',   color: '#06b6d4', short: 'CON' },
+      { key: 'def',  label: 'Defesa',     color: '#10b981', short: 'DEF' }
+    ];
+
+    const KARTS = [
+      { id: 'speedster', name: 'Speedster', desc: 'Velocidade máxima de ponta para dominar as retas.', color: 0xff690b, hex: '#ff690b', price: 0,   stats: { vel: 8, acel: 5, cont: 6, def: 4 } },
+      { id: 'turbo',     name: 'Turbo',     desc: 'Arrancada explosiva e retomada imediata nas curvas.', color: 0xf59e0b, hex: '#f59e0b', price: 0,   stats: { vel: 6, acel: 9, cont: 6, def: 4 } },
+      { id: 'drifter',   name: 'Drifter',   desc: 'Aderência cirúrgica para curvas fechadas sem perder ritmo.', color: 0x06b6d4, hex: '#06b6d4', price: 0,   stats: { vel: 6, acel: 6, cont: 9, def: 4 } },
+      { id: 'guardian',  name: 'Guardian',  desc: 'Chassi blindado resistente a impactos e ataques.', color: 0x10b981, hex: '#10b981', price: 0,   stats: { vel: 5, acel: 5, cont: 6, def: 9 } },
+      { id: 'apex',      name: 'Apex Prime',desc: 'Equilíbrio profissional de alto desempenho.', color: 0x8b5cf6, hex: '#8b5cf6', price: 150, stats: { vel: 8, acel: 7, cont: 7, def: 6 } },
+      { id: 'quantum',   name: 'Quantum X', desc: 'Protótipo futurista com aceleração e controle supremos.', color: 0xec4899, hex: '#ec4899', price: 250, stats: { vel: 7, acel: 8, cont: 8, def: 6 } }
+    ];
+
+    const AI_DRIVERS = [
+      { name: 'Vex',   color: 0xef4444, hex: '#ef4444', kartName: 'Viper',   stats: { vel: 8, acel: 6, cont: 6, def: 5 }, skill: 0.96 },
+      { name: 'Luna',  color: 0x06b6d4, hex: '#06b6d4', kartName: 'Comet',   stats: { vel: 6, acel: 8, cont: 8, def: 4 }, skill: 0.94 },
+      { name: 'Atlas', color: 0xf59e0b, hex: '#f59e0b', kartName: 'Titan',   stats: { vel: 7, acel: 5, cont: 6, def: 9 }, skill: 0.92 },
+      { name: 'Nova',  color: 0x8b5cf6, hex: '#8b5cf6', kartName: 'Nebula',  stats: { vel: 7, acel: 7, cont: 7, def: 5 }, skill: 0.95 },
+      { name: 'Rex',   color: 0x10b981, hex: '#10b981', kartName: 'Raptor',  stats: { vel: 6, acel: 7, cont: 7, def: 7 }, skill: 0.91 }
+    ];
+
+    const POWERUPS = [
+      { id: 'add2',  symbol: '+2', name: 'Adição (+2)',         type: 'self',   duration: 0,  color: '#10b981', desc: 'Soma 2 pontos permanentes a um atributo próprio.' },
+      { id: 'sub2',  symbol: '-2', name: 'Subtração (-2)',      type: 'attack', duration: 0,  color: '#ef4444', desc: 'Subtrai 2 pontos de um atributo de um adversário.' },
+      { id: 'mul2',  symbol: '×2', name: 'Multiplicação (×2)',  type: 'self',   duration: 12, color: '#ff690b', desc: 'Dobra temporariamente (12s) um atributo próprio.' },
+      { id: 'div2',  symbol: '÷2', name: 'Divisão (÷2)',        type: 'attack', duration: 0,  color: '#8b5cf6', desc: 'Divide pela metade um atributo de um adversário.' },
+      { id: 'pow2',  symbol: 'x²', name: 'Potenciação (x²)',    type: 'self',   duration: 10, color: '#f59e0b', desc: 'Eleva ao quadrado temporariamente (10s) um atributo próprio.' },
+      { id: 'sqrt',  symbol: '√x', name: 'Radiciação (√x)',     type: 'attack', duration: 0,  color: '#06b6d4', desc: 'Aplica a raiz quadrada em um atributo de um adversário.' }
+    ];
+
+    const TRACKS = [
+      {
+        id: 'tropical',
+        name: 'Circuito Tropical',
+        theme: 'tropical',
+        emoji: '🌴',
+        desc: 'Curvas amplas à beira-mar com retas rápidas e palmeiras.',
+        difficulty: 'Fácil',
+        skyColor: 0x56ccf2,
+        fogColor: 0x8be2ff,
+        groundColor: 0x34d399,
+        roadColor: '#334155',
+        curbA: '#ff690b',
+        curbB: '#ffffff',
+        roadWidth: 20,
+        points: [
+          [0, 0], [85, 0], [140, 35], [145, 105], [90, 150],
+          [20, 130], [-30, 170], [-105, 155], [-135, 90], [-95, 25], [-55, -5]
+        ]
+      },
+      {
+        id: 'neon',
+        name: 'Cidade Neon',
+        theme: 'neon',
+        emoji: '🌃',
+        desc: 'Circuito noturno futurista com curvas técnicas e luzes vibrantes.',
+        difficulty: 'Médio',
+        skyColor: 0x090d1f,
+        fogColor: 0x131836,
+        groundColor: 0x0f172a,
+        roadColor: '#111827',
+        curbA: '#06b6d4',
+        curbB: '#ec4899',
+        roadWidth: 19,
+        points: [
+          [0, 0], [95, 0], [155, 20], [160, 85], [95, 95],
+          [85, 165], [10, 185], [-60, 140], [-125, 150], [-150, 70], [-90, 10]
+        ]
+      },
+      {
+        id: 'mountain',
+        name: 'Vale das Montanhas',
+        theme: 'mountain',
+        emoji: '🏔️',
+        desc: 'Traçado alpino sinuoso cercado por pinheiros e picos nevados.',
+        difficulty: 'Difícil',
+        skyColor: 0x7dd3fc,
+        fogColor: 0xbae6fd,
+        groundColor: 0x2f855a,
+        roadColor: '#374151',
+        curbA: '#ef4444',
+        curbB: '#f8fafc',
+        roadWidth: 18.5,
+        points: [
+          [0, 0], [80, -10], [145, 30], [115, 95], [165, 155],
+          [85, 200], [5, 165], [-50, 205], [-130, 165], [-140, 85], [-80, 30]
+        ]
+      }
+    ];
+
+    /* Persistência no localStorage */
+    const STORAGE_KEY = 'math_kart_save_v1';
+    function loadSave() {
+      const defaults = {
+        coins: 80,
+        unlockedKarts: ['speedster', 'turbo', 'drifter', 'guardian'],
+        records: {},
+        championshipsWon: 0,
+        history: [],
+        sound: true
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults;
+        return Object.assign(defaults, JSON.parse(raw));
+      } catch (e) {
+        return defaults;
+      }
+    }
+    let saveData = loadSave();
+    function persistSave() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData)); } catch (e) {}
+    }
+
+    /* =========================================================================
+       2. MOTOR DE ÁUDIO SINTETIZADO (WEB AUDIO API)
+       ========================================================================= */
+    class SoundManager {
+      constructor() {
+        this.ctx = null;
+        this.engineOsc = null;
+        this.engineGain = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      tone(freq, dur, type = 'sine', vol = 0.12, endFreq = null) {
+        if (!saveData.sound) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+      startEngine() {
+        if (!saveData.sound) return;
+        this.init();
+        if (!this.ctx || this.engineOsc) return;
+        this.engineOsc = this.ctx.createOscillator();
+        this.engineGain = this.ctx.createGain();
+        this.engineOsc.type = 'sawtooth';
+        this.engineOsc.frequency.value = 65;
+        this.engineGain.gain.value = 0.025;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 260;
+        this.engineOsc.connect(filter);
+        filter.connect(this.engineGain);
+        this.engineGain.connect(this.ctx.destination);
+        this.engineOsc.start();
+      }
+      updateEngine(speedRatio) {
+        if (!this.engineOsc || !this.ctx) return;
+        if (!saveData.sound) {
+          this.engineGain.gain.value = 0;
+          return;
+        }
+        this.engineOsc.frequency.setTargetAtTime(60 + speedRatio * 130, this.ctx.currentTime, 0.05);
+        this.engineGain.gain.setTargetAtTime(0.02 + speedRatio * 0.025, this.ctx.currentTime, 0.05);
+      }
+      stopEngine() {
+        if (this.engineOsc) {
+          try { this.engineOsc.stop(); } catch (e) {}
+          this.engineOsc = null;
+          this.engineGain = null;
+        }
+      }
+      playBeep(high = false) { this.tone(high ? 880 : 440, high ? 0.35 : 0.16, 'triangle', 0.16); }
+      playPickup() {
+        this.tone(523, 0.09, 'sine', 0.12);
+        setTimeout(() => this.tone(659, 0.09, 'sine', 0.12), 70);
+        setTimeout(() => this.tone(784, 0.14, 'triangle', 0.14), 140);
+      }
+      playBuff() {
+        this.tone(440, 0.12, 'triangle', 0.14, 880);
+        setTimeout(() => this.tone(660, 0.22, 'sine', 0.14, 1100), 90);
+      }
+      playAttack() {
+        this.tone(620, 0.22, 'sawtooth', 0.12, 180);
+      }
+      playCrash() {
+        this.tone(140, 0.14, 'square', 0.12, 55);
+      }
+      playWin() {
+        [523, 659, 784, 1046].forEach((f, i) => {
+          setTimeout(() => this.tone(f, 0.22, 'triangle', 0.14), i * 110);
+        });
+      }
+    }
+    const sound = new SoundManager();
+
+    /* =========================================================================
+       3. FUNÇÕES MATEMÁTICAS RIGOROSAS
+       ========================================================================= */
+    function formatNum(n) {
+      const rounded = Math.round(n * 100) / 100;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(rounded * 10 % 1 === 0 ? 1 : 2).replace('.', ',');
+    }
+
+    function computeMathOperation(opId, val) {
+      let raw = val;
+      let expr = '';
+      switch (opId) {
+        case 'add2':
+          raw = val + 2;
+          expr = `${formatNum(val)} + 2 = ${formatNum(raw)}`;
+          break;
+        case 'sub2':
+          raw = val - 2;
+          expr = `${formatNum(val)} - 2 = ${formatNum(raw)}`;
+          break;
+        case 'mul2':
+          raw = val * 2;
+          expr = `${formatNum(val)} × 2 = ${formatNum(raw)}`;
+          break;
+        case 'div2':
+          raw = val / 2;
+          expr = `${formatNum(val)} ÷ 2 = ${formatNum(raw)}`;
+          break;
+        case 'pow2':
+          raw = val * val;
+          expr = `${formatNum(val)}² = ${formatNum(raw)}`;
+          break;
+        case 'sqrt':
+          raw = Math.sqrt(Math.max(0, val));
+          const isExact = Number.isInteger(raw);
+          expr = `√${formatNum(val)} ${isExact ? '=' : '≈'} ${formatNum(raw)}`;
+          break;
+      }
+      const clampedVal = Math.max(0, Math.min(10, Math.round(raw * 100) / 100));
+      const wasClamped = Math.abs(clampedVal - Math.round(raw * 100) / 100) > 0.001;
+      const fullExpr = wasClamped ? `${expr} → limitado a ${formatNum(clampedVal)}` : expr;
+      return { raw, finalValue: clampedVal, wasClamped, fullExpr };
+    }
+
+    /* =========================================================================
+       4. ESTADO GLOBAL DA APLICAÇÃO
+       ========================================================================= */
+    const state = {
+      screen: 'menu', // menu, garage, tracks, race
+      mode: 'quick',  // quick, championship, training
+      selectedKartId: 'speedster',
+      selectedTrackIndex: 0,
+      championshipStep: 0,
+      championshipPoints: {},
+      paused: false,
+      powerupModalOpen: false,
+      selectedRivalIndex: 0,
+      racePhase: 'idle', // idle, countdown, racing, finished
+      raceTime: 0,
+      totalLaps: 3,
+      mathLog: [],
+      keys: { up: false, down: false, left: false, right: false }
+    };
+
+    /* =========================================================================
+       5. MOTOR THREE.JS: CENA, SHOWROOM, PISTAS E KARTS 3D
+       ========================================================================= */
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 900);
+
+    // Iluminação principal
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+    dirLight.position.set(80, 140, 60);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 10;
+    dirLight.shadow.camera.far = 420;
+    const d = 180;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // Grupos dinâmicos
+    let worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+    let showroomGroup = new THREE.Group();
+    scene.add(showroomGroup);
+
+    // Textura procedural de asfalto
+    function createRoadTexture(roadColor, curbA, curbB, isNeon) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = roadColor;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Granulação sutil
+      for (let i = 0; i < 600; i++) {
+        ctx.fillStyle = 'rgba(255,255,255,0.03)';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+
+      // Zebras laterais
+      const curbW = 20;
+      for (let y = 0; y < 256; y += 32) {
+        ctx.fillStyle = (y / 32) % 2 === 0 ? curbA : curbB;
+        ctx.fillRect(0, y, curbW, 32);
+        ctx.fillRect(256 - curbW, y, curbW, 32);
+      }
+
+      // Faixa central tracejada
+      ctx.fillStyle = isNeon ? '#06b6d4' : 'rgba(255,255,255,0.65)';
+      ctx.fillRect(124, 16, 8, 96);
+      ctx.fillRect(124, 144, 8, 96);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 55);
+      return tex;
+    }
+
+    // Construção de Kart 3D detalhado
+    function createKartMesh(colorHex) {
+      const group = new THREE.Group();
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.35 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.2 });
+
+      // Chassi base
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 3.6), bodyMat);
+      chassis.position.y = 0.65;
+      chassis.castShadow = true;
+      group.add(chassis);
+
+      // Bico frontal
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.42, 1.1), accentMat);
+      nose.position.set(0, 0.6, 2.0);
+      nose.castShadow = true;
+      group.add(nose);
+
+      // Laterais (sidepods)
+      const podGeo = new THREE.BoxGeometry(0.45, 0.48, 2.0);
+      const podL = new THREE.Mesh(podGeo, bodyMat);
+      podL.position.set(-1.15, 0.6, -0.1);
+      const podR = new THREE.Mesh(podGeo, bodyMat);
+      podR.position.set(1.15, 0.6, -0.1);
+      group.add(podL, podR);
+
+      // Aerofólio traseiro
+      const wingStandL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.7, 0.3), darkMat);
+      wingStandL.position.set(-0.7, 1.15, -1.55);
+      const wingStandR = wingStandL.clone();
+      wingStandR.position.x = 0.7;
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, 0.55), bodyMat);
+      wing.position.set(0, 1.5, -1.6);
+      wing.castShadow = true;
+      group.add(wingStandL, wingStandR, wing);
+
+      // Escapamentos
+      const pipeGeo = new THREE.CylinderGeometry(0.12, 0.15, 0.7, 8);
+      pipeGeo.rotateX(Math.PI / 2);
+      const pipeL = new THREE.Mesh(pipeGeo, darkMat);
+      pipeL.position.set(-0.45, 0.75, -1.9);
+      const pipeR = pipeL.clone();
+      pipeR.position.x = 0.45;
+      group.add(pipeL, pipeR);
+
+      // Piloto + Capacete
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 0.65), darkMat);
+      torso.position.set(0, 1.25, -0.25);
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 14), accentMat);
+      helmet.position.set(0, 1.85, -0.2);
+      helmet.castShadow = true;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 0.32), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 }));
+      visor.position.set(0, 1.86, 0.15);
+      group.add(torso, helmet, visor);
+
+      // 4 Rodas (com pivôs para esterçamento nas dianteiras)
+      const wheels = [];
+      const frontPivots = [];
+      const wheelPositions = [
+        [-1.25, 0.46,  1.25, true],
+        [ 1.25, 0.46,  1.25, true],
+        [-1.3,  0.52, -1.15, false],
+        [ 1.3,  0.52, -1.15, false]
+      ];
+      wheelPositions.forEach(([x, y, z, isFront]) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(x, y, z);
+        const radius = isFront ? 0.46 : 0.52;
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.42, 16), tireMat);
+        tire.rotation.z = Math.PI / 2;
+        tire.castShadow = true;
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.55, radius * 0.55, 0.44, 10), rimMat);
+        rim.rotation.z = Math.PI / 2;
+        const wheelGroup = new THREE.Group();
+        wheelGroup.add(tire, rim);
+        pivot.add(wheelGroup);
+        group.add(pivot);
+        wheels.push(wheelGroup);
+        if (isFront) frontPivots.push(pivot);
+      });
+
+      // Aura de efeito matemático (buff/ataque)
+      const aura = new THREE.Mesh(
+        new THREE.RingGeometry(1.7, 2.35, 28),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+      );
+      aura.rotation.x = -Math.PI / 2;
+      aura.position.y = 0.12;
+      group.add(aura);
+
+      return { group, wheels, frontPivots, aura };
+    }
+
+    /* =========================================================================
+       6. SHOWROOM 3D (MENU E GARAGEM)
+       ========================================================================= */
+    let showroomKart = null;
+    let showroomAngle = 0.6;
+    let isDraggingShowroom = false;
+    let lastDragX = 0;
+
+    function buildShowroom(kartId) {
+      while (showroomGroup.children.length) showroomGroup.remove(showroomGroup.children[0]);
+      worldGroup.visible = false;
+      showroomGroup.visible = true;
+
+      scene.background = new THREE.Color(0x14233d);
+      scene.fog = new THREE.Fog(0x14233d, 22, 65);
+
+      // Plataforma giratória
+      const ped = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.2, 4.8, 0.6, 36),
+        new THREE.MeshStandardMaterial({ color: 0x1e3357, roughness: 0.4, metalness: 0.4 })
+      );
+      ped.position.y = -0.3;
+      ped.receiveShadow = true;
+      showroomGroup.add(ped);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(4.25, 4.5, 40),
+        new THREE.MeshBasicMaterial({ color: 0xff690b, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.02;
+      showroomGroup.add(ring);
+
+      const grid = new THREE.GridHelper(60, 30, 0xff690b, 0x263c63);
+      grid.position.y = -0.6;
+      showroomGroup.add(grid);
+
+      const kartDef = KARTS.find(k => k.id === kartId) || KARTS[0];
+      showroomKart = createKartMesh(kartDef.color);
+      showroomKart.group.position.y = 0.05;
+      showroomGroup.add(showroomKart.group);
+
+      camera.fov = 50;
+      camera.updateProjectionMatrix();
+      camera.position.set(0, 3.6, 9.2);
+      camera.lookAt(0, 0.8, 0);
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.screen === 'garage') {
+        isDraggingShowroom = true;
+        lastDragX = e.clientX;
+      }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (isDraggingShowroom && state.screen === 'garage') {
+        showroomAngle += (e.clientX - lastDragX) * 0.012;
+        lastDragX = e.clientX;
+      }
+    });
+    window.addEventListener('pointerup', () => { isDraggingShowroom = false; });
+
+    /* =========================================================================
+       7. CONSTRUTOR DE PISTA 3D & AMBIENTES
+       ========================================================================= */
+    let currentTrack = null;
+    let trackCurve = null;
+    let trackSamples = [];
+    let itemBoxes = [];
+    let particles = [];
+    let racers = [];
+
+    function clearWorld() {
+      while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
+      itemBoxes = [];
+      particles = [];
+      racers = [];
+      trackSamples = [];
+    }
+
+    function buildTrackWorld(trackDef) {
+      clearWorld();
+      showroomGroup.visible = false;
+      worldGroup.visible = true;
+      currentTrack = trackDef;
+
+      scene.background = new THREE.Color(trackDef.skyColor);
+      scene.fog = new THREE.Fog(trackDef.fogColor, 110, 440);
+
+      // Spline fechada
+      const pts = trackDef.points.map(([x, z]) => new THREE.Vector3(x, 0, z));
+      trackCurve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
+
+      const numSegs = 260;
+      const halfW = trackDef.roadWidth / 2;
+
+      // Pré-amostragem da spline para física, IA e minimapa
+      for (let i = 0; i < numSegs; i++) {
+        const t = i / numSegs;
+        const p = trackCurve.getPointAt(t);
+        const tangent = trackCurve.getTangentAt(t).normalize();
+        const right = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+        trackSamples.push({ t, p, tangent, right });
+      }
+
+      // Terreno base
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(900, 900),
+        new THREE.MeshStandardMaterial({ color: trackDef.groundColor, roughness: 0.95 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.15;
+      ground.receiveShadow = true;
+      worldGroup.add(ground);
+
+      // Grade neon extra na Cidade Neon
+      if (trackDef.theme === 'neon') {
+        const grid = new THREE.GridHelper(600, 60, 0x06b6d4, 0x1e1b4b);
+        grid.position.y = -0.08;
+        worldGroup.add(grid);
+      }
+
+      // Água tropical ao fundo
+      if (trackDef.theme === 'tropical') {
+        const water = new THREE.Mesh(
+          new THREE.PlaneGeometry(1400, 1400),
+          new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.25, metalness: 0.1 })
+        );
+        water.rotation.x = -Math.PI / 2;
+        water.position.y = -0.4;
+        worldGroup.add(water);
+      }
+
+      // Malha da pista (ribbon sobre a spline)
+      const roadPositions = [];
+      const roadUvs = [];
+      const roadIndices = [];
+      for (let i = 0; i <= numSegs; i++) {
+        const s = trackSamples[i % numSegs];
+        const leftPt = s.p.clone().addScaledVector(s.right, -halfW);
+        const rightPt = s.p.clone().addScaledVector(s.right, halfW);
+        roadPositions.push(leftPt.x, 0.02, leftPt.z);
+        roadPositions.push(rightPt.x, 0.02, rightPt.z);
+        const v = i / numSegs;
+        roadUvs.push(0, v);
+        roadUvs.push(1, v);
+        if (i < numSegs) {
+          const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+          roadIndices.push(a, c, b, b, c, d);
+        }
+      }
+      const roadGeo = new THREE.BufferGeometry();
+      roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(roadPositions, 3));
+      roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roadUvs, 2));
+      roadGeo.setIndex(roadIndices);
+      roadGeo.computeVertexNormals();
+
+      const roadTex = createRoadTexture(trackDef.roadColor, trackDef.curbA, trackDef.curbB, trackDef.theme === 'neon');
+      const roadMesh = new THREE.Mesh(
+        roadGeo,
+        new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.75 })
+      );
+      roadMesh.receiveShadow = true;
+      worldGroup.add(roadMesh);
+
+      // Barreiras laterais
+      const barrierMatA = new THREE.MeshStandardMaterial({ color: trackDef.theme === 'neon' ? 0x06b6d4 : 0xff690b, emissive: trackDef.theme === 'neon' ? 0x06b6d4 : 0x000000, emissiveIntensity: 0.5 });
+      const barrierMatB = new THREE.MeshStandardMaterial({ color: trackDef.theme === 'neon' ? 0xec4899 : 0xffffff, emissive: trackDef.theme === 'neon' ? 0xec4899 : 0x000000, emissiveIntensity: 0.4 });
+      const barGeo = new THREE.BoxGeometry(0.8, 1.2, 4.2);
+
+      for (let i = 0; i < numSegs; i += 3) {
+        const s = trackSamples[i];
+        const yaw = Math.atan2(s.tangent.x, s.tangent.z);
+        const mat = (i / 3) % 2 === 0 ? barrierMatA : barrierMatB;
+        [-1, 1].forEach(side => {
+          const b = new THREE.Mesh(barGeo, mat);
+          const pos = s.p.clone().addScaledVector(s.right, side * (halfW + 0.8));
+          b.position.set(pos.x, 0.6, pos.z);
+          b.rotation.y = yaw;
+          worldGroup.add(b);
+        });
+      }
+
+      // Pórtico de Largada / Chegada
+      const startSample = trackSamples[0];
+      const startYaw = Math.atan2(startSample.tangent.x, startSample.tangent.z);
+      const gateGroup = new THREE.Group();
+      gateGroup.position.copy(startSample.p);
+      gateGroup.rotation.y = startYaw;
+
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x14233d });
+      const pillarL = new THREE.Mesh(new THREE.BoxGeometry(1.4, 9.5, 1.4), pillarMat);
+      pillarL.position.set(-halfW - 1.2, 4.75, 0);
+      const pillarR = pillarL.clone();
+      pillarR.position.x = halfW + 1.2;
+      const banner = new THREE.Mesh(
+        new THREE.BoxGeometry(trackDef.roadWidth + 4, 2.2, 1.2),
+        new THREE.MeshStandardMaterial({ color: 0xff690b, emissive: 0xff690b, emissiveIntensity: 0.25 })
+      );
+      banner.position.set(0, 9.2, 0);
+      gateGroup.add(pillarL, pillarR, banner);
+
+      // Faixa quadriculada no chão
+      const checkCanvas = document.createElement('canvas');
+      checkCanvas.width = 128; checkCanvas.height = 32;
+      const cctx = checkCanvas.getContext('2d');
+      for (let x = 0; x < 128; x += 16) {
+        for (let y = 0; y < 32; y += 16) {
+          cctx.fillStyle = ((x + y) / 16) % 2 === 0 ? '#ffffff' : '#111827';
+          cctx.fillRect(x, y, 16, 16);
+        }
+      }
+      const checkLine = new THREE.Mesh(
+        new THREE.PlaneGeometry(trackDef.roadWidth - 2, 3.2),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(checkCanvas) })
+      );
+      checkLine.rotation.x = -Math.PI / 2;
+      checkLine.position.y = 0.06;
+      gateGroup.add(checkLine);
+      worldGroup.add(gateGroup);
+
+      // Decoração temática ao redor da pista (árvores, prédios, montanhas, arquibancadas)
+      buildEnvironmentProps(trackDef, halfW);
+
+      // Caixas Surpresa "?" espalhadas pelo circuito
+      const boxTs = [0.12, 0.28, 0.44, 0.60, 0.76, 0.90];
+      const boxTex = createQuestionBoxTexture();
+      const boxGeo = new THREE.BoxGeometry(2.2, 2.2, 2.2);
+      const boxMat = new THREE.MeshStandardMaterial({ map: boxTex, emissive: 0xff690b, emissiveIntensity: 0.35, roughness: 0.2 });
+
+      boxTs.forEach(t => {
+        const s = trackSamples[Math.floor(t * numSegs) % numSegs];
+        [-4.5, 0, 4.5].forEach(offset => {
+          const mesh = new THREE.Mesh(boxGeo, boxMat.clone());
+          const pos = s.p.clone().addScaledVector(s.right, offset);
+          mesh.position.set(pos.x, 1.8, pos.z);
+          worldGroup.add(mesh);
+          itemBoxes.push({ mesh, active: true, respawnTimer: 0, basePos: mesh.position.clone() });
+        });
+      });
+    }
+
+    function createQuestionBoxTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 128, 128);
+      grad.addColorStop(0, '#ff690b');
+      grad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, 112, 112);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 82px Chakra Petch, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', 64, 68);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function buildEnvironmentProps(trackDef, halfW) {
+      // Arquibancada próxima à largada
+      const s0 = trackSamples[4];
+      const stand = new THREE.Mesh(
+        new THREE.BoxGeometry(24, 6, 8),
+        new THREE.MeshStandardMaterial({ color: trackDef.theme === 'mountain' ? 0x78350f : 0x1e3357 })
+      );
+      const standPos = s0.p.clone().addScaledVector(s0.right, halfW + 12);
+      stand.position.set(standPos.x, 3, standPos.z);
+      stand.rotation.y = Math.atan2(s0.tangent.x, s0.tangent.z) + Math.PI / 2;
+      worldGroup.add(stand);
+
+      for (let i = 0; i < trackSamples.length; i += 7) {
+        const s = trackSamples[i];
+        const side = i % 2 === 0 ? 1 : -1;
+        const dist = halfW + 11 + (i % 5) * 4;
+        const pos = s.p.clone().addScaledVector(s.right, side * dist);
+
+        // Evita colocar prop em cima de outro trecho da pista
+        let tooClose = false;
+        for (let j = 0; j < trackSamples.length; j += 10) {
+          if (trackSamples[j].p.distanceTo(pos) < halfW + 5) { tooClose = true; break; }
+        }
+        if (tooClose) continue;
+
+        if (trackDef.theme === 'tropical') {
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.45, 0.65, 8, 7),
+            new THREE.MeshStandardMaterial({ color: 0x92400e })
+          );
+          trunk.position.set(pos.x, 4, pos.z);
+          const crown = new THREE.Mesh(
+            new THREE.ConeGeometry(3.4, 2.8, 7),
+            new THREE.MeshStandardMaterial({ color: 0x10b981 })
+          );
+          crown.position.set(pos.x, 8.5, pos.z);
+          worldGroup.add(trunk, crown);
+        } else if (trackDef.theme === 'neon') {
+          const h = 14 + (i % 4) * 9;
+          const bldg = new THREE.Mesh(
+            new THREE.BoxGeometry(8, h, 8),
+            new THREE.MeshStandardMaterial({ color: 0x1e1b4b, emissive: i % 3 === 0 ? 0x311068 : 0x083344, emissiveIntensity: 0.7 })
+          );
+          bldg.position.set(pos.x, h / 2, pos.z);
+          worldGroup.add(bldg);
+        } else {
+          // Pinheiros + montanhas ao longe
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 3, 6), new THREE.MeshStandardMaterial({ color: 0x5c3a21 }));
+          trunk.position.set(pos.x, 1.5, pos.z);
+          const pine = new THREE.Mesh(new THREE.ConeGeometry(2.8, 8.5, 7), new THREE.MeshStandardMaterial({ color: 0x166534 }));
+          pine.position.set(pos.x, 6.5, pos.z);
+          worldGroup.add(trunk, pine);
+        }
+      }
+
+      if (trackDef.theme === 'mountain') {
+        for (let k = 0; k < 10; k++) {
+          const ang = (k / 10) * Math.PI * 2;
+          const dist = 250 + (k % 3) * 35;
+          const mh = 65 + (k % 3) * 28;
+          const m = new THREE.Mesh(
+            new THREE.ConeGeometry(48, mh, 6),
+            new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 })
+          );
+          m.position.set(Math.cos(ang) * dist, mh / 2 - 2, Math.sin(ang) * dist + 80);
+          const snow = new THREE.Mesh(
+            new THREE.ConeGeometry(16, mh * 0.32, 6),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+          );
+          snow.position.set(m.position.x, mh * 0.84 - 2, m.position.z);
+          worldGroup.add(m, snow);
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. PARTÍCULAS 3D (TURBO, DERRAPAGEM, EXPLOSÃO DE CAIXAS)
+       ========================================================================= */
+    const particleGeo = new THREE.BoxGeometry(0.45, 0.45, 0.45);
+    function spawnParticle(pos, vel, colorHex, life = 0.5, scale = 1) {
+      if (particles.length > 160) return;
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 });
+      const mesh = new THREE.Mesh(particleGeo, mat);
+      mesh.position.copy(pos);
+      mesh.scale.setScalar(scale);
+      worldGroup.add(mesh);
+      particles.push({ mesh, vel: vel.clone(), life, maxLife: life });
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          worldGroup.remove(p.mesh);
+          p.mesh.material.dispose();
+          particles.splice(i, 1);
+          continue;
+        }
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.material.opacity = p.life / p.maxLife;
+        p.mesh.scale.setScalar(0.4 + 0.8 * (p.life / p.maxLife));
+      }
+    }
+
+    /* =========================================================================
+       9. ENTIDADE DE CORREDOR (JOGADOR + 5 IAs) E FÍSICA REAL
+       ========================================================================= */
+    function createRacer(config, startSlot) {
+      const kartMesh = createKartMesh(config.color);
+      worldGroup.add(kartMesh.group);
+
+      // Posição no grid de largada
+      const startIdx = (trackSamples.length - 4 - Math.floor(startSlot / 2) * 3) % trackSamples.length;
+      const sample = trackSamples[startIdx];
+      const lateral = (startSlot % 2 === 0 ? -3.4 : 3.4);
+      const startPos = sample.p.clone().addScaledVector(sample.right, lateral);
+      const startYaw = Math.atan2(sample.tangent.x, sample.tangent.z);
+
+      kartMesh.group.position.set(startPos.x, 0, startPos.z);
+      kartMesh.group.rotation.y = startYaw;
+
+      return {
+        id: config.id,
+        name: config.name,
+        kartName: config.kartName,
+        isPlayer: !!config.isPlayer,
+        colorHex: config.hex,
+        skill: config.skill || 1,
+        meshObj: kartMesh,
+        pos: startPos.clone(),
+        yaw: startYaw,
+        speed: 0,
+        steerVisual: 0,
+        baseStats: { ...config.stats },
+        stats: { ...config.stats },
+        tempBuffs: {}, // { vel: { mult/pow, timer, label } }
+        powerup: null,
+        aiCooldown: 2 + Math.random() * 3,
+        aiTargetLane: lateral,
+        aiLaneTimer: 1 + Math.random() * 2,
+        stunTimer: 0,
+        auraTimer: 0,
+        // Rastreamento na spline
+        sampleIdx: startIdx,
+        t: startIdx / trackSamples.length,
+        lap: 1,
+        maxCheckpoint: 0,
+        totalProgress: 0,
+        finished: false,
+        finishTime: 0
+      };
+    }
+
+    function getEffectiveStat(racer, key) {
+      return Math.max(0, Math.min(10, racer.stats[key]));
+    }
+
+    function applyTempBuffDecay(racer, dt) {
+      let changed = false;
+      Object.keys(racer.tempBuffs).forEach(key => {
+        racer.tempBuffs[key].timer -= dt;
+        if (racer.tempBuffs[key].timer <= 0) {
+          racer.stats[key] = racer.tempBuffs[key].restoreVal;
+          delete racer.tempBuffs[key];
+          changed = true;
+        }
+      });
+      if (changed && racer.isPlayer) renderHudStats();
+    }
+
+    function findClosestSampleIndex(pos, hintIdx) {
+      const n = trackSamples.length;
+      let bestIdx = hintIdx;
+      let bestDistSq = Infinity;
+      // Busca local rápida primeiro
+      for (let offset = -14; offset <= 18; offset++) {
+        const idx = (hintIdx + offset + n) % n;
+        const dx = pos.x - trackSamples[idx].p.x;
+        const dz = pos.z - trackSamples[idx].p.z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestIdx = idx;
+        }
+      }
+      return bestIdx;
+    }
+
+    function updateRacerPhysics(racer, dt) {
+      applyTempBuffDecay(racer, dt);
+      if (racer.stunTimer > 0) racer.stunTimer = Math.max(0, racer.stunTimer - dt);
+      if (racer.auraTimer > 0) {
+        racer.auraTimer -= dt;
+        racer.meshObj.aura.material.opacity = Math.min(0.75, racer.auraTimer);
+        racer.meshObj.aura.rotation.z += dt * 4;
+      } else {
+        racer.meshObj.aura.material.opacity = 0;
+      }
+
+      const velStat  = getEffectiveStat(racer, 'vel');
+      const acelStat = getEffectiveStat(racer, 'acel');
+      const contStat = getEffectiveStat(racer, 'cont');
+      const defStat  = getEffectiveStat(racer, 'def');
+
+      // Física diretamente vinculada aos 4 atributos (0–10)
+      const maxSpeed = (34 + velStat * 2.8) * (racer.isPlayer ? 1.0 : racer.skill);
+      const accelRate = 16 + acelStat * 2.6;
+      const turnRate = 1.65 + contStat * 0.14;
+      const gripFactor = 0.965 + contStat * 0.0028;
+
+      let throttle = 0;
+      let steer = 0;
+
+      if (racer.isPlayer && !racer.finished) {
+        if (state.keys.up) throttle = 1;
+        else if (state.keys.down) throttle = -0.6;
+        if (state.keys.left) steer = 1;
+        if (state.keys.right) steer = -1;
+      } else {
+        // Inteligência Artificial competitiva
+        const lookAheadIdx = (racer.sampleIdx + 7) % trackSamples.length;
+        const targetSample = trackSamples[lookAheadIdx];
+
+        racer.aiLaneTimer -= dt;
+        if (racer.aiLaneTimer <= 0) {
+          racer.aiLaneTimer = 1.8 + Math.random() * 2.5;
+          racer.aiTargetLane = (Math.random() - 0.5) * (currentTrack.roadWidth - 7);
+        }
+
+        // Ultrapassagem: desvia de karts logo à frente
+        for (const other of racers) {
+          if (other === racer) continue;
+          const dist = racer.pos.distanceTo(other.pos);
+          if (dist < 7.5 && other.totalProgress > racer.totalProgress) {
+            racer.aiTargetLane = racer.aiTargetLane > 0 ? -4.5 : 4.5;
+          }
+        }
+
+        const aimPt = targetSample.p.clone().addScaledVector(targetSample.right, racer.aiTargetLane);
+        const desiredYaw = Math.atan2(aimPt.x - racer.pos.x, aimPt.z - racer.pos.z);
+        let diff = desiredYaw - racer.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+
+        steer = Math.max(-1, Math.min(1, diff * 2.4));
+        throttle = Math.abs(diff) > 0.7 ? 0.65 : 1.0;
+
+        // Uso estratégico de power-ups pela IA
+        if (racer.powerup && !racer.finished) {
+          racer.aiCooldown -= dt;
+          if (racer.aiCooldown <= 0) {
+            useAIPowerup(racer);
+            racer.aiCooldown = 3 + Math.random() * 3;
+          }
+        }
+      }
+
+      // Aplica aceleração e frenagem
+      const stunMult = racer.stunTimer > 0 ? 0.62 : 1.0;
+      if (throttle > 0) {
+        racer.speed += accelRate * throttle * dt;
+      } else if (throttle < 0) {
+        racer.speed += (accelRate * 1.35) * throttle * dt;
+      } else {
+        racer.speed *= Math.pow(0.45, dt);
+      }
+
+      // Perda de velocidade em curvas fechadas (reduzida pelo atributo Controle)
+      if (Math.abs(steer) > 0.65 && racer.speed > 18) {
+        racer.speed *= Math.pow(gripFactor, dt * 60);
+      }
+
+      racer.speed = Math.max(-12, Math.min(maxSpeed * stunMult, racer.speed));
+
+      // Direção
+      const speedTurnFactor = Math.min(1, Math.abs(racer.speed) / 14);
+      const dirSign = racer.speed >= 0 ? 1 : -1;
+      racer.yaw += steer * turnRate * speedTurnFactor * dirSign * dt;
+
+      // Movimento no plano XZ
+      racer.pos.x += Math.sin(racer.yaw) * racer.speed * dt;
+      racer.pos.z += Math.cos(racer.yaw) * racer.speed * dt;
+
+      // Projeção na spline e colisão com barreiras laterais
+      racer.sampleIdx = findClosestSampleIndex(racer.pos, racer.sampleIdx);
+      const s = trackSamples[racer.sampleIdx];
+      const rel = racer.pos.clone().sub(s.p);
+      const lateral = rel.dot(s.right);
+      const limit = currentTrack.roadWidth / 2 - 1.5;
+
+      if (Math.abs(lateral) > limit) {
+        const clampedLat = Math.sign(lateral) * limit;
+        racer.pos.copy(s.p).addScaledVector(s.right, clampedLat);
+        // Defesa reduz perda de velocidade na batida
+        const crashKeep = 0.58 + defStat * 0.032;
+        racer.speed *= crashKeep;
+        if (racer.isPlayer && Math.abs(racer.speed) > 10) sound.playCrash();
+      }
+
+      // Atualização visual do kart e rodas
+      racer.meshObj.group.position.set(racer.pos.x, 0, racer.pos.z);
+      racer.meshObj.group.rotation.y = racer.yaw;
+      racer.steerVisual += (steer * 0.42 - racer.steerVisual) * Math.min(1, dt * 12);
+      racer.meshObj.frontPivots.forEach(p => { p.rotation.y = racer.steerVisual; });
+      racer.meshObj.wheels.forEach(w => { w.rotation.x += racer.speed * dt * 0.65; });
+
+      // Partículas de derrapagem e turbo
+      if (Math.abs(steer) > 0.75 && racer.speed > 26 && Math.random() < 0.45) {
+        const exhaust = racer.pos.clone().add(new THREE.Vector3(-Math.sin(racer.yaw) * 1.8, 0.25, -Math.cos(racer.yaw) * 1.8));
+        spawnParticle(exhaust, new THREE.Vector3((Math.random() - 0.5) * 3, 2, (Math.random() - 0.5) * 3), 0xe2e8f0, 0.35, 0.8);
+      }
+      if (racer.speed > 48 && Math.random() < 0.55) {
+        const exhaust = racer.pos.clone().add(new THREE.Vector3(-Math.sin(racer.yaw) * 2.1, 0.65, -Math.cos(racer.yaw) * 2.1));
+        spawnParticle(exhaust, new THREE.Vector3(-Math.sin(racer.yaw) * 6, 0.5, -Math.cos(racer.yaw) * 6), 0xff690b, 0.28, 0.75);
+      }
+
+      // Progresso de voltas com checkpoints
+      const newT = racer.sampleIdx / trackSamples.length;
+      if (newT > 0.25 && newT < 0.55 && racer.maxCheckpoint === 0) racer.maxCheckpoint = 1;
+      if (newT > 0.65 && newT < 0.90 && racer.maxCheckpoint === 1) racer.maxCheckpoint = 2;
+      if (racer.t > 0.85 && newT < 0.15 && racer.maxCheckpoint === 2) {
+        racer.lap++;
+        racer.maxCheckpoint = 0;
+        if (state.mode !== 'training' && racer.lap > state.totalLaps && !racer.finished) {
+          racer.finished = true;
+          racer.finishTime = state.raceTime;
+          if (racer.isPlayer) finishRace();
+        }
+      }
+      racer.t = newT;
+      racer.totalProgress = (racer.lap - 1) + newT;
+    }
+
+    // Colisão entre karts
+    function resolveKartCollisions() {
+      for (let i = 0; i < racers.length; i++) {
+        for (let j = i + 1; j < racers.length; j++) {
+          const a = racers[i], b = racers[j];
+          const dx = b.pos.x - a.pos.x;
+          const dz = b.pos.z - a.pos.z;
+          const distSq = dx * dx + dz * dz;
+          const minDist = 2.7;
+          if (distSq > 0.001 && distSq < minDist * minDist) {
+            const dist = Math.sqrt(distSq);
+            const nx = dx / dist, nz = dz / dist;
+            const overlap = (minDist - dist) * 0.52;
+
+            const defA = getEffectiveStat(a, 'def');
+            const defB = getEffectiveStat(b, 'def');
+            const pushA = overlap * (1.25 - defA * 0.05);
+            const pushB = overlap * (1.25 - defB * 0.05);
+
+            a.pos.x -= nx * pushA; a.pos.z -= nz * pushA;
+            b.pos.x += nx * pushB; b.pos.z += nz * pushB;
+
+            a.speed *= 0.92 + defA * 0.006;
+            b.speed *= 0.92 + defB * 0.006;
+            if (a.isPlayer || b.isPlayer) sound.playCrash();
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       10. SISTEMA DE POWER-UPS MATEMÁTICOS (COLETA, PAINEL, EXECUÇÃO)
+       ========================================================================= */
+    function updateItemBoxes(dt) {
+      itemBoxes.forEach(box => {
+        if (!box.active) {
+          box.respawnTimer -= dt;
+          if (box.respawnTimer <= 0) {
+            box.active = true;
+            box.mesh.visible = true;
+          }
+          return;
+        }
+        box.mesh.rotation.y += dt * 1.8;
+        box.mesh.position.y = box.basePos.y + Math.sin(performance.now() * 0.004 + box.basePos.x) * 0.35;
+
+        for (const r of racers) {
+          if (r.powerup) continue;
+          if (r.pos.distanceTo(box.mesh.position) < 3.0) {
+            box.active = false;
+            box.mesh.visible = false;
+            box.respawnTimer = 6.5;
+
+            for (let k = 0; k < 10; k++) {
+              spawnParticle(box.mesh.position, new THREE.Vector3((Math.random() - 0.5) * 14, 4 + Math.random() * 6, (Math.random() - 0.5) * 14), 0xff690b, 0.5, 0.9);
+            }
+
+            const picked = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
+            r.powerup = picked;
+            if (r.isPlayer) {
+              sound.playPickup();
+              updatePlayerPowerupHud();
+            }
+            break;
+          }
+        }
+      });
+    }
+
+    function updatePlayerPowerupHud() {
+      const player = racers.find(r => r.isPlayer);
+      const slot = document.getElementById('hud-pu-slot');
+      const nameEl = document.getElementById('hud-pu-name');
+      const btn = document.getElementById('btn-use-powerup');
+
+      if (!player || !player.powerup) {
+        slot.textContent = '?';
+        slot.style.background = 'rgba(255,255,255,0.08)';
+        slot.classList.remove('ready');
+        nameEl.textContent = 'Colete uma caixa "?"';
+        btn.disabled = true;
+        return;
+      }
+      const pu = player.powerup;
+      slot.textContent = pu.symbol;
+      slot.style.background = pu.color;
+      slot.classList.add('ready');
+      nameEl.textContent = pu.name;
+      btn.disabled = false;
+    }
+
+    function openPowerupModal() {
+      const player = racers.find(r => r.isPlayer);
+      if (!player || !player.powerup || state.racePhase !== 'racing' || state.paused) return;
+
+      state.powerupModalOpen = true;
+      const pu = player.powerup;
+      const modal = document.getElementById('powerup-modal');
+      document.getElementById('pu-modal-symbol').textContent = pu.symbol;
+      document.getElementById('pu-modal-symbol').style.background = pu.color;
+      document.getElementById('pu-modal-title').textContent = pu.name;
+      document.getElementById('pu-modal-desc').textContent = pu.desc;
+
+      const rivalSec = document.getElementById('pu-rival-section');
+      const rivals = racers.filter(r => !r.isPlayer);
+
+      if (pu.type === 'attack') {
+        rivalSec.style.display = 'flex';
+        // Pré-seleciona o rival mais próximo à frente (ou o líder)
+        const ahead = rivals.filter(r => r.totalProgress >= player.totalProgress).sort((a, b) => a.totalProgress - b.totalProgress);
+        const defaultTarget = ahead[0] || rivals.sort((a, b) => b.totalProgress - a.totalProgress)[0];
+        state.selectedRivalIndex = racers.indexOf(defaultTarget);
+        renderRivalList();
+        document.getElementById('pu-attr-prompt').textContent = '2. Escolha o atributo do alvo (ou teclas 1–4):';
+      } else {
+        rivalSec.style.display = 'none';
+        document.getElementById('pu-attr-prompt').textContent = 'Escolha seu atributo (ou teclas 1–4):';
+      }
+
+      renderPowerupAttrChoices();
+      modal.classList.add('active');
+    }
+
+    function closePowerupModal() {
+      state.powerupModalOpen = false;
+      document.getElementById('powerup-modal').classList.remove('active');
+    }
+
+    function renderRivalList() {
+      const list = document.getElementById('pu-rival-list');
+      list.innerHTML = '';
+      const ranked = [...racers].sort((a, b) => b.totalProgress - a.totalProgress);
+      racers.forEach((r, idx) => {
+        if (r.isPlayer) return;
+        const pos = ranked.indexOf(r) + 1;
+        const btn = document.createElement('button');
+        btn.className = 'pu-rival-btn' + (idx === state.selectedRivalIndex ? ' selected' : '');
+        btn.innerHTML = `
+          <span style="display:flex;align-items:center;gap:8px;">
+            <span class="kart-dot" style="background:${r.colorHex};"></span>
+            <strong>${pos}º ${r.name}</strong>
+          </span>
+          <span style="font-size:0.75rem;opacity:0.8;">V:${formatNum(r.stats.vel)} A:${formatNum(r.stats.acel)} C:${formatNum(r.stats.cont)} D:${formatNum(r.stats.def)}</span>
+        `;
+        btn.onclick = () => {
+          state.selectedRivalIndex = idx;
+          renderRivalList();
+          renderPowerupAttrChoices();
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    function renderPowerupAttrChoices() {
+      const player = racers.find(r => r.isPlayer);
+      if (!player || !player.powerup) return;
+      const pu = player.powerup;
+      const target = pu.type === 'attack' ? racers[state.selectedRivalIndex] : player;
+      const grid = document.getElementById('pu-attr-grid');
+      grid.innerHTML = '';
+
+      ATTR_META.forEach((attr, i) => {
+        const curVal = target.stats[attr.key];
+        const preview = computeMathOperation(pu.id, curVal);
+        const btn = document.createElement('button');
+        btn.className = 'pu-attr-btn';
+        btn.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="color:${attr.color};">[${i + 1}] ${attr.label}</strong>
+            <span style="font-size:0.78rem;opacity:0.75;">Atual: ${formatNum(curVal)}</span>
+          </div>
+          <div class="font-arcade" style="font-size:0.95rem;font-weight:700;">${preview.fullExpr}</div>
+        `;
+        btn.onclick = () => executePlayerPowerup(attr.key);
+        grid.appendChild(btn);
+      });
+    }
+
+    function executePlayerPowerup(attrKey) {
+      const player = racers.find(r => r.isPlayer);
+      if (!player || !player.powerup) return;
+      const pu = player.powerup;
+      const target = pu.type === 'attack' ? racers[state.selectedRivalIndex] : player;
+
+      const res = applyPowerupToRacer(pu, target, attrKey);
+      const attrMeta = ATTR_META.find(a => a.key === attrKey);
+
+      state.mathLog.push(`${pu.type === 'attack' ? target.name + ' • ' : ''}${attrMeta.short}: ${res.fullExpr}`);
+      showMathToast(
+        pu.type === 'attack' ? `ATAQUE EM ${target.name.toUpperCase()} (${attrMeta.label})` : `${attrMeta.label.toUpperCase()}`,
+        res.fullExpr,
+        pu.duration > 0 ? `ATIVO POR ${pu.duration}s!` : 'ATRIBUTO ATUALIZADO!'
+      );
+
+      if (pu.type === 'self') sound.playBuff();
+      else sound.playAttack();
+
+      player.powerup = null;
+      closePowerupModal();
+      updatePlayerPowerupHud();
+      renderHudStats();
+    }
+
+    function applyPowerupToRacer(pu, target, attrKey) {
+      const currentVal = target.stats[attrKey];
+      const result = computeMathOperation(pu.id, currentVal);
+
+      if (pu.duration > 0) {
+        const original = target.tempBuffs[attrKey] ? target.tempBuffs[attrKey].restoreVal : currentVal;
+        target.tempBuffs[attrKey] = { restoreVal: original, timer: pu.duration, label: pu.symbol };
+      }
+      target.stats[attrKey] = result.finalValue;
+
+      // Efeito visual 3D (aura + partículas)
+      target.meshObj.aura.material.color.set(pu.color);
+      target.auraTimer = 1.6;
+      if (pu.type === 'attack') {
+        const def = getEffectiveStat(target, 'def');
+        target.stunTimer = Math.max(0.35, 1.4 - def * 0.09);
+      }
+      for (let i = 0; i < 12; i++) {
+        spawnParticle(
+          target.pos.clone().add(new THREE.Vector3(0, 1.2, 0)),
+          new THREE.Vector3((Math.random() - 0.5) * 10, 3 + Math.random() * 5, (Math.random() - 0.5) * 10),
+          pu.color, 0.55, 0.9
+        );
+      }
+      return result;
+    }
+
+    function useAIPowerup(ai) {
+      const pu = ai.powerup;
+      if (!pu) return;
+      let target = ai;
+      let attrKey = 'vel';
+
+      if (pu.type === 'self') {
+        // Escolhe atributo mais baixo ou velocidade
+        attrKey = ai.stats.vel < 8 ? 'vel' : (ai.stats.acel < 8 ? 'acel' : 'cont');
+      } else {
+        // Ataca o líder (ou o jogador se estiver à frente)
+        const others = racers.filter(r => r !== ai).sort((a, b) => b.totalProgress - a.totalProgress);
+        target = others[0];
+        attrKey = 'vel';
+      }
+
+      const res = applyPowerupToRacer(pu, target, attrKey);
+      const attrMeta = ATTR_META.find(a => a.key === attrKey);
+      pushAiFeed(
+        pu.type === 'self'
+          ? `${ai.name} usou ${pu.symbol} em ${attrMeta.label}!`
+          : `${ai.name} atacou ${target.name} com ${pu.symbol} (${attrMeta.short})!`
+      );
+      if (target.isPlayer) {
+        sound.playAttack();
+        renderHudStats();
+        showMathToast(`${ai.name.toUpperCase()} ATACOU SUA ${attrMeta.label.toUpperCase()}!`, res.fullExpr, 'ATRIBUTO REDUZIDO!');
+      }
+      ai.powerup = null;
+    }
+
+    let toastTimer = null;
+    function showMathToast(title, eq, sub) {
+      const el = document.getElementById('math-toast');
+      document.getElementById('math-toast-title').textContent = title;
+      document.getElementById('math-toast-eq').textContent = eq;
+      document.getElementById('math-toast-sub').textContent = sub;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function pushAiFeed(text) {
+      const feed = document.getElementById('ai-feed');
+      const div = document.createElement('div');
+      div.className = 'feed-msg';
+      div.textContent = text;
+      feed.prepend(div);
+      setTimeout(() => div.remove(), 3400);
+      while (feed.children.length > 3) feed.lastChild.remove();
+    }
+
+    /* =========================================================================
+       11. HUD, MINIMAPA E INTERFACE DAS TELAS
+       ========================================================================= */
+    function renderHudStats() {
+      const player = racers.find(r => r.isPlayer);
+      if (!player) return;
+      const container = document.getElementById('hud-stats-rows');
+      container.innerHTML = '';
+      ATTR_META.forEach(a => {
+        const val = getEffectiveStat(player, a.key);
+        const buff = player.tempBuffs[a.key];
+        const row = document.createElement('div');
+        row.className = 'hud-stat-item';
+        row.innerHTML = `
+          <div class="hud-stat-head">
+            <span>${a.label}${buff ? `<span class="temp-badge">${buff.label} ${Math.ceil(buff.timer)}s</span>` : ''}</span>
+            <span class="font-arcade">${formatNum(val)}/10</span>
+          </div>
+          <div class="hud-stat-bar">
+            <div class="hud-stat-fill" style="width:${(val / 10) * 100}%; background:${a.color};"></div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    const minimapCanvas = document.getElementById('minimap-canvas');
+    const minimapCtx = minimapCanvas.getContext('2d');
+    function drawMinimap() {
+      if (!trackSamples.length) return;
+      const w = minimapCanvas.width, h = minimapCanvas.height;
+      minimapCtx.clearRect(0, 0, w, h);
+
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      trackSamples.forEach(s => {
+        if (s.p.x < minX) minX = s.p.x;
+        if (s.p.x > maxX) maxX = s.p.x;
+        if (s.p.z < minZ) minZ = s.p.z;
+        if (s.p.z > maxZ) maxZ = s.p.z;
+      });
+      const pad = 14;
+      const scale = Math.min((w - pad * 2) / (maxX - minX || 1), (h - pad * 2) / (maxZ - minZ || 1));
+      const mapX = x => pad + (x - minX) * scale;
+      const mapY = z => pad + (z - minZ) * scale;
+
+      minimapCtx.beginPath();
+      trackSamples.forEach((s, i) => {
+        if (i === 0) minimapCtx.moveTo(mapX(s.p.x), mapY(s.p.z));
+        else minimapCtx.lineTo(mapX(s.p.x), mapY(s.p.z));
+      });
+      minimapCtx.closePath();
+      minimapCtx.strokeStyle = 'rgba(255,255,255,0.45)';
+      minimapCtx.lineWidth = 6;
+      minimapCtx.stroke();
+
+      racers.forEach(r => {
+        minimapCtx.beginPath();
+        minimapCtx.arc(mapX(r.pos.x), mapY(r.pos.z), r.isPlayer ? 5 : 3.5, 0, Math.PI * 2);
+        minimapCtx.fillStyle = r.isPlayer ? '#ff690b' : r.colorHex;
+        minimapCtx.fill();
+        if (r.isPlayer) {
+          minimapCtx.strokeStyle = '#ffffff';
+          minimapCtx.lineWidth = 1.8;
+          minimapCtx.stroke();
+        }
+      });
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      const ms = Math.floor((sec % 1) * 100);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
+    }
+
+    function updateRaceHud() {
+      const player = racers.find(r => r.isPlayer);
+      if (!player) return;
+      const ranked = [...racers].sort((a, b) => b.totalProgress - a.totalProgress);
+      const pos = ranked.indexOf(player) + 1;
+
+      document.getElementById('hud-pos').innerHTML = `${pos}º <small>/ ${racers.length}</small>`;
+      document.getElementById('hud-lap').textContent = state.mode === 'training' ? `Volta ${player.lap}` : `${Math.min(player.lap, state.totalLaps)} / ${state.totalLaps}`;
+      document.getElementById('hud-time').textContent = formatTime(state.raceTime);
+
+      const pct = state.mode === 'training' ? Math.round(player.t * 100) : Math.min(100, Math.max(0, Math.round((player.totalProgress / state.totalLaps) * 100)));
+      document.getElementById('hud-progress-pct').textContent = `${pct}%`;
+      document.getElementById('hud-progress-fill').style.width = `${pct}%`;
+
+      const kmh = Math.max(0, Math.round(player.speed * 3.4));
+      document.getElementById('hud-speed').textContent = kmh;
+      document.getElementById('hud-speed-fill').style.width = `${Math.min(100, (kmh / 220) * 100)}%`;
+
+      // Linhas de velocidade em alta velocidade
+      document.getElementById('speed-lines').style.opacity = kmh > 155 ? Math.min(0.85, (kmh - 155) / 65) : 0;
+
+      // Atualiza timers de buffs no painel se houver algum ativo
+      if (Object.keys(player.tempBuffs).length > 0) renderHudStats();
+      drawMinimap();
+    }
+
+    /* =========================================================================
+       12. FLUXO DE CORRIDA, CONTAGEM E RESULTADOS
+       ========================================================================= */
+    function startRace(trackIndex) {
+      state.selectedTrackIndex = trackIndex;
+      const trackDef = TRACKS[trackIndex];
+      state.paused = false;
+      state.powerupModalOpen = false;
+      state.raceTime = 0;
+      state.mathLog = [];
+      state.totalLaps = 3;
+
+      buildTrackWorld(trackDef);
+
+      // Cria jogador + 5 adversários
+      const playerKart = KARTS.find(k => k.id === state.selectedKartId) || KARTS[0];
+      const gridConfigs = [
+        ...AI_DRIVERS.map((ai, i) => ({ id: 'ai_' + i, name: ai.name, kartName: ai.kartName, color: ai.color, hex: ai.hex, stats: ai.stats, skill: ai.skill, isPlayer: false })),
+        { id: 'player', name: 'Você', kartName: playerKart.name, color: playerKart.color, hex: playerKart.hex, stats: playerKart.stats, isPlayer: true }
+      ];
+      racers = gridConfigs.map((cfg, idx) => createRacer(cfg, idx));
+
+      showScreen('race');
+      document.getElementById('hud-track-name').textContent = trackDef.name;
+      document.getElementById('training-bar').style.display = state.mode === 'training' ? 'flex' : 'none';
+      document.getElementById('touch-controls').style.display = ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 'flex' : 'none';
+
+      renderHudStats();
+      updatePlayerPowerupHud();
+      closePowerupModal();
+      document.getElementById('modal-pause').classList.remove('active');
+      document.getElementById('modal-results').classList.remove('active');
+
+      // Contagem regressiva 3-2-1-JÁ!
+      state.racePhase = 'countdown';
+      const overlay = document.getElementById('countdown-overlay');
+      const txt = document.getElementById('countdown-text');
+      overlay.style.display = 'flex';
+
+      const steps = ['3', '2', '1', 'JÁ!'];
+      steps.forEach((label, i) => {
+        setTimeout(() => {
+          if (state.screen !== 'race') return;
+          txt.textContent = label;
+          txt.style.animation = 'none';
+          void txt.offsetWidth;
+          txt.style.animation = 'popCount 0.8s ease';
+          sound.playBeep(label === 'JÁ!');
+          if (label === 'JÁ!') {
+            state.racePhase = 'racing';
+            sound.startEngine();
+            setTimeout(() => { overlay.style.display = 'none'; }, 650);
+          }
+        }, i * 850);
+      });
+    }
+
+    function finishRace() {
+      state.racePhase = 'finished';
+      sound.stopEngine();
+      sound.playWin();
+      closePowerupModal();
+
+      // Estima tempo final para IAs que ainda não cruzaram
+      racers.forEach(r => {
+        if (!r.finished) {
+          const remaining = Math.max(0.05, state.totalLaps - r.totalProgress);
+          r.finishTime = state.raceTime + remaining * 18;
+        }
+      });
+
+      const ranked = [...racers].sort((a, b) => a.finishTime - b.finishTime);
+      const playerPos = ranked.findIndex(r => r.isPlayer) + 1;
+      const coinRewards = [100, 75, 55, 40, 30, 20];
+      const earned = coinRewards[playerPos - 1] || 20;
+      const champPtsTable = [10, 8, 6, 4, 2, 1];
+
+      saveData.coins += earned;
+
+      // Recorde da pista
+      const trackId = currentTrack.id;
+      const player = racers.find(r => r.isPlayer);
+      if (!saveData.records[trackId] || player.finishTime < saveData.records[trackId]) {
+        saveData.records[trackId] = player.finishTime;
+      }
+
+      // Histórico
+      saveData.history.unshift({
+        track: currentTrack.name,
+        pos: playerPos,
+        time: player.finishTime,
+        mode: state.mode === 'championship' ? 'Campeonato' : 'Corrida Rápida',
+        date: new Date().toLocaleDateString('pt-BR')
+      });
+      saveData.history = saveData.history.slice(0, 15);
+
+      // Pontuação do Campeonato
+      if (state.mode === 'championship') {
+        ranked.forEach((r, idx) => {
+          state.championshipPoints[r.name] = (state.championshipPoints[r.name] || 0) + champPtsTable[idx];
+        });
+        if (state.championshipStep >= TRACKS.length - 1) {
+          const champLeader = Object.entries(state.championshipPoints).sort((a, b) => b[1] - a[1])[0];
+          if (champLeader && champLeader[0] === 'Você') saveData.championshipsWon++;
+        }
+      }
+      persistSave();
+      updateCoinsUI();
+
+      // Preenche modal de resultados
+      document.getElementById('res-subtitle').textContent = state.mode === 'championship'
+        ? `Campeonato • Etapa ${state.championshipStep + 1} de ${TRACKS.length}`
+        : currentTrack.name;
+      document.getElementById('res-title').textContent = `${playerPos}º Lugar! ${playerPos === 1 ? '🏆' : playerPos <= 3 ? '🥈' : '🏁'}`;
+      document.getElementById('res-coins-earned').textContent = `+${earned} moedas`;
+
+      const ptsHead = document.getElementById('res-pts-head');
+      ptsHead.style.display = state.mode === 'championship' ? 'table-cell' : 'none';
+
+      const tbody = document.getElementById('res-table-body');
+      tbody.innerHTML = '';
+      ranked.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        if (r.isPlayer) tr.className = 'player-row';
+        tr.innerHTML = `
+          <td>${idx + 1}º</td>
+          <td><span class="kart-dot" style="display:inline-block;vertical-align:middle;margin-right:6px;background:${r.colorHex};"></span>${r.name}</td>
+          <td>${r.kartName}</td>
+          <td class="font-arcade">${formatTime(r.finishTime)}</td>
+          ${state.mode === 'championship' ? `<td class="font-arcade">${state.championshipPoints[r.name] || 0} pts</td>` : ''}
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const logEl = document.getElementById('res-math-log');
+      logEl.innerHTML = state.mathLog.length
+        ? state.mathLog.map(item => `<span style="background:#fff;padding:4px 9px;border-radius:8px;border:1px solid rgba(20,35,61,0.12);font-weight:700;color:var(--navy);">${item}</span>`).join('')
+        : '<span>Nenhuma operação aplicada nesta corrida. Colete caixas "?" para ganhar vantagem!</span>';
+
+      const nextBtn = document.getElementById('btn-res-next');
+      if (state.mode === 'championship' && state.championshipStep < TRACKS.length - 1) {
+        nextBtn.style.display = 'inline-flex';
+      } else {
+        nextBtn.style.display = 'none';
+      }
+
+      document.getElementById('modal-results').classList.add('active');
+    }
+
+    /* =========================================================================
+       13. NAVEGAÇÃO ENTRE TELAS E RENDERIZAÇÃO DE MENUS
+       ========================================================================= */
+    function showScreen(name) {
+      state.screen = name;
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + name).classList.add('active');
+      updateCoinsUI();
+
+      if (name === 'menu' || name === 'garage' || name === 'tracks') {
+        sound.stopEngine();
+        document.getElementById('speed-lines').style.opacity = 0;
+        buildShowroom(state.selectedKartId);
+      }
+    }
+
+    function updateCoinsUI() {
+      ['menu-coins', 'garage-coins', 'tracks-coins'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = saveData.coins;
+      });
+    }
+
+    function updateSoundButtons() {
+      const label = saveData.sound ? '🔊 Som: ON' : '🔇 Som: OFF';
+      document.getElementById('btn-sound-menu').textContent = label;
+      document.getElementById('btn-sound-pause').textContent = label;
+    }
+
+    function renderGarage() {
+      const list = document.getElementById('kart-list');
+      list.innerHTML = '';
+      KARTS.forEach(k => {
+        const unlocked = saveData.unlockedKarts.includes(k.id);
+        const item = document.createElement('div');
+        item.className = 'kart-item' + (k.id === state.selectedKartId ? ' selected' : '');
+        item.innerHTML = `
+          <div class="kart-item-head">
+            <span class="kart-name">${k.name}</span>
+            <span class="kart-dot" style="background:${k.hex};"></span>
+          </div>
+          <span class="kart-tag">${unlocked ? 'Desbloqueado' : 'Bloqueado'}</span>
+          ${!unlocked ? `<span class="lock-badge">🔒 ${k.price} moedas</span>` : ''}
+        `;
+        item.onclick = () => {
+          state.selectedKartId = k.id;
+          buildShowroom(k.id);
+          renderGarage();
+        };
+        list.appendChild(item);
+      });
+
+      const current = KARTS.find(k => k.id === state.selectedKartId) || KARTS[0];
+      const unlocked = saveData.unlockedKarts.includes(current.id);
+      document.getElementById('preview-kart-name').textContent = current.name;
+      document.getElementById('preview-kart-desc').textContent = current.desc;
+
+      const statsEl = document.getElementById('garage-stats');
+      statsEl.innerHTML = ATTR_META.map(a => `
+        <div class="stat-row">
+          <div class="stat-label-row">
+            <span>${a.label}</span>
+            <span class="font-arcade">${current.stats[a.key]}/10</span>
+          </div>
+          <div class="stat-track">
+            <div class="stat-fill" style="width:${current.stats[a.key] * 10}%; background:${a.color};"></div>
+          </div>
+        </div>
+      `).join('');
+
+      const actionArea = document.getElementById('garage-action-area');
+      if (unlocked) {
+        actionArea.innerHTML = `<button class="btn btn-primary" style="flex:1;" id="btn-garage-next">${state.mode === 'championship' ? '🏁 Iniciar Campeonato →' : 'Escolher Pista →'}</button>`;
+        document.getElementById('btn-garage-next').onclick = () => {
+          if (state.mode === 'championship') {
+            state.championshipStep = 0;
+            state.championshipPoints = {};
+            startRace(0);
+          } else {
+            renderTrackSelection();
+            showScreen('tracks');
+          }
+        };
+      } else {
+        const canBuy = saveData.coins >= current.price;
+        actionArea.innerHTML = `<button class="btn btn-navy" style="flex:1;" id="btn-buy-kart" ${canBuy ? '' : 'disabled'}>🔓 Desbloquear por ${current.price} moedas</button>`;
+        document.getElementById('btn-buy-kart').onclick = () => {
+          if (saveData.coins >= current.price) {
+            saveData.coins -= current.price;
+            saveData.unlockedKarts.push(current.id);
+            persistSave();
+            sound.playPickup();
+            updateCoinsUI();
+            renderGarage();
+          }
+        };
+      }
+    }
+
+    function renderTrackSelection() {
+      const grid = document.getElementById('track-grid');
+      grid.innerHTML = '';
+      TRACKS.forEach((t, idx) => {
+        const rec = saveData.records[t.id];
+        const card = document.createElement('div');
+        card.className = 'track-card' + (idx === state.selectedTrackIndex ? ' selected' : '');
+        card.innerHTML = `
+          <div class="track-banner ${t.theme}">
+            <span class="track-banner-emoji">${t.emoji}</span>
+            <h3 class="font-arcade" style="font-size:1.35rem; text-shadow:0 2px 8px rgba(0,0,0,0.4);">${t.name}</h3>
+          </div>
+          <div class="track-body">
+            <p style="font-size:0.88rem; color:var(--text-muted); flex:1;">${t.desc}</p>
+            <div class="track-meta">
+              <span>Nível: ${t.difficulty}</span>
+              <span>Recorde: ${rec ? formatTime(rec) : '--:--.--'}</span>
+            </div>
+          </div>
+        `;
+        card.onclick = () => {
+          state.selectedTrackIndex = idx;
+          renderTrackSelection();
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function openHistoryModal() {
+      const recEl = document.getElementById('history-records');
+      recEl.innerHTML = TRACKS.map(t => `
+        <div style="background:var(--bg-light);padding:12px;border-radius:12px;">
+          <div style="font-size:0.75rem;color:var(--text-muted);font-weight:700;">${t.emoji} ${t.name}</div>
+          <div class="font-arcade" style="font-size:1.15rem;font-weight:700;color:var(--navy);margin-top:4px;">
+            ${saveData.records[t.id] ? formatTime(saveData.records[t.id]) : 'Sem recorde'}
+          </div>
+        </div>
+      `).join('');
+
+      const listEl = document.getElementById('history-list');
+      listEl.innerHTML = saveData.history.length
+        ? saveData.history.map(h => `
+          <div style="display:flex;justify-content:space-between;background:var(--bg-light);padding:8px 12px;border-radius:10px;font-size:0.85rem;">
+            <span><strong>${h.pos}º</strong> • ${h.track} (${h.mode})</span>
+            <span class="font-arcade" style="font-weight:700;">${formatTime(h.time)}</span>
+          </div>
+        `).join('')
+        : '<p style="color:var(--text-muted);font-size:0.88rem;">Nenhuma corrida concluída ainda.</p>';
+
+      document.getElementById('modal-history').classList.add('active');
+    }
+
+    /* =========================================================================
+       14. EVENTOS DE INTERFACE, TECLADO E TOUCH
+       ========================================================================= */
+    // Botões de modo no Menu
+    document.querySelectorAll('.mode-card').forEach(btn => {
+      btn.onclick = () => {
+        state.mode = btn.dataset.mode;
+        const labels = { quick: 'Corrida Rápida • Escolha seu Kart', championship: 'Campeonato • Escolha seu Kart', training: 'Treinamento • Escolha seu Kart' };
+        document.getElementById('garage-mode-label').textContent = labels[state.mode];
+        renderGarage();
+        showScreen('garage');
+      };
+    });
+
+    document.getElementById('btn-garage-back').onclick = () => showScreen('menu');
+    document.getElementById('btn-tracks-back').onclick = () => { renderGarage(); showScreen('garage'); };
+    document.getElementById('btn-start-race').onclick = () => startRace(state.selectedTrackIndex);
+
+    document.getElementById('btn-history').onclick = openHistoryModal;
+    document.getElementById('btn-close-history').onclick = () => document.getElementById('modal-history').classList.remove('active');
+
+    function toggleSound() {
+      saveData.sound = !saveData.sound;
+      persistSave();
+      updateSoundButtons();
+      if (!saveData.sound) sound.stopEngine();
+      else if (state.screen === 'race' && state.racePhase === 'racing') sound.startEngine();
+    }
+    document.getElementById('btn-sound-menu').onclick = toggleSound;
+    document.getElementById('btn-sound-pause').onclick = toggleSound;
+
+    // Pausa
+    function togglePause() {
+      if (state.screen !== 'race' || state.racePhase === 'finished') return;
+      state.paused = !state.paused;
+      document.getElementById('modal-pause').classList.toggle('active', state.paused);
+      if (state.paused) sound.stopEngine();
+      else if (state.racePhase === 'racing') sound.startEngine();
+    }
+    document.getElementById('btn-pause').onclick = togglePause;
+    document.getElementById('btn-resume').onclick = togglePause;
+    document.getElementById('btn-restart').onclick = () => startRace(state.selectedTrackIndex);
+    document.getElementById('btn-quit-menu').onclick = () => {
+      state.paused = false;
+      document.getElementById('modal-pause').classList.remove('active');
+      showScreen('menu');
+    };
+
+    // Resultados
+    document.getElementById('btn-res-menu').onclick = () => {
+      document.getElementById('modal-results').classList.remove('active');
+      showScreen('menu');
+    };
+    document.getElementById('btn-res-retry').onclick = () => startRace(state.selectedTrackIndex);
+    document.getElementById('btn-res-next').onclick = () => {
+      state.championshipStep++;
+      startRace(state.championshipStep);
+    };
+
+    // Power-up
+    document.getElementById('btn-use-powerup').onclick = openPowerupModal;
+    document.getElementById('btn-pu-cancel').onclick = closePowerupModal;
+
+    // Barra de Treinamento Livre
+    const trainBar = document.getElementById('training-bar');
+    POWERUPS.forEach(pu => {
+      const b = document.createElement('button');
+      b.className = 'train-op-btn';
+      b.style.background = pu.color;
+      b.textContent = pu.symbol;
+      b.title = pu.name;
+      b.onclick = () => {
+        const player = racers.find(r => r.isPlayer);
+        if (!player) return;
+        player.powerup = pu;
+        updatePlayerPowerupHud();
+        openPowerupModal();
+      };
+      trainBar.appendChild(b);
+    });
+
+    // Teclado
+    window.addEventListener('keydown', (e) => {
+      if (state.screen !== 'race') return;
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') state.keys.up = true;
+      if (k === 's' || e.key === 'ArrowDown') state.keys.down = true;
+      if (k === 'a' || e.key === 'ArrowLeft') state.keys.left = true;
+      if (k === 'd' || e.key === 'ArrowRight') state.keys.right = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (state.powerupModalOpen) closePowerupModal();
+        else openPowerupModal();
+      }
+      if (k === 'p' || e.key === 'Escape') {
+        if (state.powerupModalOpen) closePowerupModal();
+        else togglePause();
+      }
+      if (state.powerupModalOpen && ['1', '2', '3', '4'].includes(k)) {
+        executePlayerPowerup(ATTR_META[Number(k) - 1].key);
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') state.keys.up = false;
+      if (k === 's' || e.key === 'ArrowDown') state.keys.down = false;
+      if (k === 'a' || e.key === 'ArrowLeft') state.keys.left = false;
+      if (k === 'd' || e.key === 'ArrowRight') state.keys.right = false;
+    });
+
+    // Controles Touchscreen
+    function bindTouchBtn(id, keyName) {
+      const el = document.getElementById(id);
+      const on = (e) => { e.preventDefault(); state.keys[keyName] = true; };
+      const off = (e) => { e.preventDefault(); state.keys[keyName] = false; };
+      el.addEventListener('touchstart', on, { passive: false });
+      el.addEventListener('touchend', off, { passive: false });
+      el.addEventListener('touchcancel', off, { passive: false });
+      el.addEventListener('mousedown', on);
+      el.addEventListener('mouseup', off);
+      el.addEventListener('mouseleave', off);
+    }
+    bindTouchBtn('touch-left', 'left');
+    bindTouchBtn('touch-right', 'right');
+    bindTouchBtn('touch-gas', 'up');
+    bindTouchBtn('touch-brake', 'down');
+
+    // Redimensionamento
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       15. LOOP PRINCIPAL DE ANIMAÇÃO
+       ========================================================================= */
+    let lastTime = performance.now();
+    const camPosSmooth = new THREE.Vector3();
+    const camLookSmooth = new THREE.Vector3();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (state.screen !== 'race') {
+        // Animação do Showroom 3D
+        if (showroomKart) {
+          if (!isDraggingShowroom) showroomAngle += rawDt * 0.55;
+          showroomKart.group.rotation.y = showroomAngle;
+          showroomKart.wheels.forEach(w => { w.rotation.x += rawDt * 2.2; });
+        }
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (!state.paused) {
+        // Leve câmera lenta tática enquanto escolhe o atributo do power-up
+        const timeScale = state.powerupModalOpen ? 0.25 : 1.0;
+        const dt = rawDt * timeScale;
+
+        if (state.racePhase === 'racing') {
+          state.raceTime += dt;
+          racers.forEach(r => updateRacerPhysics(r, dt));
+          resolveKartCollisions();
+          updateItemBoxes(dt);
+          updateRaceHud();
+        }
+        updateParticles(dt);
+
+        // Câmera 3ª pessoa suave atrás do jogador
+        const player = racers.find(r => r.isPlayer);
+        if (player) {
+          sound.updateEngine(Math.max(0, player.speed / 60));
+
+          const backDist = 11.5;
+          const height = 5.0;
+          const targetCam = new THREE.Vector3(
+            player.pos.x - Math.sin(player.yaw) * backDist,
+            height,
+            player.pos.z - Math.cos(player.yaw) * backDist
+          );
+          const targetLook = new THREE.Vector3(
+            player.pos.x + Math.sin(player.yaw) * 8,
+            1.6,
+            player.pos.z + Math.cos(player.yaw) * 8
+          );
+
+          if (state.racePhase === 'countdown') {
+            camPosSmooth.copy(targetCam);
+            camLookSmooth.copy(targetLook);
+          } else {
+            camPosSmooth.lerp(targetCam, Math.min(1, rawDt * 7.5));
+            camLookSmooth.lerp(targetLook, Math.min(1, rawDt * 10));
+          }
+          camera.position.copy(camPosSmooth);
+          camera.lookAt(camLookSmooth);
+
+          // FOV dinâmico com velocidade
+          const desiredFov = 62 + Math.max(0, (player.speed - 25) * 0.42);
+          camera.fov += (desiredFov - camera.fov) * Math.min(1, rawDt * 6);
+          camera.updateProjectionMatrix();
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Inicialização no window.onload
+    window.onload = () => {
+      updateCoinsUI();
+      updateSoundButtons();
+      buildShowroom(state.selectedKartId);
+      requestAnimationFrame(animate);
+    };
+  })();
+  </script>
+</body>
+</html>
