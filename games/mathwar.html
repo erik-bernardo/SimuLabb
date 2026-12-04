@@ -1,0 +1,3259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MATH FIGHT — Artilharia Matemática | SimuLab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #080d19;
+      --bg-surface: #111827;
+      --bg-panel: #182235;
+      --bg-input: #0b1220;
+      --border-subtle: #26344d;
+      --border-strong: #3b4f73;
+      --accent-orange: #ff690b;
+      --accent-orange-hover: #ff8133;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #fbbf24;
+      --accent-rose: #f43f5e;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    .font-display { font-family: 'Chakra Petch', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* ================= SISTEMA DE TELAS ================= */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 15%, #16233b 0%, #080d19 78%);
+      z-index: 10;
+      overflow-y: auto;
+    }
+    .screen.active { display: flex; }
+
+    /* ================= BOTÕES E CONTROLES ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: #1f2c44;
+      transform: translateY(-1px);
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-orange) 0%, #ea580c 100%);
+      border-color: #fdba74;
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(255, 105, 11, 0.32);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--accent-orange-hover) 0%, #f97316 100%);
+      border-color: #ffffff;
+      box-shadow: 0 6px 22px rgba(255, 105, 11, 0.48);
+    }
+    .btn-cyan {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+    .btn-cyan:hover:not(:disabled) {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      border-color: #ffffff;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+
+    /* ================= TELA 1: MENU INICIAL ================= */
+    .menu-container {
+      max-width: 960px;
+      width: 100%;
+      margin: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      text-align: center;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent-cyan);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(2.8rem, 6vw, 4.5rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 2px;
+      color: #ffffff;
+      text-shadow: 0 4px 28px rgba(255, 105, 11, 0.35);
+    }
+    .hero-title span { color: var(--accent-orange); }
+
+    .hero-subtitle {
+      max-width: 650px;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+      line-height: 1.55;
+    }
+
+    .menu-preview-card {
+      width: 100%;
+      max-width: 680px;
+      background: rgba(17, 24, 39, 0.85);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    #menu-demo-canvas {
+      width: 100%;
+      height: 165px;
+      border-radius: 9px;
+      display: block;
+      background: #0a101d;
+    }
+
+    .menu-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(190px, 1fr));
+      gap: 11px;
+      width: 100%;
+      max-width: 460px;
+    }
+    .menu-actions .btn-play-main {
+      grid-column: span 2;
+      padding: 14px 24px;
+      font-size: 1.12rem;
+    }
+
+    /* ================= TELA 2: SELEÇÃO DE PARTIDA ================= */
+    .setup-wrapper {
+      max-width: 1140px;
+      width: 100%;
+      margin: auto;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .top-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid var(--border-subtle);
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+    }
+
+    .card-box {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .mode-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .mode-btn {
+      padding: 9px 8px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+    .mode-btn.active {
+      border-color: var(--accent-orange);
+      background: rgba(255, 105, 11, 0.14);
+      color: #ffffff;
+    }
+
+    .rules-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: var(--bg-panel);
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .player-slots-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .player-slot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+    }
+    .player-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .slot-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      width: 145px;
+    }
+    .slot-select {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .arena-option {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+    .arena-option.active {
+      border-color: var(--accent-orange);
+      background: rgba(255, 105, 11, 0.12);
+    }
+    .arena-option canvas {
+      width: 100%;
+      height: 76px;
+      border-radius: 6px;
+      background: #090e1a;
+      display: block;
+    }
+
+    /* ================= TELA 3: ARENA DE COMBATE ================= */
+    #screen-game {
+      background: var(--bg-base);
+      overflow: hidden;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-rows: 44px 1fr auto;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Barra Superior */
+    .game-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      background: var(--bg-surface);
+      border-bottom: 1.5px solid var(--border-subtle);
+      gap: 10px;
+    }
+    .turn-indicator {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.94rem;
+    }
+    .turn-badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .action-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+    .action-pill {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+    .action-pill.ready {
+      border-color: var(--accent-emerald);
+      color: #6ee7b7;
+    }
+    .action-pill.used {
+      opacity: 0.5;
+      text-decoration: line-through;
+    }
+
+    /* Área Central: Lateral (Jogadores + Reposicionamento) + Canvas Cartesiano */
+    .game-main-area {
+      display: grid;
+      grid-template-columns: 268px 1fr;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .left-sidebar {
+      background: var(--bg-surface);
+      border-right: 1.5px solid var(--border-subtle);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .sidebar-section-label {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .players-list-compact {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .p-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s ease, opacity 0.2s ease;
+    }
+    .p-card.active-turn {
+      border-color: var(--accent-orange);
+      box-shadow: 0 0 12px rgba(255, 105, 11, 0.2);
+    }
+    .p-card.eliminated { opacity: 0.4; }
+    .p-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .hp-track {
+      width: 100%;
+      height: 6px;
+      background: #080d19;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .hp-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .p-coords {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.69rem;
+      color: var(--text-secondary);
+    }
+
+    /* Painel de Reposicionamento Matemático */
+    .reposition-box {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: auto;
+    }
+    .repo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 5px;
+    }
+    .repo-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      letter-spacing: 0.5px;
+    }
+    .repo-budget-badge {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    .repo-coords-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.74rem;
+    }
+    .repo-delta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .delta-field {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 5px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .delta-field label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+    .delta-stepper {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .step-mini-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .step-mini-btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: #23324d;
+    }
+    .step-mini-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .delta-num-input {
+      width: 100%;
+      min-width: 0;
+      background: #070b14;
+      border: 1px solid var(--border-strong);
+      color: var(--accent-amber);
+      border-radius: 5px;
+      padding: 3px 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .repo-equation-preview {
+      background: rgba(8, 13, 25, 0.75);
+      border: 1px dashed var(--border-strong);
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-size: 0.7rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .repo-status-line {
+      font-size: 0.7rem;
+      font-weight: 600;
+      min-height: 15px;
+    }
+
+    /* Palco do Canvas */
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #060a12;
+      padding: 5px;
+      overflow: hidden;
+    }
+    #battle-canvas {
+      display: block;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-subtle);
+      background: #090f1d;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65);
+    }
+
+    .canvas-hover-readout {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid var(--border-strong);
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      color: var(--accent-cyan);
+      pointer-events: none;
+    }
+
+    /* Painel Inferior: Munições e Editor de Parâmetros */
+    .controls-dock {
+      background: var(--bg-surface);
+      border-top: 1.5px solid var(--border-subtle);
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ammo-tabs-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 1px;
+    }
+    .ammo-tab {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.12s ease;
+    }
+    .ammo-tab:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+    }
+    .ammo-tab.active {
+      border-color: var(--accent-orange);
+      background: rgba(255, 105, 11, 0.16);
+      color: #ffffff;
+    }
+    .ammo-tab:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 270px 1fr 210px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .formula-summary-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .formula-equation {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--accent-amber);
+    }
+    .formula-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+    }
+
+    .params-sliders-wrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 7px;
+    }
+    .param-control {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .param-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+    .param-num-input {
+      width: 64px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: #ffffff;
+      border-radius: 5px;
+      padding: 2px 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      text-align: right;
+    }
+    .param-slider {
+      width: 100%;
+      accent-color: var(--accent-orange);
+      cursor: pointer;
+    }
+
+    .fire-actions-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .fire-sub-row {
+      display: flex;
+      gap: 5px;
+    }
+    .fire-sub-row .btn {
+      flex: 1;
+      padding: 5px 6px;
+      font-size: 0.72rem;
+    }
+
+    .math-insight-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      color: #e0f2fe;
+    }
+
+    /* ================= MODAIS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 15px;
+      padding: 20px;
+      width: min(94vw, 640px);
+      max-height: 88vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .guide-step {
+      background: var(--bg-panel);
+      border-left: 3px solid var(--accent-orange);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      line-height: 1.48;
+    }
+
+    /* Responsividade para 1366x768 e telas menores */
+    @media (max-width: 1140px) {
+      .editor-grid { grid-template-columns: 1fr; }
+      .game-main-area { grid-template-columns: 230px 1fr; }
+    }
+    @media (max-width: 840px) {
+      .setup-grid { grid-template-columns: 1fr; }
+      .game-main-area {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .left-sidebar {
+        border-right: none;
+        border-bottom: 1.5px solid var(--border-subtle);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TELA 1: INICIAL ==================== -->
+  <section id="screen-menu" class="screen active">
+    <div class="menu-container">
+      <div class="brand-pill">SimuLab • Matemática Interativa • Ensino Médio</div>
+      <div>
+        <h1 class="hero-title">MATH <span>FIGHT</span></h1>
+        <p class="hero-subtitle" style="margin-top: 8px;">
+          Artilharia matemática por turnos no plano cartesiano. Utilize funções reais como munições, abra crateras destrutíveis no terreno e reposicione seu personagem por translação de coordenadas.
+        </p>
+      </div>
+
+      <div class="menu-preview-card">
+        <canvas id="menu-demo-canvas" width="640" height="165"></canvas>
+      </div>
+
+      <div class="menu-actions">
+        <button class="btn btn-primary btn-play-main" id="btn-menu-play">▶ Jogar</button>
+        <button class="btn" id="btn-menu-howto">📘 Como Jogar</button>
+        <button class="btn" id="btn-menu-settings">⚙️ Configurações</button>
+        <button class="btn" id="btn-menu-credits" style="grid-column: span 2;">🎓 Créditos</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TELA 2: SELEÇÃO DE PARTIDA ==================== -->
+  <section id="screen-setup" class="screen">
+    <div class="setup-wrapper">
+      <div class="top-nav-bar">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button class="btn btn-sm" id="btn-setup-back">← Voltar</button>
+          <h2 class="font-display" style="font-size:1.4rem;">CONFIGURAR PARTIDA</h2>
+        </div>
+        <button class="btn btn-primary" id="btn-start-match">⚔️ Iniciar Batalha</button>
+      </div>
+
+      <div class="setup-grid">
+        <!-- Coluna Esquerda: Modo, Regras e Jogadores -->
+        <div class="card-box">
+          <div class="card-title">1. Modo de Jogo, Regras & Participantes</div>
+
+          <div class="mode-selector-grid">
+            <button class="mode-btn active" data-gamemode="pve">Jogador vs IA</button>
+            <button class="mode-btn" data-gamemode="pvp">2 Jogadores Locais</button>
+            <button class="mode-btn" data-gamemode="ffa">Todos Contra Todos</button>
+          </div>
+
+          <div class="rules-row">
+            <label style="font-size:0.79rem; color:var(--text-secondary); font-weight:600;">
+              Jogadores:
+              <select id="setup-player-count" class="slot-select" style="margin-left:4px;">
+                <option value="2">2 Jogadores</option>
+                <option value="3">3 Jogadores</option>
+                <option value="4">4 Jogadores</option>
+              </select>
+            </label>
+
+            <label id="ai-diff-wrap" style="font-size:0.79rem; color:var(--text-secondary); font-weight:600;">
+              IA:
+              <select id="setup-ai-diff" class="slot-select" style="margin-left:4px;">
+                <option value="easy">Aprendiz</option>
+                <option value="medium" selected>Estrategista</option>
+                <option value="hard">Mestre</option>
+              </select>
+            </label>
+
+            <label style="font-size:0.79rem; color:var(--text-secondary); font-weight:600;">
+              Limite ΔP/turno:
+              <select id="setup-move-limit" class="slot-select" style="margin-left:4px;">
+                <option value="3">3.0 unid.</option>
+                <option value="4" selected>4.0 unid.</option>
+                <option value="5">5.0 unid.</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="player-slots-list" id="player-slots-list"></div>
+          <p style="font-size:0.74rem; color:var(--text-muted);">
+            Igualdade competitiva: 100 HP iniciais, terreno 100% destrutível, 7 munições matemáticas e 1 reposicionamento (ΔX, ΔY) por turno.
+          </p>
+        </div>
+
+        <!-- Coluna Direita: Seleção de Arena -->
+        <div class="card-box">
+          <div class="card-title">2. Arena Cartesiana & Terreno Destrutível</div>
+          <div class="arena-grid" id="arena-selector-grid"></div>
+          <p id="arena-desc-text" style="font-size:0.8rem; color:var(--text-secondary); line-height:1.45;"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TELA 3: ARENA DE COMBATE ==================== -->
+  <section id="screen-game" class="screen">
+    <div class="game-layout">
+      <!-- Topo -->
+      <header class="game-topbar">
+        <div class="turn-indicator">
+          <span class="turn-badge" id="hud-turn-badge" style="background:var(--accent-orange); color:#fff;">TURNO 1</span>
+          <span id="hud-active-player">Jogador 1</span>
+          <span id="hud-turn-status" style="font-family:'Inter',sans-serif; font-size:0.78rem; font-weight:600; color:var(--accent-cyan);">— Configure sua função e dispare</span>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="action-pills font-mono">
+            <span class="action-pill ready" id="pill-move-status">MOV: 1/1</span>
+            <span class="action-pill ready" id="pill-shot-status">TIRO: 1/1</span>
+          </div>
+          <span class="font-mono" id="hud-arena-name" style="font-size:0.76rem; color:var(--text-secondary);">Plano Clássico</span>
+          <button class="btn btn-sm" id="btn-game-howto">?</button>
+          <button class="btn btn-sm" id="btn-game-pause">⏸ Pausa [Esc]</button>
+        </div>
+      </header>
+
+      <!-- Centro -->
+      <div class="game-main-area">
+        <aside class="left-sidebar">
+          <div class="sidebar-section-label">
+            <span>Combatentes</span>
+            <span class="font-mono" style="font-size:0.68rem;">100 HP</span>
+          </div>
+          <div class="players-list-compact" id="players-sidebar"></div>
+
+          <!-- Painel de Reposicionamento Matemático -->
+          <div class="reposition-box" id="reposition-panel">
+            <div class="repo-header">
+              <span class="repo-title">📐 REPOSICIONAMENTO</span>
+              <span class="repo-budget-badge font-mono" id="repo-limit-badge">Máx: 4.0u</span>
+            </div>
+
+            <div class="repo-coords-grid font-mono">
+              <div>Atual X: <strong id="repo-cur-x" style="color:#fff;">-12.0</strong></div>
+              <div>Atual Y: <strong id="repo-cur-y" style="color:#fff;">-3.5</strong></div>
+            </div>
+
+            <div class="repo-delta-row">
+              <div class="delta-field">
+                <label><span>ΔX</span><span class="font-mono" style="color:var(--accent-cyan);">horiz.</span></label>
+                <div class="delta-stepper">
+                  <button type="button" class="step-mini-btn" id="btn-dx-minus">-</button>
+                  <input type="number" class="delta-num-input" id="input-delta-x" step="0.5" value="0" />
+                  <button type="button" class="step-mini-btn" id="btn-dx-plus">+</button>
+                </div>
+              </div>
+              <div class="delta-field">
+                <label><span>ΔY</span><span class="font-mono" style="color:var(--accent-cyan);">vert.</span></label>
+                <div class="delta-stepper">
+                  <button type="button" class="step-mini-btn" id="btn-dy-minus">-</button>
+                  <input type="number" class="delta-num-input" id="input-delta-y" step="0.5" value="0" />
+                  <button type="button" class="step-mini-btn" id="btn-dy-plus">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="repo-equation-preview font-mono" id="repo-eq-display">
+              X' = X + ΔX = -12.0<br>
+              Y' = Y + ΔY = -3.5
+            </div>
+
+            <div class="repo-status-line" id="repo-validation-msg" style="color:var(--text-secondary);">
+              Defina ΔX e/ou ΔY para mover.
+            </div>
+
+            <button type="button" class="btn btn-cyan btn-sm" id="btn-confirm-move" style="width:100%;">
+              ✓ Confirmar Movimentação
+            </button>
+          </div>
+        </aside>
+
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="battle-canvas"></canvas>
+          <div class="canvas-hover-readout font-mono" id="cursor-coords-readout">Cursor: (0.0, 0.0)</div>
+        </div>
+      </div>
+
+      <!-- Painel Inferior de Munição e Parâmetros -->
+      <footer class="controls-dock">
+        <div class="ammo-tabs-row" id="ammo-tabs-row"></div>
+
+        <div class="editor-grid">
+          <!-- Fórmula e atributos da munição -->
+          <div class="formula-summary-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span id="editor-ammo-title" style="font-size:0.72rem; font-weight:800; color:var(--accent-cyan); text-transform:uppercase;">MUNIÇÃO QUADRÁTICA</span>
+              <span class="font-mono" id="editor-ammo-stats" style="font-size:0.71rem; color:var(--accent-rose); font-weight:700;">Dano: 32 | Cratera: 1.5u</span>
+            </div>
+            <div class="formula-equation font-mono" id="editor-formula-live">y = -0.06x² + 1.25x + 0.00</div>
+            <div class="formula-meta">
+              <span id="editor-origin-info" class="font-mono">Origem: (-12.0, -3.5)</span>
+              <span id="editor-preview-status">Trajetória pronta</span>
+            </div>
+          </div>
+
+          <!-- Sliders e inputs numéricos dinâmicos -->
+          <div class="params-sliders-wrap" id="params-sliders-wrap"></div>
+
+          <!-- Controles de direção e disparo -->
+          <div class="fire-actions-box">
+            <button class="btn btn-primary" id="btn-fire-shot" style="width:100%; padding:9px;">🚀 Disparar [Enter]</button>
+            <div class="fire-sub-row">
+              <button class="btn" id="btn-toggle-dir" title="Inverter sentido horizontal do disparo">Sentido: +X →</button>
+              <button class="btn" id="btn-reset-params" title="Restaurar coeficientes padrão">↺ Padrão</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="math-insight-bar">
+          <span id="math-insight-text">💡 <strong>Observação Matemática:</strong> Alterar <strong>A</strong> na função quadrática modifica sua concavidade e abertura.</span>
+          <span class="font-mono" style="font-size:0.7rem; color:var(--text-secondary);">Domínio: x ∈ [-16, 16], y ∈ [-9, 9]</span>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ==================== MODAL: COMO JOGAR ==================== -->
+  <div id="modal-howto" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 class="font-display" style="font-size:1.35rem; color:var(--accent-cyan);">📘 COMO JOGAR — MATH FIGHT</h3>
+        <button class="btn btn-sm" data-close-modal="modal-howto">✕</button>
+      </div>
+      <div class="guide-step">
+        <strong>1. Objetivo & Igualdade:</strong> Todos iniciam com <strong>100 HP</strong>, mesmas dimensões e acesso às <strong>7 munições matemáticas</strong>. Elimine os adversários ou derrube-os no abismo para vencer.
+      </div>
+      <div class="guide-step">
+        <strong>2. Reposicionamento por Coordenadas (<code>X' = X + ΔX</code>, <code>Y' = Y + ΔY</code>):</strong> Uma vez por turno, use o painel lateral <strong>REPOSICIONAMENTO</strong> para transladar seu personagem (com valores positivos ou negativos) dentro do limite de deslocamento sem atravessar terreno sólido.
+      </div>
+      <div class="guide-step">
+        <strong>3. Destruição Física do Cenário:</strong> Cada munição possui um <strong>raio e profundidade de cratera</strong>. Explosões removem permanentemente partes de paredes, pontes e plataformas, fazendo personagens sem sustentação caírem pela gravidade!
+      </div>
+      <div class="guide-step">
+        <strong>4. Funções como Armas:</strong> O disparo sempre parte da coordenada real do seu personagem. Ajuste os coeficientes em tempo real e pressione <code>Enter</code> para disparar ou <code>Esc</code> para pausar.
+      </div>
+      <button class="btn btn-primary" data-close-modal="modal-howto">Entendido!</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIGURAÇÕES ==================== -->
+  <div id="modal-settings" class="modal-backdrop">
+    <div class="modal-card" style="max-width:460px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 class="font-display" style="font-size:1.35rem; color:var(--accent-cyan);">⚙️ CONFIGURAÇÕES</h3>
+        <button class="btn btn-sm" data-close-modal="modal-settings">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:11px;">
+        <label style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-panel); padding:10px 12px; border-radius:9px;">
+          <span>🔊 Efeitos Sonoros Sintetizados</span>
+          <input type="checkbox" id="cfg-sound" checked style="width:18px; height:18px; accent-color:var(--accent-orange);" />
+        </label>
+        <label style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-panel); padding:10px 12px; border-radius:9px;">
+          <span>📐 Subdivisões da Grade Cartesiana</span>
+          <input type="checkbox" id="cfg-subgrid" checked style="width:18px; height:18px; accent-color:var(--accent-orange);" />
+        </label>
+        <label style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-panel); padding:10px 12px; border-radius:9px;">
+          <span>👻 Exibir Rastro do Disparo Anterior</span>
+          <input type="checkbox" id="cfg-ghost" checked style="width:18px; height:18px; accent-color:var(--accent-orange);" />
+        </label>
+      </div>
+      <button class="btn btn-primary" data-close-modal="modal-settings">Salvar e Fechar</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CRÉDITOS ==================== -->
+  <div id="modal-credits" class="modal-backdrop">
+    <div class="modal-card" style="max-width:520px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 class="font-display" style="font-size:1.35rem; color:var(--accent-cyan);">🎓 CRÉDITOS • SIMULAB</h3>
+        <button class="btn btn-sm" data-close-modal="modal-credits">✕</button>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-secondary); line-height:1.58;">
+        <strong>MATH FIGHT</strong> foi desenvolvido para a plataforma educacional <strong>SimuLab</strong> (Ensino Médio), integrando funções matemáticas reais, geometria destrutível e translação de pontos no plano cartesiano.
+      </p>
+      <ul style="padding-left:18px; font-size:0.82rem; color:var(--text-secondary); display:flex; flex-direction:column; gap:6px;">
+        <li><strong>Física & Terreno Destrutível:</strong> Malha cartesiana de alta resolução com atualização dinâmica de colisão, crateras persistentes e gravidade.</li>
+        <li><strong>Avaliador Matemático Seguro:</strong> Cálculo paramétrico determinístico sem uso de <code>eval()</code> e com proteção estrita de domínio.</li>
+        <li><strong>Translação de Coordenadas:</strong> Movimentação tática baseada em vetores de deslocamento <code>(ΔX, ΔY)</code>.</li>
+      </ul>
+      <button class="btn btn-primary" data-close-modal="modal-credits">Fechar</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PAUSA ==================== -->
+  <div id="modal-pause" class="modal-backdrop">
+    <div class="modal-card" style="max-width:380px; text-align:center;">
+      <h3 class="font-display" style="font-size:1.55rem; color:var(--accent-amber);">PARTIDA PAUSADA</h3>
+      <button class="btn btn-primary" id="btn-pause-resume">▶ Continuar Batalha</button>
+      <button class="btn" id="btn-pause-restart">↻ Reiniciar Arena</button>
+      <button class="btn" id="btn-pause-menu">🏠 Menu Principal</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FIM DE PARTIDA ==================== -->
+  <div id="modal-gameover" class="modal-backdrop">
+    <div class="modal-card" style="max-width:480px; text-align:center;">
+      <div class="brand-pill" style="margin:0 auto;">FIM DE COMBATE</div>
+      <h2 class="font-display" id="go-winner-title" style="font-size:1.95rem; color:var(--accent-amber);">JOGADOR 1 VENCEU!</h2>
+      <p id="go-summary-text" style="font-size:0.88rem; color:var(--text-secondary); line-height:1.5;"></p>
+      <div id="go-stats-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;"></div>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:6px;">
+        <button class="btn" id="btn-go-menu">Menu Principal</button>
+        <button class="btn btn-primary" id="btn-go-rematch">↻ Jogar Novamente</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. CONSTANTES DO PLANO CARTESIANO E PALETA DE JOGADORES
+       ========================================================================= */
+    const WORLD = {
+      xMin: -16,
+      xMax: 16,
+      yMin: -9,
+      yMax: 9,
+      width: 32,
+      height: 18,
+      playerRadius: 0.56,
+      maxHp: 100,
+      gravity: 16.5
+    };
+
+    const PLAYER_PALETTE = [
+      { color: '#ff690b', name: 'Jogador 1' },
+      { color: '#38bdf8', name: 'Jogador 2' },
+      { color: '#10b981', name: 'Jogador 3' },
+      { color: '#eab308', name: 'Jogador 4' }
+    ];
+
+    const appConfig = {
+      sound: true,
+      subgrid: true,
+      ghostTrail: true
+    };
+
+    function fmtNum(v, dec = 2) {
+      return Number(v).toFixed(dec);
+    }
+    function fmtSigned(v, dec = 2) {
+      const n = Number(v);
+      return n >= 0 ? `+ ${n.toFixed(dec)}` : `- ${Math.abs(n).toFixed(dec)}`;
+    }
+
+    /* =========================================================================
+       2. MOTOR DE ÁUDIO SINTETIZADO (WEB AUDIO API)
+       ========================================================================= */
+    const AudioEngine = {
+      ctx: null,
+      tone(freq, dur, type = 'sine', vol = 0.12, endFreq = null) {
+        if (!appConfig.sound) return;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      },
+      fire()      { this.tone(330, 0.22, 'triangle', 0.14, 790); },
+      move()      { this.tone(260, 0.16, 'sine', 0.12, 520); },
+      hitPlayer() { this.tone(175, 0.34, 'sawtooth', 0.18, 46); },
+      explode()   { this.tone(110, 0.28, 'square', 0.14, 38); },
+      fallLand()  { this.tone(140, 0.18, 'triangle', 0.13, 65); },
+      victory()   {
+        this.tone(440, 0.14, 'triangle', 0.14);
+        setTimeout(() => this.tone(554, 0.14, 'triangle', 0.14), 120);
+        setTimeout(() => this.tone(659, 0.28, 'triangle', 0.16), 240);
+      }
+    };
+
+    /* =========================================================================
+       3. DEFINIÇÃO DAS 7 MUNIÇÕES MATEMÁTICAS (COM PODER DE DESTRUIÇÃO)
+       ========================================================================= */
+    const AMMO_TYPES = [
+      {
+        id: 'quadratic',
+        name: 'Quadrática',
+        badge: 'x²',
+        damage: 32,
+        blastRadius: 1.50,
+        blastDepth: 1.05,
+        speed: 14.0,
+        params: [
+          {
+            key: 'a', label: 'A (Concavidade)', min: -0.35, max: 0.35, step: 0.01, def: -0.06,
+            tip: 'Alterar A modifica a concavidade (para cima se A > 0, para baixo se A < 0) e a abertura da parábola.'
+          },
+          {
+            key: 'b', label: 'B (Inclinação)', min: -3.0, max: 3.0, step: 0.05, def: 1.25,
+            tip: 'Alterar B influencia a inclinação inicial do disparo e desloca horizontalmente o vértice da parábola.'
+          },
+          {
+            key: 'c', label: 'C (Desloc. Vertical)', min: -4.0, max: 4.0, step: 0.1, def: 0.0,
+            tip: 'Alterar C desloca toda a parábola verticalmente no plano cartesiano.'
+          }
+        ],
+        formatFormula(p) {
+          return `y = ${fmtNum(p.a)}x² ${fmtSigned(p.b)}x ${fmtSigned(p.c)}`;
+        },
+        evaluate(dx, p) {
+          return p.a * dx * dx + p.b * dx + p.c;
+        }
+      },
+      {
+        id: 'linear',
+        name: 'Linear',
+        badge: 'ax+b',
+        damage: 28,
+        blastRadius: 1.15,
+        blastDepth: 1.0,
+        speed: 18.0,
+        params: [
+          {
+            key: 'a', label: 'A (Inclinação)', min: -2.5, max: 2.5, step: 0.05, def: 0.25,
+            tip: 'Alterar A (coeficiente angular) modifica a inclinação da reta: A > 0 sobe, A < 0 desce.'
+          },
+          {
+            key: 'b', label: 'B (Desloc. Vertical)', min: -4.0, max: 4.0, step: 0.1, def: 0.0,
+            tip: 'Alterar B (coeficiente linear) desloca a reta verticalmente sem alterar sua inclinação.'
+          }
+        ],
+        formatFormula(p) {
+          return `y = ${fmtNum(p.a)}x ${fmtSigned(p.b)}`;
+        },
+        evaluate(dx, p) {
+          return p.a * dx + p.b;
+        }
+      },
+      {
+        id: 'modular',
+        name: 'Modular',
+        badge: '|x-b|',
+        damage: 31,
+        blastRadius: 1.45,
+        blastDepth: 1.0,
+        speed: 14.5,
+        params: [
+          {
+            key: 'a', label: 'A (Abertura em V)', min: -2.0, max: 2.0, step: 0.05, def: -0.65,
+            tip: 'Alterar A define a inclinação dos dois ramos do V e se o vértice aponta para cima (A < 0) ou para baixo (A > 0).'
+          },
+          {
+            key: 'b', label: 'B (Vértice X)', min: 1.0, max: 22.0, step: 0.5, def: 8.0,
+            tip: 'Alterar B desloca horizontalmente o ponto de reflexão (vértice) da função modular.'
+          },
+          {
+            key: 'c', label: 'C (Desloc. Vertical)', min: -4.0, max: 4.0, step: 0.1, def: 0.0,
+            tip: 'Alterar C desloca toda a trajetória angular verticalmente.'
+          }
+        ],
+        formatFormula(p) {
+          return `y = ${fmtNum(p.a)}|x - ${fmtNum(p.b)}| ${fmtSigned(p.c)}`;
+        },
+        evaluate(dx, p) {
+          return p.a * Math.abs(dx - p.b) - p.a * Math.abs(p.b) + p.c;
+        }
+      },
+      {
+        id: 'cubic',
+        name: 'Cúbica',
+        badge: 'x³',
+        damage: 36,
+        blastRadius: 2.05,
+        blastDepth: 1.15,
+        speed: 12.8,
+        params: [
+          {
+            key: 'a', label: 'A (Cúbico / Inflexão)', min: -0.025, max: 0.025, step: 0.001, def: 0.004,
+            tip: 'Alterar A controla o crescimento cúbico e o ponto de inflexão; esta munição abre crateras amplas!'
+          },
+          {
+            key: 'b', label: 'B (Quadrático)', min: -0.35, max: 0.35, step: 0.01, def: -0.11,
+            tip: 'Alterar B ajusta a curvatura intermediária antes da inflexão cúbica.'
+          },
+          {
+            key: 'c', label: 'C (Linear)', min: -2.5, max: 2.5, step: 0.05, def: 0.95,
+            tip: 'Alterar C define a inclinação tangente na saída do disparo.'
+          },
+          {
+            key: 'd', label: 'D (Desloc. Vertical)', min: -4.0, max: 4.0, step: 0.1, def: 0.0,
+            tip: 'Alterar D desloca verticalmente toda a curva cúbica.'
+          }
+        ],
+        formatFormula(p) {
+          return `y = ${fmtNum(p.a, 3)}x³ ${fmtSigned(p.b)}x² ${fmtSigned(p.c)}x ${fmtSigned(p.d)}`;
+        },
+        evaluate(dx, p) {
+          return p.a * dx * dx * dx + p.b * dx * dx + p.c * dx + p.d;
+        }
+      },
+      {
+        id: 'trigonometric',
+        name: 'Trigonométrica',
+        badge: 'sen(x)',
+        damage: 30,
+        blastRadius: 1.35,
+        blastDepth: 1.0,
+        speed: 14.0,
+        params: [
+          {
+            key: 'a', label: 'A (Amplitude)', min: -4.5, max: 4.5, step: 0.1, def: 2.0,
+            tip: 'Alterar A modifica a amplitude da onda senoidal (altura máxima dos picos e vales).'
+          },
+          {
+            key: 'b', label: 'B (Frequência)', min: 0.15, max: 2.2, step: 0.05, def: 0.65,
+            tip: 'Alterar B altera a frequência angular: valores maiores comprimem o período da onda.'
+          },
+          {
+            key: 'c', label: 'C (Desloc. Vertical)', min: -4.0, max: 4.0, step: 0.1, def: 0.0,
+            tip: 'Alterar C desloca o eixo central da oscilação senoidal para cima ou para baixo.'
+          }
+        ],
+        formatFormula(p) {
+          return `y = ${fmtNum(p.a)} · sen(${fmtNum(p.b)}x) ${fmtSigned(p.c)}`;
+        },
+        evaluate(dx, p) {
+          return p.a * Math.sin(p.b * dx) + p.c;
+        }
+      },
+      {
+        id: 'exponential',
+        name: 'Exponencial',
+        badge: 'bˣ',
+        damage: 35,
+        blastRadius: 1.65,
+        blastDepth: 1.45,
+        speed: 14.5,
+        params: [
+          {
+            key: 'a', label: 'A (Escala)', min: -2.5, max: 2.5, step: 0.05, def: 0.35,
+            tip: 'Alterar A determina o sentido e a intensidade inicial; abre crateras profundas no terreno!'
+          },
+          {
+            key: 'b', label: 'B (Base > 0)', min: 0.70, max: 1.40, step: 0.01, def: 1.18,
+            tip: 'Alterar B muda a base da potência: B > 1 acelera o crescimento; 0 < B < 1 suaviza a curva.'
+          },
+          {
+            key: 'c', label: 'C (Desloc. Vertical)', min: -4.0, max: 4.0, step: 0.1, def: 0.0,
+            tip: 'Alterar C desloca a assíntota horizontal e toda a curva verticalmente.'
+          }
+        ],
+        formatFormula(p) {
+          return `y = ${fmtNum(p.a)} · (${fmtNum(p.b)}ˣ - 1) ${fmtSigned(p.c)}`;
+        },
+        evaluate(dx, p) {
+          if (p.b <= 0) return NaN;
+          return p.a * (Math.pow(p.b, dx) - 1) + p.c;
+        }
+      },
+      {
+        id: 'logarithmic',
+        name: 'Logarítmica',
+        badge: 'log_b(x)',
+        damage: 33,
+        blastRadius: 1.30,
+        blastDepth: 1.05,
+        speed: 15.0,
+        params: [
+          {
+            key: 'a', label: 'A (Fator)', min: -4.5, max: 4.5, step: 0.1, def: 2.2,
+            tip: 'Alterar A estica verticalmente a curva logarítmica ou inverte seu crescimento se A < 0.'
+          },
+          {
+            key: 'b', label: 'B (Base > 1)', min: 1.2, max: 5.0, step: 0.1, def: 2.0,
+            tip: 'Alterar B modifica a base do logaritmo: bases menores produzem crescimento vertical mais rápido.'
+          },
+          {
+            key: 'c', label: 'C (Desloc. Vertical)', min: -4.0, max: 4.0, step: 0.1, def: 0.0,
+            tip: 'Alterar C desloca toda a curva logarítmica verticalmente.'
+          }
+        ],
+        formatFormula(p) {
+          return `y = ${fmtNum(p.a)} · log_${fmtNum(p.b, 1)}(x + 1) ${fmtSigned(p.c)}`;
+        },
+        evaluate(dx, p) {
+          if (p.b <= 0 || Math.abs(p.b - 1) < 0.01 || dx + 1 <= 0) return NaN;
+          return p.a * (Math.log(dx + 1) / Math.log(p.b)) + p.c;
+        }
+      }
+    ];
+
+    /* =========================================================================
+       4. CONFIGURAÇÕES DE ARENAS COM TERRENO DESTRUTÍVEL
+       ========================================================================= */
+    const ARENAS = [
+      {
+        id: 'classic',
+        name: 'Plano Cartesiano Clássico',
+        desc: 'Solo contínuo com muralha central destrutível e plataformas laterais elevadas. Abra túneis ou derrube o suporte dos rivais!',
+        spawns: [
+          { x: -12.0, y: -4.2 },
+          { x:  12.0, y: -4.2 },
+          { x:  -5.2, y:  3.8 },
+          { x:   5.2, y:  3.8 }
+        ],
+        shapes: [
+          // Solo base esquerdo e direito
+          { type: 'rect', x: -16.0, y: -9.0, w: 32.0, h: 3.4 },
+          // Muralha central destrutível
+          { type: 'rect', x: -1.1, y: -5.6, w: 2.2, h: 7.4 },
+          // Plataformas suspensas
+          { type: 'rect', x: -7.2, y: 1.8, w: 4.0, h: 1.2 },
+          { type: 'rect', x:  3.2, y: 1.8, w: 4.0, h: 1.2 }
+        ]
+      },
+      {
+        id: 'bridges',
+        name: 'Pontes sobre o Abismo',
+        desc: 'Plataformas conectadas por pontes estreitas sobre o vazio inferior. Destruir o chão abaixo do adversário provoca queda fatal!',
+        spawns: [
+          { x: -12.2, y: -1.2 },
+          { x:  12.2, y: -1.2 },
+          { x:  -4.8, y:  2.8 },
+          { x:   4.8, y:  2.8 }
+        ],
+        shapes: [
+          // Ilhas principais
+          { type: 'rect', x: -15.2, y: -4.5, w: 6.2, h: 2.2 },
+          { type: 'rect', x:   9.0, y: -4.5, w: 6.2, h: 2.2 },
+          // Ponte central fina
+          { type: 'rect', x:  -9.0, y: -3.5, w: 18.0, h: 1.1 },
+          // Ilhas superiores
+          { type: 'rect', x:  -6.8, y:  1.2, w: 4.2, h: 1.1 },
+          { type: 'rect', x:   2.6, y:  1.2, w: 4.2, h: 1.1 }
+        ]
+      },
+      {
+        id: 'canyon',
+        name: 'Cânion Escalonado',
+        desc: 'Degraus assimétricos com bloqueios aéreos esféricos. Use translações (ΔX, ΔY) para buscar ângulos limpos.',
+        spawns: [
+          { x: -12.5, y: -5.4 },
+          { x:  12.5, y:  2.8 },
+          { x: -11.5, y:  2.8 },
+          { x:  11.5, y: -5.4 }
+        ],
+        shapes: [
+          { type: 'rect', x: -16.0, y: -9.0, w: 14.5, h: 2.6 },
+          { type: 'rect', x:   1.5, y: -9.0, w: 14.5, h: 2.6 },
+          { type: 'rect', x: -14.5, y:  0.8, w: 5.5, h: 1.3 },
+          { type: 'rect', x:   9.0, y:  0.8, w: 5.5, h: 1.3 },
+          { type: 'circle', cx:  0.0, cy:  0.5, r: 2.1 },
+          { type: 'circle', cx: -4.8, cy: -3.2, r: 1.4 },
+          { type: 'circle', cx:  4.8, cy: -3.2, r: 1.4 }
+        ]
+      },
+      {
+        id: 'fortress',
+        name: 'Bunkers Geométricos',
+        desc: 'Cúpulas protetoras abrigam os combatentes. Escave crateras sucessivas com funções cúbicas ou exponenciais!',
+        spawns: [
+          { x: -11.5, y: -4.8 },
+          { x:  11.5, y: -4.8 },
+          { x:  -4.2, y: -4.8 },
+          { x:   4.2, y: -4.8 }
+        ],
+        shapes: [
+          { type: 'rect', x: -16.0, y: -9.0, w: 32.0, h: 3.0 },
+          // Tetos dos bunkers
+          { type: 'rect', x: -13.8, y: -2.5, w: 4.8, h: 1.1 },
+          { type: 'rect', x:  -8.4, y: -6.0, w: 1.2, h: 4.6 },
+          { type: 'rect', x:   9.0, y: -2.5, w: 4.8, h: 1.1 },
+          { type: 'rect', x:   7.2, y: -6.0, w: 1.2, h: 4.6 },
+          // Pilar central
+          { type: 'circle', cx: 0.0, cy: 1.8, r: 2.2 }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       5. SISTEMA DE TERRENO DESTRUTÍVEL (MALHA FÍSICA + TEXTURA CACHEADA)
+       ========================================================================= */
+    const TerrainSystem = {
+      CPU: 20, // 20 células por unidade cartesiana (640 x 360)
+      GW: 640,
+      GH: 360,
+      grid: null,
+      offCanvas: null,
+      offCtx: null,
+
+      init() {
+        this.grid = new Uint8Array(this.GW * this.GH);
+        this.offCanvas = document.createElement('canvas');
+        this.offCanvas.width = this.GW;
+        this.offCanvas.height = this.GH;
+        this.offCtx = this.offCanvas.getContext('2d');
+      },
+
+      worldToGrid(wx, wy) {
+        const gx = Math.floor((wx - WORLD.xMin) * this.CPU);
+        const gy = Math.floor((WORLD.yMax - wy) * this.CPU);
+        return { gx, gy };
+      },
+
+      gridToWorld(gx, gy) {
+        const wx = WORLD.xMin + (gx + 0.5) / this.CPU;
+        const wy = WORLD.yMax - (gy + 0.5) / this.CPU;
+        return { wx, wy };
+      },
+
+      buildFromArena(arena) {
+        if (!this.grid) this.init();
+        this.grid.fill(0);
+
+        // Preenche geometria inicial da arena na malha física
+        arena.shapes.forEach(sh => {
+          if (sh.type === 'rect') {
+            const x0 = Math.max(0, Math.floor((sh.x - WORLD.xMin) * this.CPU));
+            const x1 = Math.min(this.GW - 1, Math.ceil((sh.x + sh.w - WORLD.xMin) * this.CPU));
+            const y0 = Math.max(0, Math.floor((WORLD.yMax - (sh.y + sh.h)) * this.CPU));
+            const y1 = Math.min(this.GH - 1, Math.ceil((WORLD.yMax - sh.y) * this.CPU));
+            for (let gy = y0; gy <= y1; gy++) {
+              const rowOffset = gy * this.GW;
+              for (let gx = x0; gx <= x1; gx++) {
+                this.grid[rowOffset + gx] = 1;
+              }
+            }
+          } else if (sh.type === 'circle') {
+            const cxG = (sh.cx - WORLD.xMin) * this.CPU;
+            const cyG = (WORLD.yMax - sh.cy) * this.CPU;
+            const rG = sh.r * this.CPU;
+            const rSq = rG * rG;
+            const x0 = Math.max(0, Math.floor(cxG - rG));
+            const x1 = Math.min(this.GW - 1, Math.ceil(cxG + rG));
+            const y0 = Math.max(0, Math.floor(cyG - rG));
+            const y1 = Math.min(this.GH - 1, Math.ceil(cyG + rG));
+            for (let gy = y0; gy <= y1; gy++) {
+              const dy = gy - cyG;
+              const rowOffset = gy * this.GW;
+              for (let gx = x0; gx <= x1; gx++) {
+                const dx = gx - cxG;
+                if (dx * dx + dy * dy <= rSq) {
+                  this.grid[rowOffset + gx] = 1;
+                }
+              }
+            }
+          }
+        });
+
+        this.rebuildVisualCanvas();
+      },
+
+      /**
+       * Renderiza a textura completa do terreno intacto no canvas offscreen.
+       */
+      rebuildVisualCanvas() {
+        const ctx = this.offCtx;
+        ctx.clearRect(0, 0, this.GW, this.GH);
+        const img = ctx.createImageData(this.GW, this.GH);
+        const data = img.data;
+
+        for (let gy = 0; gy < this.GH; gy++) {
+          const row = gy * this.GW;
+          for (let gx = 0; gx < this.GW; gx++) {
+            const idx = row + gx;
+            if (this.grid[idx] === 0) continue;
+
+            // Detecta borda superior ou contorno exposto para iluminar
+            const topEmpty = gy === 0 || this.grid[idx - this.GW] === 0;
+            const botEmpty = gy === this.GH - 1 || this.grid[idx + this.GW] === 0;
+            const leftEmpty = gx === 0 || this.grid[idx - 1] === 0;
+            const rightEmpty = gx === this.GW - 1 || this.grid[idx + 1] === 0;
+
+            const p = idx * 4;
+            if (topEmpty) {
+              // Crosta superior ciano-esmeralda tecnológica
+              data[p] = 56; data[p + 1] = 189; data[p + 2] = 248; data[p + 3] = 255;
+            } else if (botEmpty || leftEmpty || rightEmpty) {
+              data[p] = 71; data[p + 1] = 95; data[p + 2] = 135; data[p + 3] = 255;
+            } else {
+              // Interior texturizado com micro-grade
+              const checker = ((Math.floor(gx / 5) + Math.floor(gy / 5)) % 2 === 0);
+              data[p]     = checker ? 30 : 25;
+              data[p + 1] = checker ? 43 : 36;
+              data[p + 2] = checker ? 68 : 58;
+              data[p + 3] = 255;
+            }
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      },
+
+      isSolidAt(wx, wy) {
+        if (wx < WORLD.xMin || wx > WORLD.xMax || wy < WORLD.yMin || wy > WORLD.yMax) {
+          return false;
+        }
+        const { gx, gy } = this.worldToGrid(wx, wy);
+        if (gx < 0 || gx >= this.GW || gy < 0 || gy >= this.GH) return false;
+        return this.grid[gy * this.GW + gx] === 1;
+      },
+
+      /**
+       * Verifica se um círculo de centro (wx, wy) e raio r colide com terreno sólido.
+       */
+      circleHitsTerrain(wx, wy, r) {
+        const samples = 12;
+        if (this.isSolidAt(wx, wy)) return true;
+        for (let i = 0; i < samples; i++) {
+          const ang = (i / samples) * Math.PI * 2;
+          if (this.isSolidAt(wx + Math.cos(ang) * r * 0.85, wy + Math.sin(ang) * r * 0.85)) {
+            return true;
+          }
+        }
+        return false;
+      },
+
+      /**
+       * Verifica se há terreno sólido logo abaixo dos pés do personagem.
+       */
+      hasGroundSupport(wx, wy, radius) {
+        const footY = wy - radius - 0.06;
+        return (
+          this.isSolidAt(wx, footY) ||
+          this.isSolidAt(wx - radius * 0.55, footY) ||
+          this.isSolidAt(wx + radius * 0.55, footY)
+        );
+      },
+
+      /**
+       * Escava fisicamente uma cratera no terreno e atualiza o visual.
+       */
+      carveCrater(wx, wy, radiusWorld, depthScale = 1.0) {
+        const cxG = (wx - WORLD.xMin) * this.CPU;
+        const cyG = (WORLD.yMax - wy) * this.CPU;
+        const rxG = radiusWorld * this.CPU;
+        const ryG = radiusWorld * depthScale * this.CPU;
+
+        const x0 = Math.max(0, Math.floor(cxG - rxG - 2));
+        const x1 = Math.min(this.GW - 1, Math.ceil(cxG + rxG + 2));
+        const y0 = Math.max(0, Math.floor(cyG - ryG - 2));
+        const y1 = Math.min(this.GH - 1, Math.ceil(cyG + ryG + 2));
+
+        let removedCells = 0;
+        for (let gy = y0; gy <= y1; gy++) {
+          const ny = (gy - cyG) / ryG;
+          const row = gy * this.GW;
+          for (let gx = x0; gx <= x1; gx++) {
+            const nx = (gx - cxG) / rxG;
+            if (nx * nx + ny * ny <= 1.0) {
+              if (this.grid[row + gx] === 1) {
+                this.grid[row + gx] = 0;
+                removedCells++;
+              }
+            }
+          }
+        }
+
+        if (removedCells > 0) {
+          this.rebuildVisualCanvas();
+          // Desenha borda chamuscada sutil ao redor da cratera
+          const ctx = this.offCtx;
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-atop';
+          ctx.strokeStyle = 'rgba(255, 105, 11, 0.7)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(cxG, cyG, rxG + 1, ryG + 1, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        return removedCells;
+      }
+    };
+
+    /* =========================================================================
+       6. MOTOR MATEMÁTICO DE TRAJETÓRIA & VALIDAÇÃO DE REPOSICIONAMENTO
+       ========================================================================= */
+    const TrajectoryEngine = {
+      computeTrajectory(shooter, ammo, params, dir, players) {
+        const points = [];
+        const stepDx = 0.04;
+        const maxDx = 34;
+        let prevPt = null;
+        let totalArc = 0;
+        let hitResult = { type: 'out_of_bounds', point: null, targetPlayer: null };
+
+        for (let dx = 0; dx <= maxDx; dx += stepDx) {
+          const localY = ammo.evaluate(dx, params);
+          if (!Number.isFinite(localY) || Math.abs(localY) > 65) {
+            hitResult = {
+              type: 'domain_limit',
+              point: prevPt || { x: shooter.x, y: shooter.y, arc: 0 },
+              targetPlayer: null
+            };
+            break;
+          }
+
+          const wx = shooter.x + dir * dx;
+          const wy = shooter.y + localY;
+
+          if (prevPt) {
+            totalArc += Math.hypot(wx - prevPt.x, wy - prevPt.y);
+          }
+          const pt = { x: wx, y: wy, dx, arc: totalArc };
+
+          // 1. Limites da arena
+          if (wx < WORLD.xMin || wx > WORLD.xMax || wy < WORLD.yMin || wy > WORLD.yMax) {
+            points.push(pt);
+            hitResult = { type: 'out_of_bounds', point: pt, targetPlayer: null };
+            break;
+          }
+
+          // 2. Colisão com terreno destrutível (ignora os primeiros 0.45u para permitir tiros rentes ao chão)
+          if (totalArc > 0.45 && TerrainSystem.isSolidAt(wx, wy)) {
+            points.push(pt);
+            hitResult = { type: 'terrain', point: pt, targetPlayer: null };
+            break;
+          }
+
+          // 3. Colisão com jogadores
+          let hitPlayer = null;
+          for (const pl of players) {
+            if (!pl.alive) continue;
+            if (pl.id === shooter.id && totalArc < 0.95) continue;
+            const dist = Math.hypot(wx - pl.x, wy - pl.y);
+            if (dist <= WORLD.playerRadius) {
+              hitPlayer = pl;
+              break;
+            }
+          }
+
+          points.push(pt);
+          prevPt = pt;
+
+          if (hitPlayer) {
+            hitResult = { type: 'player', point: pt, targetPlayer: hitPlayer };
+            break;
+          }
+        }
+
+        if (!hitResult.point && points.length > 0) {
+          hitResult.point = points[points.length - 1];
+        }
+
+        return { points, hitResult, totalArc };
+      },
+
+      sampleAtArc(points, targetArc) {
+        if (points.length === 0) return { x: 0, y: 0 };
+        if (targetArc <= 0) return points[0];
+        const last = points[points.length - 1];
+        if (targetArc >= last.arc) return last;
+
+        let lo = 0, hi = points.length - 1;
+        while (lo < hi - 1) {
+          const mid = (lo + hi) >> 1;
+          if (points[mid].arc <= targetArc) lo = mid;
+          else hi = mid;
+        }
+        const p0 = points[lo];
+        const p1 = points[hi];
+        const span = Math.max(1e-6, p1.arc - p0.arc);
+        const t = (targetArc - p0.arc) / span;
+        return {
+          x: p0.x + (p1.x - p0.x) * t,
+          y: p0.y + (p1.y - p0.y) * t
+        };
+      },
+
+      /**
+       * Valida o reposicionamento matemático P' = (X + ΔX, Y + ΔY).
+       */
+      validateReposition(player, dx, dy, maxDist, allPlayers) {
+        const nx = Number((player.x + dx).toFixed(2));
+        const ny = Number((player.y + dy).toFixed(2));
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 0.05) {
+          return { valid: false, nx, ny, dist, reason: 'Defina ΔX e/ou ΔY diferente de zero.' };
+        }
+        if (dist > maxDist + 1e-6) {
+          return {
+            valid: false, nx, ny, dist,
+            reason: `Distância ${dist.toFixed(1)}u excede o limite de ${maxDist.toFixed(1)}u.`
+          };
+        }
+        if (
+          nx < WORLD.xMin + WORLD.playerRadius ||
+          nx > WORLD.xMax - WORLD.playerRadius ||
+          ny < WORLD.yMin + WORLD.playerRadius ||
+          ny > WORLD.yMax - WORLD.playerRadius
+        ) {
+          return { valid: false, nx, ny, dist, reason: 'Nova coordenada fora dos limites da arena.' };
+        }
+
+        // Verifica se o destino colide com terreno sólido
+        if (TerrainSystem.circleHitsTerrain(nx, ny, WORLD.playerRadius * 0.85)) {
+          return { valid: false, nx, ny, dist, reason: 'Destino bloqueado por terreno sólido.' };
+        }
+
+        // Verifica se o segmento de deslocamento atravessa uma parede sólida
+        const steps = Math.ceil(dist * 10);
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const sx = player.x + dx * t;
+          const sy = player.y + dy * t;
+          if (TerrainSystem.isSolidAt(sx, sy)) {
+            return { valid: false, nx, ny, dist, reason: 'Trajeto atravessa obstáculo sólido.' };
+          }
+        }
+
+        // Verifica sobreposição direta com outro jogador vivo
+        for (const other of allPlayers) {
+          if (!other.alive || other.id === player.id) continue;
+          if (Math.hypot(nx - other.x, ny - other.y) < WORLD.playerRadius * 1.9) {
+            return { valid: false, nx, ny, dist, reason: 'Posição ocupada por outro combatente.' };
+          }
+        }
+
+        return { valid: true, nx, ny, dist, reason: `Deslocamento válido (${dist.toFixed(1)}u).` };
+      }
+    };
+
+    /* =========================================================================
+       7. INTELIGÊNCIA ARTIFICIAL (COM REPOSICIONAMENTO E DESTRUIÇÃO TÁTICA)
+       ========================================================================= */
+    const AIEngine = {
+      planTurn(aiPlayer, allPlayers, difficulty, moveLimit) {
+        const enemies = allPlayers.filter(p => p.alive && p.id !== aiPlayer.id);
+        const target = enemies[Math.floor(Math.random() * enemies.length)];
+
+        // 1. Avalia se vale a pena se reposicionar primeiro (45% de chance se obstruído ou aleatório)
+        let movePlan = null;
+        const candidateMoves = [
+          { dx:  2.5, dy: 0.0 },
+          { dx: -2.5, dy: 0.0 },
+          { dx:  2.0, dy: 2.0 },
+          { dx: -2.0, dy: 2.0 },
+          { dx:  3.0, dy: 1.0 },
+          { dx: -3.0, dy: 1.0 }
+        ];
+        if (Math.random() < 0.45) {
+          const shuffled = candidateMoves.sort(() => Math.random() - 0.5);
+          for (const mv of shuffled) {
+            const check = TrajectoryEngine.validateReposition(aiPlayer, mv.dx, mv.dy, moveLimit, allPlayers);
+            if (check.valid && TerrainSystem.hasGroundSupport(check.nx, check.ny, WORLD.playerRadius)) {
+              movePlan = mv;
+              break;
+            }
+          }
+        }
+
+        return { target, movePlan };
+      },
+
+      chooseShot(aiPlayer, allPlayers, difficulty, preferredTarget) {
+        const enemies = allPlayers.filter(p => p.alive && p.id !== aiPlayer.id);
+        const target = (preferredTarget && preferredTarget.alive)
+          ? preferredTarget
+          : enemies[Math.floor(Math.random() * enemies.length)];
+
+        const dir = target.x >= aiPlayer.x ? 1 : -1;
+        const candidateAmmos = ['quadratic', 'cubic', 'linear', 'trigonometric', 'exponential', 'modular'];
+        let bestChoice = null;
+        let bestScore = Infinity;
+
+        for (let attempt = 0; attempt < 110; attempt++) {
+          const ammoId = candidateAmmos[attempt % candidateAmmos.length];
+          const ammo = AMMO_TYPES.find(a => a.id === ammoId);
+          const params = {};
+
+          ammo.params.forEach(pm => {
+            if (pm.key === 'c' || pm.key === 'd') {
+              params[pm.key] = 0;
+            } else {
+              const r = pm.min + Math.random() * (pm.max - pm.min);
+              params[pm.key] = Math.round(r / pm.step) * pm.step;
+            }
+          });
+
+          const sim = TrajectoryEngine.computeTrajectory(aiPlayer, ammo, params, dir, allPlayers);
+          if (sim.hitResult.type === 'player' && sim.hitResult.targetPlayer?.id === target.id) {
+            bestChoice = { ammoId, params, dir };
+            bestScore = 0;
+            break;
+          }
+
+          // Pontua proximidade ao alvo (incluindo impacto no terreno bem próximo ao alvo para causar dano de explosão/cratera)
+          if (sim.hitResult.point) {
+            const imp = sim.hitResult.point;
+            const dImpact = Math.hypot(imp.x - target.x, imp.y - target.y);
+            if (dImpact < bestScore) {
+              bestScore = dImpact;
+              bestChoice = { ammoId, params: { ...params }, dir };
+            }
+          }
+        }
+
+        if (!bestChoice) {
+          const quad = AMMO_TYPES[0];
+          const defParams = {};
+          quad.params.forEach(p => defParams[p.key] = p.def);
+          return { ammoId: 'quadratic', params: defParams, dir };
+        }
+
+        const noiseScale = difficulty === 'easy' ? 0.15 : (difficulty === 'medium' ? 0.07 : 0.02);
+        const ammo = AMMO_TYPES.find(a => a.id === bestChoice.ammoId);
+        ammo.params.forEach(pm => {
+          if (pm.key === 'c' || pm.key === 'd') return;
+          const span = pm.max - pm.min;
+          const jitter = (Math.random() * 2 - 1) * span * noiseScale;
+          const raw = Math.max(pm.min, Math.min(pm.max, bestChoice.params[pm.key] + jitter));
+          bestChoice.params[pm.key] = Number((Math.round(raw / pm.step) * pm.step).toFixed(3));
+        });
+
+        return bestChoice;
+      }
+    };
+
+    /* =========================================================================
+       8. ESTADO GLOBAL DA PARTIDA & RENDERIZADOR CANVAS 2D
+       ========================================================================= */
+    const GameState = {
+      mode: 'pve',
+      playerCount: 2,
+      aiDifficulty: 'medium',
+      moveLimit: 4.0,
+      arenaId: 'classic',
+      slots: [
+        { name: 'Jogador 1', isAI: false },
+        { name: 'IA Gauss', isAI: true },
+        { name: 'IA Euler', isAI: true },
+        { name: 'IA Noether', isAI: true }
+      ],
+
+      active: false,
+      paused: false,
+      phase: 'aiming', // 'aiming', 'firing', 'settling', 'ai_thinking', 'gameover'
+      players: [],
+      turnIndex: 0,
+      turnNumber: 1,
+
+      movedThisTurn: false,
+      deltaX: 0,
+      deltaY: 0,
+      repoValidation: null,
+
+      selectedAmmoId: 'quadratic',
+      paramValues: {},
+      fireDir: 1,
+
+      currentPreview: null,
+      lastGhostTrajectory: null,
+      projectileAnim: null,
+      particles: [],
+      explosions: [],
+      floatingTexts: [],
+      aiTimer: null
+    };
+
+    const BattleRenderer = {
+      canvas: null,
+      ctx: null,
+      width: 960,
+      height: 540,
+
+      init() {
+        this.canvas = document.getElementById('battle-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        window.addEventListener('resize', () => this.resize());
+
+        this.canvas.addEventListener('mousemove', (e) => {
+          if (!GameState.active) return;
+          const rect = this.canvas.getBoundingClientRect();
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+          const w = this.screenToWorld(sx, sy);
+          document.getElementById('cursor-coords-readout').textContent =
+            `Cursor: (${w.x.toFixed(1)}, ${w.y.toFixed(1)})`;
+        });
+      },
+
+      resize() {
+        const stage = document.getElementById('canvas-stage');
+        if (!stage) return;
+        const pad = 12;
+        const availW = Math.max(320, stage.clientWidth - pad);
+        const availH = Math.max(220, stage.clientHeight - pad);
+
+        const aspect = 16 / 9;
+        let w = availW;
+        let h = w / aspect;
+        if (h > availH) {
+          h = availH;
+          w = h * aspect;
+        }
+        this.width = Math.floor(w);
+        this.height = Math.floor(h);
+        this.canvas.width = this.width;
+        this.canvas.height = this.height;
+      },
+
+      worldToScreen(wx, wy) {
+        const sx = ((wx - WORLD.xMin) / WORLD.width) * this.width;
+        const sy = ((WORLD.yMax - wy) / WORLD.height) * this.height;
+        return { x: sx, y: sy };
+      },
+
+      screenToWorld(sx, sy) {
+        const wx = WORLD.xMin + (sx / this.width) * WORLD.width;
+        const wy = WORLD.yMax - (sy / this.height) * WORLD.height;
+        return { x: wx, y: wy };
+      },
+
+      unitToPx(u) {
+        return (u / WORLD.width) * this.width;
+      },
+
+      render(dt) {
+        if (!GameState.active) return;
+        const ctx = this.ctx;
+        const W = this.width;
+        const H = this.height;
+
+        ctx.fillStyle = '#080e1c';
+        ctx.fillRect(0, 0, W, H);
+
+        this.drawCartesianGrid(ctx, W, H);
+
+        // Desenha o terreno destrutível cacheado
+        if (TerrainSystem.offCanvas) {
+          ctx.drawImage(TerrainSystem.offCanvas, 0, 0, W, H);
+        }
+
+        // Rastro do disparo anterior
+        if (appConfig.ghostTrail && GameState.lastGhostTrajectory) {
+          this.drawPath(ctx, GameState.lastGhostTrajectory.points, GameState.lastGhostTrajectory.color, 0.24, [4, 6], 1.8);
+        }
+
+        // Pré-visualização de Reposicionamento (ΔX, ΔY)
+        if (GameState.phase === 'aiming' && !GameState.movedThisTurn && (GameState.deltaX !== 0 || GameState.deltaY !== 0)) {
+          this.drawRepositionPreview(ctx);
+        }
+
+        // Pré-visualização da Trajetória de Disparo
+        if (GameState.phase === 'aiming' && GameState.currentPreview) {
+          const shooter = GameState.players[GameState.turnIndex];
+          const ammo = AMMO_TYPES.find(a => a.id === GameState.selectedAmmoId) || AMMO_TYPES[0];
+          const prev = GameState.currentPreview;
+          this.drawPath(ctx, prev.points, shooter.color, 0.92, [7, 5], 2.5);
+
+          if (prev.hitResult && prev.hitResult.point) {
+            const ep = this.worldToScreen(prev.hitResult.point.x, prev.hitResult.point.y);
+            ctx.save();
+            ctx.strokeStyle = prev.hitResult.type === 'player' ? '#f43f5e' : shooter.color;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(ep.x, ep.y, 6, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Círculo tracejado indicando o raio da cratera/explosão
+            if (prev.hitResult.type === 'terrain' || prev.hitResult.type === 'player') {
+              ctx.setLineDash([3, 3]);
+              ctx.globalAlpha = 0.55;
+              ctx.beginPath();
+              ctx.ellipse(
+                ep.x, ep.y,
+                this.unitToPx(ammo.blastRadius),
+                this.unitToPx(ammo.blastRadius * ammo.blastDepth),
+                0, 0, Math.PI * 2
+              );
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
+        // Projétil em movimento
+        if (GameState.phase === 'firing' && GameState.projectileAnim) {
+          const anim = GameState.projectileAnim;
+          const shooter = GameState.players[GameState.turnIndex];
+          this.drawPath(ctx, anim.traveledPoints, shooter.color, 0.96, [], 3.2);
+
+          const curPos = this.worldToScreen(anim.currentPos.x, anim.currentPos.y);
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = shooter.color;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(curPos.x, curPos.y, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        this.drawPlayers(ctx);
+        this.updateAndDrawEffects(ctx, dt);
+      },
+
+      drawRepositionPreview(ctx) {
+        const pl = GameState.players[GameState.turnIndex];
+        const val = GameState.repoValidation;
+        if (!pl || !val) return;
+
+        const p0 = this.worldToScreen(pl.x, pl.y);
+        const p1 = this.worldToScreen(val.nx, val.ny);
+        const rPx = this.unitToPx(WORLD.playerRadius);
+        const color = val.valid ? '#38bdf8' : '#f43f5e';
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        // Fantasma na posição de destino P'
+        ctx.setLineDash([]);
+        ctx.fillStyle = val.valid ? 'rgba(56, 189, 248, 0.22)' : 'rgba(244, 63, 94, 0.22)';
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, rPx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.fillText(`P'(${val.nx.toFixed(1)}, ${val.ny.toFixed(1)})`, p1.x, p1.y - rPx - 6);
+        ctx.restore();
+      },
+
+      drawCartesianGrid(ctx, W, H) {
+        ctx.save();
+        if (appConfig.subgrid) {
+          ctx.strokeStyle = 'rgba(51, 65, 85, 0.20)';
+          ctx.lineWidth = 1;
+          for (let x = WORLD.xMin; x <= WORLD.xMax; x += 0.5) {
+            const sx = this.worldToScreen(x, 0).x;
+            ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
+          }
+          for (let y = WORLD.yMin; y <= WORLD.yMax; y += 0.5) {
+            const sy = this.worldToScreen(0, y).y;
+            ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke();
+          }
+        }
+
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.40)';
+        ctx.lineWidth = 1;
+        for (let x = WORLD.xMin; x <= WORLD.xMax; x += 1) {
+          const sx = this.worldToScreen(x, 0).x;
+          ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
+        }
+        for (let y = WORLD.yMin; y <= WORLD.yMax; y += 1) {
+          const sy = this.worldToScreen(0, y).y;
+          ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke();
+        }
+
+        const origin = this.worldToScreen(0, 0);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, origin.y); ctx.lineTo(W, origin.y);
+        ctx.moveTo(origin.x, 0); ctx.lineTo(origin.x, H);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        for (let x = -14; x <= 14; x += 2) {
+          if (x === 0) continue;
+          const pt = this.worldToScreen(x, 0);
+          ctx.fillText(String(x), pt.x, Math.min(H - 6, Math.max(12, origin.y + 13)));
+        }
+        ctx.textAlign = 'right';
+        for (let y = -8; y <= 8; y += 2) {
+          if (y === 0) continue;
+          const pt = this.worldToScreen(0, y);
+          ctx.fillText(String(y), Math.max(20, origin.x - 6), pt.y + 3);
+        }
+        ctx.fillText('0', origin.x - 5, origin.y + 12);
+        ctx.restore();
+      },
+
+      drawPath(ctx, points, color, alpha, dashPattern, lineWidth) {
+        if (!points || points.length < 2) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = lineWidth;
+        ctx.setLineDash(dashPattern);
+        ctx.beginPath();
+        const p0 = this.worldToScreen(points[0].x, points[0].y);
+        ctx.moveTo(p0.x, p0.y);
+        for (let i = 1; i < points.length; i++) {
+          const pt = this.worldToScreen(points[i].x, points[i].y);
+          ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      },
+
+      drawPlayers(ctx) {
+        const activePl = GameState.players[GameState.turnIndex];
+        const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.12;
+
+        GameState.players.forEach(pl => {
+          if (!pl.alive) return;
+          const pos = this.worldToScreen(pl.x, pl.y);
+          const rPx = this.unitToPx(WORLD.playerRadius);
+
+          ctx.save();
+          if (activePl && activePl.id === pl.id) {
+            ctx.strokeStyle = pl.color;
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.65;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, rPx * 1.45 * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+
+          // Corpo geométrico simétrico
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = pl.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, rPx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = pl.color;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, rPx * 0.44, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Seta de direção de disparo no jogador ativo
+          if (activePl && activePl.id === pl.id && GameState.phase === 'aiming') {
+            const dirX = pos.x + GameState.fireDir * (rPx + 11);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(pos.x + GameState.fireDir * rPx, pos.y);
+            ctx.lineTo(dirX, pos.y);
+            ctx.lineTo(dirX - GameState.fireDir * 5, pos.y - 4);
+            ctx.moveTo(dirX, pos.y);
+            ctx.lineTo(dirX - GameState.fireDir * 5, pos.y + 4);
+            ctx.stroke();
+          }
+
+          ctx.font = '700 10.5px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(`${pl.name} (${pl.hp})`, pos.x, pos.y - rPx - 15);
+
+          const barW = 44;
+          const barH = 4.5;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.fillRect(pos.x - barW / 2, pos.y - rPx - 11, barW, barH);
+          ctx.fillStyle = pl.hp > 35 ? pl.color : '#f43f5e';
+          ctx.fillRect(pos.x - barW / 2, pos.y - rPx - 11, barW * (pl.hp / WORLD.maxHp), barH);
+
+          ctx.font = '500 9.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillText(`(${pl.x.toFixed(1)}, ${pl.y.toFixed(1)})`, pos.x, pos.y + rPx + 12);
+          ctx.restore();
+        });
+      },
+
+      updateAndDrawEffects(ctx, dt) {
+        // Fragmentos do terreno destruído
+        for (let i = GameState.particles.length - 1; i >= 0; i--) {
+          const pt = GameState.particles[i];
+          pt.timer -= dt;
+          if (pt.timer <= 0) {
+            GameState.particles.splice(i, 1);
+            continue;
+          }
+          pt.vy -= 14 * dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+
+          const sp = this.worldToScreen(pt.x, pt.y);
+          ctx.save();
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = Math.min(1, pt.timer * 1.8);
+          ctx.fillRect(sp.x - pt.size / 2, sp.y - pt.size / 2, pt.size, pt.size);
+          ctx.restore();
+        }
+
+        // Ondas de explosão
+        for (let i = GameState.explosions.length - 1; i >= 0; i--) {
+          const ex = GameState.explosions[i];
+          ex.timer -= dt;
+          if (ex.timer <= 0) {
+            GameState.explosions.splice(i, 1);
+            continue;
+          }
+          const progress = 1 - ex.timer / ex.maxTimer;
+          const pos = this.worldToScreen(ex.x, ex.y);
+          const radius = this.unitToPx(ex.maxRadius) * progress;
+
+          ctx.save();
+          ctx.strokeStyle = ex.color;
+          ctx.globalAlpha = 1 - progress;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = ex.color;
+          ctx.globalAlpha = (1 - progress) * 0.25;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, radius * 0.78, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Textos flutuantes
+        for (let i = GameState.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = GameState.floatingTexts[i];
+          ft.timer -= dt;
+          ft.y += 0.85 * dt;
+          if (ft.timer <= 0) {
+            GameState.floatingTexts.splice(i, 1);
+            continue;
+          }
+          const pos = this.worldToScreen(ft.x, ft.y);
+          ctx.save();
+          ctx.font = '800 14px "Chakra Petch", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.globalAlpha = Math.min(1, ft.timer * 1.5);
+          ctx.fillText(ft.text, pos.x, pos.y);
+          ctx.restore();
+        }
+      }
+    };
+
+    /* =========================================================================
+       9. CONTROLADOR DE FLUXO DE COMBATE, FÍSICA DO TERRENO E INTERFACE
+       ========================================================================= */
+    const GameController = {
+      init() {
+        this.bindEvents();
+        this.renderSetupSlots();
+        this.renderArenaSelector();
+        this.startMenuBackgroundDemo();
+      },
+
+      showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if (id === 'screen-game') BattleRenderer.resize();
+      },
+
+      openModal(id)  { document.getElementById(id).classList.add('active'); },
+      closeModal(id) { document.getElementById(id).classList.remove('active'); },
+
+      /* ---------------- MENU DEMO ANIMADO ---------------- */
+      startMenuBackgroundDemo() {
+        const can = document.getElementById('menu-demo-canvas');
+        const ctx = can.getContext('2d');
+        let t = 0;
+        const loop = () => {
+          if (document.getElementById('screen-menu').classList.contains('active')) {
+            t += 0.025;
+            const W = can.width, H = can.height;
+            ctx.fillStyle = '#0a101d';
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+            for (let y = 0; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+
+            ctx.strokeStyle = '#ff690b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let px = 40; px <= W - 40; px += 4) {
+              const nx = (px - W / 2) / 36;
+              const ny = Math.sin(nx * 0.9 + t) * 2.1;
+              const py = H / 2 - ny * 24;
+              if (px === 40) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+
+            ctx.strokeStyle = '#38bdf8';
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            for (let px = 40; px <= W - 40; px += 4) {
+              const nx = (px - 60) / 55;
+              const ny = -0.18 * Math.pow(nx - 4.8, 2) + 2.6;
+              const py = H / 2 - ny * 22;
+              if (px === 40) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      },
+
+      /* ---------------- CONFIGURAÇÃO DA PARTIDA ---------------- */
+      renderSetupSlots() {
+        const container = document.getElementById('player-slots-list');
+        const countSel = document.getElementById('setup-player-count');
+        const diffWrap = document.getElementById('ai-diff-wrap');
+
+        if (GameState.mode === 'pve') {
+          countSel.disabled = false;
+          diffWrap.style.display = 'inline-block';
+          GameState.slots[0].isAI = false;
+          for (let i = 1; i < 4; i++) GameState.slots[i].isAI = true;
+        } else if (GameState.mode === 'pvp') {
+          GameState.playerCount = 2;
+          countSel.value = '2';
+          countSel.disabled = true;
+          diffWrap.style.display = 'none';
+          GameState.slots[0].isAI = false;
+          GameState.slots[1].isAI = false;
+        } else {
+          countSel.disabled = false;
+          diffWrap.style.display = 'inline-block';
+        }
+
+        container.innerHTML = '';
+        for (let i = 0; i < GameState.playerCount; i++) {
+          const pal = PLAYER_PALETTE[i];
+          const slot = GameState.slots[i];
+          const row = document.createElement('div');
+          row.className = 'player-slot-row';
+          row.innerHTML = `
+            <div style="display:flex; align-items:center; gap:9px;">
+              <span class="player-dot" style="background:${pal.color}; box-shadow:0 0 8px ${pal.color};"></span>
+              <input type="text" class="slot-input" value="${slot.name}" maxlength="14" data-slot-name="${i}" />
+            </div>
+            <select class="slot-select" data-slot-type="${i}" ${GameState.mode !== 'ffa' ? 'disabled' : ''}>
+              <option value="human" ${!slot.isAI ? 'selected' : ''}>👤 Humano</option>
+              <option value="ai" ${slot.isAI ? 'selected' : ''}>🤖 Inteligência Artificial</option>
+            </select>
+          `;
+          container.appendChild(row);
+        }
+
+        container.querySelectorAll('[data-slot-name]').forEach(inp => {
+          inp.oninput = () => {
+            const idx = Number(inp.dataset.slotName);
+            GameState.slots[idx].name = inp.value.trim() || PLAYER_PALETTE[idx].name;
+          };
+        });
+        container.querySelectorAll('[data-slot-type]').forEach(sel => {
+          sel.onchange = () => {
+            const idx = Number(sel.dataset.slotType);
+            GameState.slots[idx].isAI = sel.value === 'ai';
+          };
+        });
+      },
+
+      renderArenaSelector() {
+        const grid = document.getElementById('arena-selector-grid');
+        grid.innerHTML = '';
+        ARENAS.forEach(ar => {
+          const card = document.createElement('div');
+          card.className = 'arena-option' + (ar.id === GameState.arenaId ? ' active' : '');
+          card.innerHTML = `
+            <canvas width="220" height="76"></canvas>
+            <strong style="font-size:0.8rem;">${ar.name}</strong>
+          `;
+          this.drawArenaThumbnail(card.querySelector('canvas'), ar);
+          card.onclick = () => {
+            GameState.arenaId = ar.id;
+            this.renderArenaSelector();
+          };
+          grid.appendChild(card);
+        });
+
+        const selected = ARENAS.find(a => a.id === GameState.arenaId) || ARENAS[0];
+        document.getElementById('arena-desc-text').textContent = selected.desc;
+      },
+
+      drawArenaThumbnail(canvas, arena) {
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+        ctx.fillStyle = '#090e1a';
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+
+        const toPx = (wx, wy) => ({
+          x: ((wx - WORLD.xMin) / WORLD.width) * W,
+          y: ((WORLD.yMax - wy) / WORLD.height) * H
+        });
+
+        ctx.fillStyle = '#334155';
+        arena.shapes.forEach(sh => {
+          if (sh.type === 'rect') {
+            const tl = toPx(sh.x, sh.y + sh.h);
+            const br = toPx(sh.x + sh.w, sh.y);
+            ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+          } else {
+            const cp = toPx(sh.cx, sh.cy);
+            const r = (sh.r / WORLD.width) * W;
+            ctx.beginPath(); ctx.arc(cp.x, cp.y, r, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+
+        arena.spawns.slice(0, GameState.playerCount).forEach((sp, idx) => {
+          const p = toPx(sp.x, sp.y);
+          ctx.fillStyle = PLAYER_PALETTE[idx].color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill();
+        });
+      },
+
+      /* ---------------- INÍCIO E TURNOS DA BATALHA ---------------- */
+      startMatch() {
+        clearTimeout(GameState.aiTimer);
+        const arena = ARENAS.find(a => a.id === GameState.arenaId) || ARENAS[0];
+        TerrainSystem.buildFromArena(arena);
+
+        GameState.players = [];
+        for (let i = 0; i < GameState.playerCount; i++) {
+          const spawn = arena.spawns[i];
+          const pal = PLAYER_PALETTE[i];
+          const slot = GameState.slots[i];
+          const pl = {
+            id: 'p' + i,
+            index: i,
+            name: slot.name || pal.name,
+            color: pal.color,
+            isAI: slot.isAI,
+            x: spawn.x,
+            y: spawn.y,
+            vy: 0,
+            fallStartY: spawn.y,
+            hp: WORLD.maxHp,
+            alive: true,
+            shotsFired: 0,
+            hitsLanded: 0
+          };
+          // Assenta o personagem exatamente sobre a superfície do terreno
+          while (!TerrainSystem.hasGroundSupport(pl.x, pl.y, WORLD.playerRadius) && pl.y > WORLD.yMin + 1) {
+            pl.y -= 0.05;
+          }
+          pl.y = Number(pl.y.toFixed(2));
+          GameState.players.push(pl);
+        }
+
+        GameState.active = true;
+        GameState.paused = false;
+        GameState.turnIndex = 0;
+        GameState.turnNumber = 1;
+        GameState.lastGhostTrajectory = null;
+        GameState.particles = [];
+        GameState.explosions = [];
+        GameState.floatingTexts = [];
+
+        document.getElementById('hud-arena-name').textContent = arena.name;
+        document.getElementById('repo-limit-badge').textContent = `Máx: ${GameState.moveLimit.toFixed(1)}u`;
+        this.showScreen('screen-game');
+        this.buildAmmoTabs();
+        this.beginTurn();
+      },
+
+      beginTurn() {
+        const activePl = GameState.players[GameState.turnIndex];
+        GameState.fireDir = activePl.x <= 0 ? 1 : -1;
+        GameState.movedThisTurn = false;
+        GameState.deltaX = 0;
+        GameState.deltaY = 0;
+
+        if (GameState.turnNumber === 1 && GameState.turnIndex === 0) {
+          this.selectAmmo('quadratic', true);
+        } else {
+          this.selectAmmo(GameState.selectedAmmoId, false);
+        }
+
+        this.renderPlayersSidebar();
+        this.updateRepositionUI();
+        this.updateTurnHeader();
+
+        if (activePl.isAI) {
+          GameState.phase = 'ai_thinking';
+          this.setControlsEnabled(false);
+          document.getElementById('hud-turn-status').textContent = '— IA avaliando coordenadas e terreno...';
+
+          const plan = AIEngine.planTurn(activePl, GameState.players, GameState.aiDifficulty, GameState.moveLimit);
+          GameState.aiTimer = setTimeout(() => {
+            if (!GameState.active || GameState.paused) return;
+
+            // Se a IA decidiu se reposicionar primeiro
+            if (plan.movePlan) {
+              GameState.deltaX = plan.movePlan.dx;
+              GameState.deltaY = plan.movePlan.dy;
+              this.updateRepositionUI();
+              this.confirmReposition(true);
+            }
+
+            setTimeout(() => {
+              if (!GameState.active || GameState.paused) return;
+              const choice = AIEngine.chooseShot(activePl, GameState.players, GameState.aiDifficulty, plan.target);
+              GameState.selectedAmmoId = choice.ammoId;
+              GameState.paramValues = choice.params;
+              GameState.fireDir = choice.dir;
+              this.buildAmmoTabs();
+              this.buildParamEditor();
+              this.recalculatePreview();
+              this.executeFire();
+            }, plan.movePlan ? 650 : 250);
+          }, 700);
+        } else {
+          GameState.phase = 'aiming';
+          this.setControlsEnabled(true);
+          document.getElementById('hud-turn-status').textContent = '— Reposicione (opcional) ou ajuste a função e dispare';
+        }
+      },
+
+      updateTurnHeader() {
+        const pl = GameState.players[GameState.turnIndex];
+        const badge = document.getElementById('hud-turn-badge');
+        badge.textContent = `TURNO ${GameState.turnNumber}`;
+        badge.style.background = pl.color;
+        badge.style.color = '#080d19';
+        document.getElementById('hud-active-player').textContent = `${pl.name} (${pl.isAI ? 'IA' : 'Humano'})`;
+        document.getElementById('btn-toggle-dir').textContent = GameState.fireDir > 0 ? 'Sentido: +X →' : 'Sentido: ← -X';
+
+        const pillMove = document.getElementById('pill-move-status');
+        pillMove.textContent = GameState.movedThisTurn ? 'MOV: 0/1' : 'MOV: 1/1';
+        pillMove.className = 'action-pill ' + (GameState.movedThisTurn ? 'used' : 'ready');
+
+        const pillShot = document.getElementById('pill-shot-status');
+        pillShot.textContent = GameState.phase === 'firing' ? 'TIRO: 0/1' : 'TIRO: 1/1';
+        pillShot.className = 'action-pill ' + (GameState.phase === 'firing' ? 'used' : 'ready');
+      },
+
+      setControlsEnabled(enabled) {
+        document.querySelectorAll('.ammo-tab').forEach(b => b.disabled = !enabled);
+        document.querySelectorAll('.param-slider, .param-num-input').forEach(el => el.disabled = !enabled);
+        document.getElementById('btn-fire-shot').disabled = !enabled;
+        document.getElementById('btn-toggle-dir').disabled = !enabled;
+        document.getElementById('btn-reset-params').disabled = !enabled;
+
+        const canMove = enabled && !GameState.movedThisTurn;
+        document.getElementById('input-delta-x').disabled = !canMove;
+        document.getElementById('input-delta-y').disabled = !canMove;
+        document.getElementById('btn-dx-minus').disabled = !canMove;
+        document.getElementById('btn-dx-plus').disabled = !canMove;
+        document.getElementById('btn-dy-minus').disabled = !canMove;
+        document.getElementById('btn-dy-plus').disabled = !canMove;
+        document.getElementById('btn-confirm-move').disabled = !canMove || !(GameState.repoValidation?.valid);
+      },
+
+      /* ---------------- REPOSICIONAMENTO MATEMÁTICO ---------------- */
+      updateRepositionUI() {
+        const pl = GameState.players[GameState.turnIndex];
+        if (!pl) return;
+
+        document.getElementById('repo-cur-x').textContent = pl.x.toFixed(1);
+        document.getElementById('repo-cur-y').textContent = pl.y.toFixed(1);
+        document.getElementById('input-delta-x').value = GameState.deltaX;
+        document.getElementById('input-delta-y').value = GameState.deltaY;
+
+        const val = TrajectoryEngine.validateReposition(
+          pl, GameState.deltaX, GameState.deltaY, GameState.moveLimit, GameState.players
+        );
+        GameState.repoValidation = val;
+
+        const signDx = GameState.deltaX >= 0 ? `+ ${GameState.deltaX.toFixed(1)}` : `- ${Math.abs(GameState.deltaX).toFixed(1)}`;
+        const signDy = GameState.deltaY >= 0 ? `+ ${GameState.deltaY.toFixed(1)}` : `- ${Math.abs(GameState.deltaY).toFixed(1)}`;
+        document.getElementById('repo-eq-display').innerHTML =
+          `X' = ${pl.x.toFixed(1)} ${signDx} = <strong style="color:var(--accent-amber);">${val.nx.toFixed(1)}</strong><br>` +
+          `Y' = ${pl.y.toFixed(1)} ${signDy} = <strong style="color:var(--accent-amber);">${val.ny.toFixed(1)}</strong>`;
+
+        const msgEl = document.getElementById('repo-validation-msg');
+        if (GameState.movedThisTurn) {
+          msgEl.textContent = '✓ Movimentação já realizada neste turno.';
+          msgEl.style.color = '#10b981';
+        } else {
+          msgEl.textContent = val.reason;
+          msgEl.style.color = val.valid ? '#10b981' : (GameState.deltaX === 0 && GameState.deltaY === 0 ? '#94a3b8' : '#f43f5e');
+        }
+
+        const canMove = (GameState.phase === 'aiming') && !GameState.movedThisTurn && val.valid;
+        document.getElementById('btn-confirm-move').disabled = !canMove;
+      },
+
+      confirmReposition(byAI = false) {
+        if (GameState.movedThisTurn) return;
+        const pl = GameState.players[GameState.turnIndex];
+        const val = TrajectoryEngine.validateReposition(
+          pl, GameState.deltaX, GameState.deltaY, GameState.moveLimit, GameState.players
+        );
+        if (!val.valid) return;
+
+        const oldX = pl.x, oldY = pl.y;
+        pl.x = val.nx;
+        pl.y = val.ny;
+        pl.vy = 0;
+        pl.fallStartY = pl.y;
+
+        GameState.movedThisTurn = true;
+        GameState.deltaX = 0;
+        GameState.deltaY = 0;
+
+        AudioEngine.move();
+        GameState.floatingTexts.push({
+          x: pl.x, y: pl.y + 0.9,
+          text: `P'(${pl.x.toFixed(1)}, ${pl.y.toFixed(1)})`,
+          color: '#38bdf8', timer: 1.3
+        });
+
+        this.updateMathInsight(
+          `Translação executada: (${oldX.toFixed(1)}, ${oldY.toFixed(1)}) → (${pl.x.toFixed(1)}, ${pl.y.toFixed(1)}). Origem da função atualizada!`
+        );
+        this.renderPlayersSidebar();
+        this.updateRepositionUI();
+        this.updateTurnHeader();
+        if (!byAI) {
+          this.setControlsEnabled(true);
+        }
+        this.recalculatePreview();
+      },
+
+      /* ---------------- EDITOR DE MUNIÇÕES ---------------- */
+      buildAmmoTabs() {
+        const row = document.getElementById('ammo-tabs-row');
+        row.innerHTML = '';
+        AMMO_TYPES.forEach(am => {
+          const btn = document.createElement('button');
+          btn.className = 'ammo-tab' + (am.id === GameState.selectedAmmoId ? ' active' : '');
+          btn.innerHTML = `<span class="font-mono" style="color:var(--accent-amber);">[${am.badge}]</span> ${am.name}`;
+          btn.onclick = () => {
+            if (GameState.phase !== 'aiming') return;
+            this.selectAmmo(am.id, true);
+          };
+          row.appendChild(btn);
+        });
+      },
+
+      selectAmmo(ammoId, resetToDefaults = true) {
+        GameState.selectedAmmoId = ammoId;
+        const ammo = AMMO_TYPES.find(a => a.id === ammoId) || AMMO_TYPES[0];
+        if (resetToDefaults || !GameState.paramValues) {
+          GameState.paramValues = {};
+          ammo.params.forEach(p => { GameState.paramValues[p.key] = p.def; });
+        }
+        this.buildAmmoTabs();
+        this.buildParamEditor();
+        this.recalculatePreview();
+        if (ammo.params[0]) {
+          this.updateMathInsight(ammo.params[0].tip);
+        }
+      },
+
+      buildParamEditor() {
+        const ammo = AMMO_TYPES.find(a => a.id === GameState.selectedAmmoId) || AMMO_TYPES[0];
+        document.getElementById('editor-ammo-title').textContent = `MUNIÇÃO ${ammo.name.toUpperCase()}`;
+        document.getElementById('editor-ammo-stats').textContent = `Dano: ${ammo.damage} HP | Cratera: ${ammo.blastRadius.toFixed(1)}u`;
+
+        const wrap = document.getElementById('params-sliders-wrap');
+        wrap.innerHTML = '';
+
+        ammo.params.forEach(pm => {
+          const curVal = GameState.paramValues[pm.key] ?? pm.def;
+          const card = document.createElement('div');
+          card.className = 'param-control';
+          card.innerHTML = `
+            <div class="param-head">
+              <span style="color:var(--text-secondary);">${pm.label}</span>
+              <input type="number" class="param-num-input" min="${pm.min}" max="${pm.max}" step="${pm.step}" value="${curVal}" data-param-num="${pm.key}" />
+            </div>
+            <input type="range" class="param-slider" min="${pm.min}" max="${pm.max}" step="${pm.step}" value="${curVal}" data-param-range="${pm.key}" />
+          `;
+
+          const rangeEl = card.querySelector('[data-param-range]');
+          const numEl = card.querySelector('[data-param-num]');
+
+          const applyChange = (rawVal) => {
+            let num = parseFloat(rawVal);
+            if (!Number.isFinite(num)) return;
+            num = Math.max(pm.min, Math.min(pm.max, num));
+            GameState.paramValues[pm.key] = num;
+            rangeEl.value = num;
+            numEl.value = num;
+            this.recalculatePreview();
+            this.updateMathInsight(pm.tip);
+          };
+
+          rangeEl.oninput = () => applyChange(rangeEl.value);
+          numEl.oninput = () => applyChange(numEl.value);
+          wrap.appendChild(card);
+        });
+      },
+
+      updateMathInsight(text) {
+        document.getElementById('math-insight-text').innerHTML = `💡 <strong>Observação Matemática:</strong> ${text}`;
+      },
+
+      recalculatePreview() {
+        const shooter = GameState.players[GameState.turnIndex];
+        const ammo = AMMO_TYPES.find(a => a.id === GameState.selectedAmmoId) || AMMO_TYPES[0];
+
+        document.getElementById('editor-formula-live').textContent = ammo.formatFormula(GameState.paramValues);
+        document.getElementById('editor-origin-info').textContent = `Origem: (${shooter.x.toFixed(1)}, ${shooter.y.toFixed(1)})`;
+
+        const preview = TrajectoryEngine.computeTrajectory(
+          shooter, ammo, GameState.paramValues, GameState.fireDir, GameState.players
+        );
+        GameState.currentPreview = preview;
+
+        const statusEl = document.getElementById('editor-preview-status');
+        if (preview.hitResult.type === 'player') {
+          statusEl.textContent = `🎯 Alvo na mira: ${preview.hitResult.targetPlayer.name}`;
+          statusEl.style.color = '#f43f5e';
+        } else if (preview.hitResult.type === 'terrain') {
+          statusEl.textContent = '💥 Impacto no terreno (abre cratera)';
+          statusEl.style.color = '#fbbf24';
+        } else {
+          statusEl.textContent = '↗ Sai dos limites da arena';
+          statusEl.style.color = '#94a3b8';
+        }
+      },
+
+      /* ---------------- DISPARO, EXPLOSÃO E GRAVIDADE DO TERRENO ---------------- */
+      executeFire() {
+        if (GameState.phase !== 'aiming' && GameState.phase !== 'ai_thinking') return;
+        const shooter = GameState.players[GameState.turnIndex];
+        const ammo = AMMO_TYPES.find(a => a.id === GameState.selectedAmmoId) || AMMO_TYPES[0];
+
+        this.recalculatePreview();
+        const traj = GameState.currentPreview;
+        if (!traj || traj.points.length === 0) return;
+
+        shooter.shotsFired++;
+        GameState.phase = 'firing';
+        this.setControlsEnabled(false);
+        this.updateTurnHeader();
+        document.getElementById('hud-turn-status').textContent = '— Projétil em trajetória...';
+        AudioEngine.fire();
+
+        GameState.projectileAnim = {
+          ammo,
+          points: traj.points,
+          hitResult: traj.hitResult,
+          totalArc: traj.totalArc,
+          currentArc: 0,
+          speed: ammo.speed,
+          damage: ammo.damage,
+          currentPos: { x: traj.points[0].x, y: traj.points[0].y },
+          traveledPoints: [traj.points[0]]
+        };
+      },
+
+      updatePhysics(dt) {
+        // 1. Atualiza projétil em voo
+        if (GameState.phase === 'firing' && GameState.projectileAnim) {
+          const anim = GameState.projectileAnim;
+          anim.currentArc += anim.speed * dt;
+
+          if (anim.currentArc >= anim.totalArc) {
+            anim.currentArc = anim.totalArc;
+            anim.currentPos = TrajectoryEngine.sampleAtArc(anim.points, anim.totalArc);
+            anim.traveledPoints = anim.points.slice();
+            this.resolveImpact(anim);
+          } else {
+            anim.currentPos = TrajectoryEngine.sampleAtArc(anim.points, anim.currentArc);
+            anim.traveledPoints = anim.points.filter(p => p.arc <= anim.currentArc);
+            anim.traveledPoints.push(anim.currentPos);
+          }
+        }
+
+        // 2. Gravidade contínua nos jogadores quando perdem sustentação no terreno
+        let anyoneFalling = false;
+        GameState.players.forEach(pl => {
+          if (!pl.alive) return;
+          if (!TerrainSystem.hasGroundSupport(pl.x, pl.y, WORLD.playerRadius)) {
+            anyoneFalling = true;
+            if (pl.vy === 0) pl.fallStartY = pl.y;
+            pl.vy -= WORLD.gravity * dt;
+            pl.y += pl.vy * dt;
+
+            // Verifica se caiu no abismo (abaixo de yMin)
+            if (pl.y < WORLD.yMin - WORLD.playerRadius) {
+              pl.hp = 0;
+              pl.alive = false;
+              pl.vy = 0;
+              AudioEngine.hitPlayer();
+              GameState.floatingTexts.push({
+                x: pl.x, y: WORLD.yMin + 1.0, text: `${pl.name}: ABISMO!`, color: '#f43f5e', timer: 1.5
+              });
+              this.renderPlayersSidebar();
+            }
+          } else if (pl.vy < 0) {
+            // Aterrissou no terreno abaixo após uma queda
+            const fallDist = Math.max(0, pl.fallStartY - pl.y);
+            pl.vy = 0;
+            pl.y = Number(pl.y.toFixed(2));
+            AudioEngine.fallLand();
+
+            if (fallDist > 3.2) {
+              const fallDmg = Math.min(25, Math.round((fallDist - 3.2) * 5));
+              if (fallDmg > 0) {
+                pl.hp = Math.max(0, pl.hp - fallDmg);
+                GameState.floatingTexts.push({
+                  x: pl.x, y: pl.y + 0.9, text: `-${fallDmg} HP (Queda)`, color: '#fbbf24', timer: 1.25
+                });
+                if (pl.hp <= 0) {
+                  pl.alive = false;
+                  GameState.floatingTexts.push({
+                    x: pl.x, y: pl.y + 1.6, text: 'ELIMINADO!', color: '#f43f5e', timer: 1.4
+                  });
+                }
+              }
+            }
+            this.renderPlayersSidebar();
+            if (pl.index === GameState.turnIndex && GameState.phase === 'aiming') {
+              this.updateRepositionUI();
+              this.recalculatePreview();
+            }
+          }
+        });
+
+        // Se estava aguardando personagens caírem após explosão, avança o turno assim que assentarem
+        if (GameState.phase === 'settling' && !anyoneFalling) {
+          this.advanceAfterAction();
+        }
+      },
+
+      resolveImpact(anim) {
+        const shooter = GameState.players[GameState.turnIndex];
+        const hit = anim.hitResult;
+        const impactPt = hit.point || anim.currentPos;
+        const ammo = anim.ammo;
+
+        GameState.lastGhostTrajectory = {
+          points: anim.points,
+          color: shooter.color
+        };
+
+        // Escava cratera física se atingir terreno ou jogador próximo ao solo
+        if (hit.type === 'terrain' || hit.type === 'player') {
+          const carved = TerrainSystem.carveCrater(impactPt.x, impactPt.y, ammo.blastRadius, ammo.blastDepth);
+          if (carved > 0) {
+            this.spawnDebrisParticles(impactPt.x, impactPt.y, 18);
+          }
+          AudioEngine.explode();
+          GameState.explosions.push({
+            x: impactPt.x, y: impactPt.y, maxRadius: ammo.blastRadius * 1.25,
+            color: shooter.color, timer: 0.45, maxTimer: 0.45
+          });
+        }
+
+        // Aplica dano direto ou dano de área (splash) aos jogadores dentro do raio da explosão
+        GameState.players.forEach(victim => {
+          if (!victim.alive) return;
+          const isDirect = (hit.type === 'player' && hit.targetPlayer?.id === victim.id);
+          const dist = Math.hypot(victim.x - impactPt.x, victim.y - impactPt.y);
+          const splashLimit = ammo.blastRadius + WORLD.playerRadius * 0.75;
+
+          if (isDirect || (hit.type !== 'out_of_bounds' && dist <= splashLimit)) {
+            const factor = isDirect ? 1.0 : Math.max(0.35, 1 - dist / splashLimit);
+            const dmg = Math.max(5, Math.round(anim.damage * factor));
+            victim.hp = Math.max(0, victim.hp - dmg);
+            if (victim.id !== shooter.id) shooter.hitsLanded++;
+            AudioEngine.hitPlayer();
+
+            GameState.floatingTexts.push({
+              x: victim.x, y: victim.y + 0.95, text: `-${dmg} HP`, color: '#f43f5e', timer: 1.2
+            });
+
+            if (victim.hp <= 0) {
+              victim.alive = false;
+              GameState.floatingTexts.push({
+                x: victim.x, y: victim.y + 1.65, text: 'ELIMINADO!', color: '#fbbf24', timer: 1.45
+              });
+            }
+          }
+        });
+
+        GameState.projectileAnim = null;
+        this.renderPlayersSidebar();
+
+        // Entra na fase de acomodação gravitacional caso algum jogador tenha perdido o chão
+        GameState.phase = 'settling';
+      },
+
+      advanceAfterAction() {
+        const shooter = GameState.players[GameState.turnIndex];
+        const survivors = GameState.players.filter(p => p.alive);
+        if (survivors.length <= 1) {
+          GameState.phase = 'gameover';
+          AudioEngine.victory();
+          setTimeout(() => this.showGameOver(survivors[0] || shooter), 500);
+          return;
+        }
+
+        GameState.phase = 'transition';
+        setTimeout(() => {
+          if (!GameState.active || GameState.phase === 'gameover') return;
+          let nextIdx = (GameState.turnIndex + 1) % GameState.players.length;
+          while (!GameState.players[nextIdx].alive) {
+            nextIdx = (nextIdx + 1) % GameState.players.length;
+          }
+          if (nextIdx <= GameState.turnIndex) {
+            GameState.turnNumber++;
+          }
+          GameState.turnIndex = nextIdx;
+          this.beginTurn();
+        }, 420);
+      },
+
+      spawnDebrisParticles(wx, wy, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2.0 + Math.random() * 5.5;
+          GameState.particles.push({
+            x: wx,
+            y: wy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd + 2.5,
+            size: 3 + Math.random() * 3.5,
+            color: Math.random() > 0.4 ? '#38bdf8' : '#ff690b',
+            timer: 0.45 + Math.random() * 0.35
+          });
+        }
+      },
+
+      renderPlayersSidebar() {
+        const side = document.getElementById('players-sidebar');
+        side.innerHTML = '';
+        GameState.players.forEach((pl, idx) => {
+          const isTurn = idx === GameState.turnIndex && pl.alive;
+          const card = document.createElement('div');
+          card.className = 'p-card' + (isTurn ? ' active-turn' : '') + (!pl.alive ? ' eliminated' : '');
+          card.innerHTML = `
+            <div class="p-card-head">
+              <span style="display:flex; align-items:center; gap:6px;">
+                <span class="player-dot" style="background:${pl.color}; width:9px; height:9px;"></span>
+                ${pl.name}
+              </span>
+              <span class="font-mono" style="color:${pl.hp > 35 ? '#f8fafc' : '#f43f5e'};">${pl.alive ? pl.hp + ' HP' : 'KO'}</span>
+            </div>
+            <div class="hp-track">
+              <div class="hp-fill" style="width:${(pl.hp / WORLD.maxHp) * 100}%; background:${pl.color};"></div>
+            </div>
+            <div class="p-coords font-mono">
+              <span>P(${pl.x.toFixed(1)}, ${pl.y.toFixed(1)})</span>
+              <span>${pl.isAI ? 'IA' : 'HUM'}</span>
+            </div>
+          `;
+          side.appendChild(card);
+        });
+      },
+
+      showGameOver(winner) {
+        document.getElementById('go-winner-title').textContent = `${winner.name.toUpperCase()} VENCEU!`;
+        document.getElementById('go-winner-title').style.color = winner.color;
+        const acc = winner.shotsFired > 0 ? Math.round((winner.hitsLanded / winner.shotsFired) * 100) : 0;
+        document.getElementById('go-summary-text').textContent =
+          `Vitória conquistada em ${GameState.turnNumber} rodadas na arena ${ARENAS.find(a => a.id === GameState.arenaId)?.name}.`;
+
+        document.getElementById('go-stats-grid').innerHTML = `
+          <div style="background:var(--bg-panel); padding:10px; border-radius:9px;">
+            <div style="font-size:0.68rem; color:var(--text-secondary);">HP RESTANTE</div>
+            <div class="font-display" style="font-size:1.25rem; font-weight:700; color:var(--accent-emerald);">${winner.hp}</div>
+          </div>
+          <div style="background:var(--bg-panel); padding:10px; border-radius:9px;">
+            <div style="font-size:0.68rem; color:var(--text-secondary);">DISPAROS</div>
+            <div class="font-display" style="font-size:1.25rem; font-weight:700;">${winner.shotsFired}</div>
+          </div>
+          <div style="background:var(--bg-panel); padding:10px; border-radius:9px;">
+            <div style="font-size:0.68rem; color:var(--text-secondary);">PRECISÃO</div>
+            <div class="font-display" style="font-size:1.25rem; font-weight:700; color:var(--accent-cyan);">${acc}%</div>
+          </div>
+        `;
+        this.openModal('modal-gameover');
+      },
+
+      togglePause() {
+        if (!GameState.active || GameState.phase === 'gameover') return;
+        GameState.paused = !GameState.paused;
+        if (GameState.paused) this.openModal('modal-pause');
+        else this.closeModal('modal-pause');
+      },
+
+      /* ---------------- EVENTOS DE UI E TECLADO ---------------- */
+      bindEvents() {
+        document.getElementById('btn-menu-play').onclick = () => this.showScreen('screen-setup');
+        document.getElementById('btn-menu-howto').onclick = () => this.openModal('modal-howto');
+        document.getElementById('btn-menu-settings').onclick = () => this.openModal('modal-settings');
+        document.getElementById('btn-menu-credits').onclick = () => this.openModal('modal-credits');
+
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.onclick = () => this.closeModal(btn.dataset.closeModal);
+        });
+
+        // Configuração da partida
+        document.getElementById('btn-setup-back').onclick = () => this.showScreen('screen-menu');
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.onclick = () => {
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            GameState.mode = btn.dataset.gamemode;
+            this.renderSetupSlots();
+            this.renderArenaSelector();
+          };
+        });
+
+        document.getElementById('setup-player-count').onchange = (e) => {
+          GameState.playerCount = Number(e.target.value);
+          this.renderSetupSlots();
+          this.renderArenaSelector();
+        };
+        document.getElementById('setup-ai-diff').onchange = (e) => {
+          GameState.aiDifficulty = e.target.value;
+        };
+        document.getElementById('setup-move-limit').onchange = (e) => {
+          GameState.moveLimit = Number(e.target.value);
+        };
+
+        document.getElementById('btn-start-match').onclick = () => this.startMatch();
+
+        // Controles de Reposicionamento Matemático (ΔX, ΔY)
+        const setDelta = (axis, val) => {
+          if (GameState.phase !== 'aiming' || GameState.movedThisTurn) return;
+          const num = parseFloat(val);
+          if (!Number.isFinite(num)) return;
+          if (axis === 'x') GameState.deltaX = Number(num.toFixed(1));
+          else GameState.deltaY = Number(num.toFixed(1));
+          this.updateRepositionUI();
+        };
+
+        document.getElementById('input-delta-x').oninput = (e) => setDelta('x', e.target.value);
+        document.getElementById('input-delta-y').oninput = (e) => setDelta('y', e.target.value);
+        document.getElementById('btn-dx-minus').onclick = () => setDelta('x', GameState.deltaX - 0.5);
+        document.getElementById('btn-dx-plus').onclick  = () => setDelta('x', GameState.deltaX + 0.5);
+        document.getElementById('btn-dy-minus').onclick = () => setDelta('y', GameState.deltaY - 0.5);
+        document.getElementById('btn-dy-plus').onclick  = () => setDelta('y', GameState.deltaY + 0.5);
+        document.getElementById('btn-confirm-move').onclick = () => {
+          if (GameState.phase === 'aiming' && !GameState.movedThisTurn) {
+            this.confirmReposition(false);
+          }
+        };
+
+        // Controles de combate
+        document.getElementById('btn-fire-shot').onclick = () => {
+          if (GameState.phase === 'aiming') this.executeFire();
+        };
+        document.getElementById('btn-toggle-dir').onclick = () => {
+          if (GameState.phase !== 'aiming') return;
+          GameState.fireDir *= -1;
+          this.updateTurnHeader();
+          this.recalculatePreview();
+        };
+        document.getElementById('btn-reset-params').onclick = () => {
+          if (GameState.phase !== 'aiming') return;
+          this.selectAmmo(GameState.selectedAmmoId, true);
+        };
+
+        // Pausa e Fim de Jogo
+        document.getElementById('btn-game-howto').onclick = () => this.openModal('modal-howto');
+        document.getElementById('btn-game-pause').onclick = () => this.togglePause();
+        document.getElementById('btn-pause-resume').onclick = () => this.togglePause();
+        document.getElementById('btn-pause-restart').onclick = () => {
+          this.closeModal('modal-pause');
+          this.startMatch();
+        };
+        document.getElementById('btn-pause-menu').onclick = () => {
+          clearTimeout(GameState.aiTimer);
+          GameState.active = false;
+          GameState.paused = false;
+          this.closeModal('modal-pause');
+          this.showScreen('screen-menu');
+        };
+
+        document.getElementById('btn-go-menu').onclick = () => {
+          GameState.active = false;
+          this.closeModal('modal-gameover');
+          this.showScreen('screen-menu');
+        };
+        document.getElementById('btn-go-rematch').onclick = () => {
+          this.closeModal('modal-gameover');
+          this.startMatch();
+        };
+
+        // Configurações
+        document.getElementById('cfg-sound').onchange = (e) => { appConfig.sound = e.target.checked; };
+        document.getElementById('cfg-subgrid').onchange = (e) => { appConfig.subgrid = e.target.checked; };
+        document.getElementById('cfg-ghost').onchange = (e) => { appConfig.ghostTrail = e.target.checked; };
+
+        // Atalhos de Teclado
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            const openModals = Array.from(document.querySelectorAll('.modal-backdrop.active'));
+            if (openModals.length > 0 && openModals[0].id !== 'modal-pause') {
+              openModals.forEach(m => m.classList.remove('active'));
+              return;
+            }
+            if (GameState.active) this.togglePause();
+          } else if (e.key === 'Enter') {
+            const anyModal = document.querySelector('.modal-backdrop.active');
+            if (!anyModal && GameState.active && GameState.phase === 'aiming') {
+              e.preventDefault();
+              this.executeFire();
+            }
+          }
+        });
+      }
+    };
+
+    /* =========================================================================
+       10. LOOP PRINCIPAL DE ANIMAÇÃO (60 FPS)
+       ========================================================================= */
+    let lastTimestamp = performance.now();
+    function mainLoop(now) {
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+
+      if (GameState.active && !GameState.paused) {
+        GameController.updatePhysics(dt);
+        BattleRenderer.render(dt);
+      }
+      requestAnimationFrame(mainLoop);
+    }
+
+    window.onload = () => {
+      BattleRenderer.init();
+      GameController.init();
+      requestAnimationFrame(mainLoop);
+    };
+  })();
+  </script>
+</body>
+</html>
