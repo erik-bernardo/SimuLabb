@@ -1,0 +1,2539 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COMMAND: PLATFORM — Plataforma Controlada por Programação</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #070b14;
+      --bg-deep: #0b1120;
+      --bg-slate: #0f172a;
+      --bg-panel: #1e293b;
+      --border-slate: #334155;
+      --accent-orange: #ff690b;
+      --accent-orange-glow: rgba(255, 105, 11, 0.38);
+      --accent-green: #22c55e;
+      --accent-green-dim: rgba(34, 197, 94, 0.16);
+      --accent-cyan: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --term-bg: rgba(5, 13, 10, 0.94);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    .font-display { font-family: 'Chakra Petch', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace; }
+
+    /* ================= SISTEMA DE TELAS ================= */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 15%, #162238 0%, #0b1120 65%, #070b14 100%);
+      z-index: 10;
+      overflow-y: auto;
+    }
+    .screen.active { display: flex; }
+
+    /* ================= BOTÕES ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-slate);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: #263449;
+      transform: translateY(-1px);
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-orange) 0%, #ea580c 100%);
+      border-color: #fdba74;
+      color: #ffffff;
+      box-shadow: 0 4px 18px var(--accent-orange-glow);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #ff7e29 0%, #f97316 100%);
+      border-color: #ffffff;
+      box-shadow: 0 6px 24px rgba(255, 105, 11, 0.55);
+    }
+
+    .btn-terminal {
+      background: rgba(10, 31, 20, 0.95);
+      border-color: var(--accent-green);
+      color: #4ade80;
+    }
+    .btn-terminal:hover:not(:disabled) {
+      background: rgba(20, 58, 38, 0.95);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    /* ================= TELA INICIAL ================= */
+    .menu-shell {
+      max-width: 900px;
+      width: 100%;
+      margin: auto;
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      text-align: center;
+    }
+
+    .sys-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--accent-green-dim);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #4ade80;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+    }
+
+    .game-logo {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(2.5rem, 6vw, 4.3rem);
+      font-weight: 700;
+      line-height: 1.02;
+      letter-spacing: 2px;
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.65);
+    }
+    .game-logo .cmd { color: var(--accent-green); }
+    .game-logo .plt { color: var(--accent-orange); }
+
+    .menu-lead {
+      max-width: 640px;
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      line-height: 1.55;
+    }
+
+    .menu-terminal-teaser {
+      width: 100%;
+      max-width: 620px;
+      background: var(--term-bg);
+      border: 1.5px solid var(--accent-green);
+      border-radius: 12px;
+      padding: 14px 18px;
+      text-align: left;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+
+    .menu-grid-btns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(195px, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 460px;
+    }
+    .menu-grid-btns .btn-play {
+      grid-column: span 2;
+      padding: 14px 24px;
+      font-size: 1.12rem;
+    }
+
+    /* ================= SELEÇÃO DE FASES ================= */
+    .levels-shell {
+      max-width: 1080px;
+      width: 100%;
+      margin: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .levels-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1.5px solid var(--border-slate);
+      padding-bottom: 12px;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 14px;
+    }
+
+    .level-card {
+      background: var(--bg-slate);
+      border: 1.5px solid var(--border-slate);
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+    .level-card:hover:not(.locked) {
+      border-color: var(--accent-orange);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .level-card.locked {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .level-card.completed {
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+
+    .level-badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .cmd-chip {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #4ade80;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.74rem;
+    }
+
+    /* ================= TELA DE JOGO (HUD + CANVAS + TERMINAL) ================= */
+    #screen-game {
+      background: var(--bg-void);
+      overflow: hidden;
+    }
+
+    .game-hud {
+      height: 52px;
+      background: var(--bg-slate);
+      border-bottom: 1.5px solid var(--border-slate);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .stage-pill {
+      background: var(--accent-orange);
+      color: #0b1120;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .stage-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .stage-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .stage-obj {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-counter {
+      background: var(--bg-deep);
+      border: 1px solid var(--border-slate);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      color: var(--accent-cyan);
+      white-space: nowrap;
+    }
+
+    .selected-pill {
+      background: rgba(255, 105, 11, 0.15);
+      border: 1px solid var(--accent-orange);
+      color: #fdba74;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      display: none;
+      white-space: nowrap;
+    }
+    .selected-pill.visible { display: inline-block; }
+
+    .viewport-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: calc(100vh - 52px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #060911;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      background: #0b1120;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+      cursor: crosshair;
+    }
+
+    /* Tooltip flutuante de inspeção de objetos */
+    .object-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(11, 17, 32, 0.95);
+      border: 1.5px solid var(--accent-orange);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      color: var(--text-main);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+      z-index: 40;
+      display: none;
+      min-width: 175px;
+    }
+    .object-tooltip.visible { display: block; }
+    .object-tooltip .tt-id {
+      color: var(--accent-orange);
+      font-weight: 700;
+      font-size: 0.8rem;
+      margin-bottom: 2px;
+    }
+    .object-tooltip .tt-row {
+      color: #cbd5e1;
+    }
+
+    /* ================= TERMINAL DE PROGRAMAÇÃO SOBREPOSTO ================= */
+    .terminal-drawer {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      width: min(630px, calc(100% - 32px));
+      height: 270px;
+      background: var(--term-bg);
+      border: 1.5px solid var(--accent-green);
+      border-radius: 12px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85), 0 0 24px rgba(34, 197, 94, 0.18);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 30;
+      transform: translateY(calc(100% + 28px));
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease;
+    }
+    .terminal-drawer.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .terminal-header {
+      background: rgba(12, 32, 24, 0.96);
+      border-bottom: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+    }
+
+    .term-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .term-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .terminal-output {
+      flex: 1;
+      padding: 10px 14px;
+      overflow-y: auto;
+      font-size: 0.81rem;
+      line-height: 1.52;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      user-select: text;
+    }
+    .terminal-output::-webkit-scrollbar { width: 6px; }
+    .terminal-output::-webkit-scrollbar-thumb {
+      background: rgba(34, 197, 94, 0.35);
+      border-radius: 3px;
+    }
+
+    .log-cmd     { color: #f8fafc; font-weight: 700; }
+    .log-success { color: #4ade80; }
+    .log-error   { color: #fb7185; }
+    .log-warning { color: #fbbf24; }
+    .log-info    { color: #7dd3fc; }
+    .log-sys     { color: #86efac; opacity: 0.85; }
+
+    .terminal-input-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: rgba(3, 9, 7, 0.98);
+      border-top: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .term-prompt {
+      color: var(--accent-green);
+      font-weight: 700;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    #terminal-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      caret-color: var(--accent-green);
+      user-select: text;
+    }
+
+    .controls-hint-bar {
+      position: absolute;
+      right: 16px;
+      bottom: 14px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border-slate);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* ================= MODAIS ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 15, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 60;
+    }
+    .modal-overlay.active { display: flex; }
+
+    .modal-box {
+      background: var(--bg-slate);
+      border: 1.5px solid var(--border-slate);
+      border-radius: 14px;
+      padding: 22px;
+      width: min(94vw, 660px);
+      max-height: 88vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .cmd-doc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 9px;
+    }
+    .cmd-doc-item {
+      background: var(--bg-deep);
+      border: 1px solid var(--border-slate);
+      border-left: 3px solid var(--accent-green);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .stars-display {
+      font-size: 2rem;
+      letter-spacing: 6px;
+      color: var(--accent-amber);
+      text-shadow: 0 0 18px rgba(251, 191, 36, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TELA 1: MENU INICIAL ==================== -->
+  <section id="screen-menu" class="screen active">
+    <div class="menu-shell">
+      <div class="sys-tag font-mono">● WORLD EDITOR KERNEL v1.0 • PT-BR</div>
+
+      <div>
+        <h1 class="game-logo"><span class="cmd">COMMAND:</span> <span class="plt">PLATFORM</span></h1>
+        <p class="menu-lead" style="margin-top: 10px;">
+          Um jogo de plataforma controlado por programação. Explore cenários industriais incompletos, inspecione objetos com o mouse e digite comandos reais no terminal para criar, duplicar, redimensionar, mover e rotacionar o mundo ao seu redor.
+        </p>
+      </div>
+
+      <div class="menu-terminal-teaser font-mono">
+        <div class="log-sys">COMMAND PLATFORM SYSTEM — WORLD EDITOR v1.0</div>
+        <div style="margin-top:6px;"><span class="log-success">player@world:~$</span> <span class="log-cmd">create platform</span></div>
+        <div class="log-success">[SUCCESS] Object platform_02 created.</div>
+        <div style="margin-top:4px;"><span class="log-success">player@world:~$</span> <span class="log-cmd">rotate platform_02 30</span></div>
+        <div class="log-success">[SUCCESS] Object platform_02 rotated to 30°.</div>
+      </div>
+
+      <div class="menu-grid-btns">
+        <button class="btn btn-primary btn-play" id="btn-menu-play">▶ Jogar Campanha</button>
+        <button class="btn" id="btn-menu-levels">🗺️ Selecionar Fase</button>
+        <button class="btn btn-terminal" id="btn-menu-guide">⌨️ Guia de Comandos</button>
+        <button class="btn btn-sm" id="btn-menu-reset-save" style="grid-column: span 2; color: var(--text-muted);">↺ Reiniciar Progresso Salvo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TELA 2: SELEÇÃO DE FASES ==================== -->
+  <section id="screen-levels" class="screen">
+    <div class="levels-shell">
+      <div class="levels-header">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button class="btn btn-sm" id="btn-levels-back">← Menu</button>
+          <h2 class="font-display" style="font-size:1.5rem;">SELEÇÃO DE FASES</h2>
+        </div>
+        <div class="font-mono" id="levels-total-stars" style="color:var(--accent-amber); font-weight:700;">★ 0 / 24</div>
+      </div>
+      <div class="levels-grid" id="levels-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TELA 3: JOGO ==================== -->
+  <section id="screen-game" class="screen">
+    <header class="game-hud">
+      <div class="hud-left">
+        <span class="stage-pill" id="hud-stage-num">FASE 01</span>
+        <div class="stage-info">
+          <span class="stage-title" id="hud-stage-title">FIRST COMMAND</span>
+          <span class="stage-obj" id="hud-stage-obj">Objetivo: Atravesse o fosso usando create platform.</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <span class="selected-pill font-mono" id="hud-selected-badge">SELECIONADO: box_01</span>
+        <span class="hud-counter font-mono" id="hud-cmd-count">Comandos: 0</span>
+        <button class="btn btn-terminal btn-sm" id="btn-hud-terminal" title="Abrir/Fechar Terminal (Tecla T)">&gt;_ Terminal [T]</button>
+        <button class="btn btn-sm" id="btn-hud-restart" title="Reiniciar Fase (Tecla R)">↻ [R]</button>
+        <button class="btn btn-sm" id="btn-hud-help" title="Guia de Comandos">?</button>
+        <button class="btn btn-sm" id="btn-hud-sound" title="Alternar Áudio">🔊</button>
+        <button class="btn btn-sm" id="btn-hud-levels">Fases</button>
+      </div>
+    </header>
+
+    <div class="viewport-wrap" id="viewport-wrap">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Terminal Interativo -->
+      <div class="terminal-drawer" id="terminal-drawer">
+        <div class="terminal-header font-mono">
+          <div class="term-dots">
+            <span class="term-dot" style="background:#f43f5e;"></span>
+            <span class="term-dot" style="background:#fbbf24;"></span>
+            <span class="term-dot" style="background:#22c55e;"></span>
+            <span style="margin-left:6px; color:#86efac; font-weight:700;">COMMAND PLATFORM SYSTEM — WORLD EDITOR v1.0</span>
+          </div>
+          <span style="color:#64748b;">[Tab] Autocompletar • [T / Esc] Fechar</span>
+        </div>
+        <div class="terminal-output font-mono" id="terminal-output"></div>
+        <div class="terminal-input-bar font-mono">
+          <span class="term-prompt">player@world:~$</span>
+          <input type="text" id="terminal-input" autocomplete="off" spellcheck="false" placeholder="Digite um comando (ex: help, create platform, resize box_01 2)..." />
+        </div>
+      </div>
+
+      <div class="controls-hint-bar font-mono">
+        [A/D ou ◄/►] Mover • [Espaço/W/▲] Pular • [Clique] Selecionar Objeto • [T] Terminal
+      </div>
+    </div>
+  </section>
+
+  <!-- Tooltip de Inspeção de Objeto -->
+  <div class="object-tooltip font-mono" id="object-tooltip">
+    <div class="tt-id" id="tt-id">OBJECT: box_01</div>
+    <div class="tt-row" id="tt-type">TYPE: Box</div>
+    <div class="tt-row" id="tt-pos">POSITION: X 120 / Y 240</div>
+    <div class="tt-row" id="tt-scale">SCALE: 1.0 | ROT: 0°</div>
+  </div>
+
+  <!-- ==================== MODAL: GUIA DE COMANDOS ==================== -->
+  <div class="modal-overlay" id="modal-guide">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 class="font-display" style="font-size:1.35rem; color:var(--accent-green);">⌨️ REFERÊNCIA DE COMANDOS DO TERMINAL</h3>
+        <button class="btn btn-sm" data-close="modal-guide">✕</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--text-muted);">
+        Passe o mouse sobre qualquer objeto no cenário para ver seu identificador único ou clique nele para usar <code style="color:var(--accent-orange);">selected</code> nos comandos.
+      </p>
+      <div class="cmd-doc-grid font-mono">
+        <div class="cmd-doc-item">
+          <strong style="color:#4ade80;">create [tipo]</strong><br>
+          Cria <code>box</code>, <code>platform</code>, <code>wall</code>, <code>bridge</code> ou <code>ladder</code> próximo ao jogador.<br>
+          <span style="color:var(--text-muted);">Ex: create platform</span>
+        </div>
+        <div class="cmd-doc-item">
+          <strong style="color:#4ade80;">delete [id|selected]</strong><br>
+          Apaga o objeto e atualiza a física imediatamente.<br>
+          <span style="color:var(--text-muted);">Ex: delete wall_01</span>
+        </div>
+        <div class="cmd-doc-item">
+          <strong style="color:#4ade80;">duplicate [id|selected]</strong><br>
+          Clona tipo, tamanho, escala, rotação e cor com novo ID.<br>
+          <span style="color:var(--text-muted);">Ex: duplicate box_01</span>
+        </div>
+        <div class="cmd-doc-item">
+          <strong style="color:#4ade80;">resize [id|selected] [escala]</strong><br>
+          Redimensiona entre 0.4 e 3.0 ancorando a base.<br>
+          <span style="color:var(--text-muted);">Ex: resize box_01 2</span>
+        </div>
+        <div class="cmd-doc-item">
+          <strong style="color:#4ade80;">move [id|selected] [dx] [dy]</strong><br>
+          Move em unidades de grade (1u = 45px; dy &lt; 0 sobe).<br>
+          <span style="color:var(--text-muted);">Ex: move platform_01 4 0</span>
+        </div>
+        <div class="cmd-doc-item">
+          <strong style="color:#4ade80;">rotate [id|selected] [graus]</strong><br>
+          Inclina plataformas/pontes em rampas caminháveis.<br>
+          <span style="color:var(--text-muted);">Ex: rotate platform_01 30</span>
+        </div>
+        <div class="cmd-doc-item">
+          <strong style="color:#4ade80;">color [id|selected] [cor]</strong><br>
+          Muda a cor (red, blue, green, orange, cyan, #hex...).<br>
+          <span style="color:var(--text-muted);">Ex: color box_01 orange</span>
+        </div>
+        <div class="cmd-doc-item">
+          <strong style="color:#4ade80;">help / list / clear / reset</strong><br>
+          Lista comandos, objetos ativos da fase ou reinicia.<br>
+          <span style="color:var(--text-muted);">Ex: help move</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" data-close="modal-guide">Voltar ao Jogo</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PAUSA ==================== -->
+  <div class="modal-overlay" id="modal-pause">
+    <div class="modal-box" style="max-width:380px; text-align:center;">
+      <h3 class="font-display" style="font-size:1.5rem; color:var(--accent-orange);">JOGO PAUSADO</h3>
+      <button class="btn btn-primary" id="btn-pause-resume">▶ Continuar</button>
+      <button class="btn" id="btn-pause-restart">↻ Reiniciar Fase</button>
+      <button class="btn" id="btn-pause-levels">🗺️ Selecionar Fase</button>
+      <button class="btn" id="btn-pause-menu">🏠 Menu Inicial</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FASE CONCLUÍDA ==================== -->
+  <div class="modal-overlay" id="modal-victory">
+    <div class="modal-box" style="max-width:460px; text-align:center;">
+      <div class="sys-tag font-mono" style="margin:0 auto;">OBJETIVO ALCANÇADO</div>
+      <h2 class="font-display" id="vic-title" style="font-size:1.85rem; color:var(--accent-green);">FASE CONCLUÍDA!</h2>
+      <div class="stars-display" id="vic-stars">★★★</div>
+      <p id="vic-stats" style="font-size:0.9rem; color:var(--text-muted); line-height:1.5;"></p>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:6px;">
+        <button class="btn" id="btn-vic-replay">↻ Repetir</button>
+        <button class="btn btn-primary" id="btn-vic-next">Próxima Fase →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. CONSTANTES DO MUNDO VIRTUAL (1280 x 720) & CORES
+       ========================================================================= */
+    const STAGE_W = 1280;
+    const STAGE_H = 720;
+    const GRID_UNIT = 45; // 1 unidade de movimento = 45 pixels
+
+    const COLOR_MAP = {
+      red: '#ef4444', vermelho: '#ef4444',
+      blue: '#3b82f6', azul: '#3b82f6',
+      green: '#22c55e', verde: '#22c55e',
+      orange: '#ff690b', laranja: '#ff690b',
+      yellow: '#eab308', amarelo: '#eab308',
+      purple: '#a855f7', roxo: '#a855f7',
+      cyan: '#06b6d4', ciano: '#06b6d4',
+      white: '#f8fafc', branco: '#f8fafc',
+      pink: '#ec4899', rosa: '#ec4899',
+      gray: '#64748b', cinza: '#64748b'
+    };
+
+    const TYPE_META = {
+      platform: { label: 'Platform', w: 150, h: 24, color: '#475569', dynamic: false },
+      box:      { label: 'Box',      w: 46,  h: 46, color: '#ff690b', dynamic: true  },
+      wall:     { label: 'Wall',     w: 34,  h: 150, color: '#64748b', dynamic: false },
+      bridge:   { label: 'Bridge',   w: 190, h: 18, color: '#38bdf8', dynamic: false },
+      ladder:   { label: 'Ladder',   w: 42,  h: 160, color: '#eab308', dynamic: false },
+      terrain:  { label: 'Terrain',  w: 200, h: 40, color: '#1e293b', dynamic: false }
+    };
+
+    /* =========================================================================
+       2. SOUND ENGINE (WEB AUDIO API PROCEDURAL)
+       ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      play(freq, duration, type = 'sine', volume = 0.1, endFreq = null) {
+        if (this.muted) return;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      typeKey()  { this.play(580 + Math.random() * 120, 0.03, 'square', 0.025); }
+      success()  { this.play(440, 0.12, 'triangle', 0.11, 660); }
+      error()    { this.play(165, 0.22, 'sawtooth', 0.12, 110); }
+      jump()     { this.play(240, 0.15, 'sine', 0.11, 520); }
+      land()     { this.play(130, 0.07, 'triangle', 0.07, 70); }
+      spawn()    { this.play(320, 0.20, 'triangle', 0.12, 780); }
+      destroy()  { this.play(260, 0.22, 'sawtooth', 0.12, 65); }
+      win()      {
+        this.play(523.25, 0.12, 'triangle', 0.13);
+        setTimeout(() => this.play(659.25, 0.12, 'triangle', 0.13), 110);
+        setTimeout(() => this.play(783.99, 0.28, 'triangle', 0.15), 220);
+      }
+    }
+
+    /* =========================================================================
+       3. PARTICLE SYSTEM (PARTÍCULAS PIXELADAS)
+       ========================================================================= */
+    class ParticleSystem {
+      constructor() {
+        this.particles = [];
+      }
+
+      emit(x, y, color, count = 16, mode = 'burst') {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = mode === 'implode'
+            ? 30 + Math.random() * 70
+            : 40 + Math.random() * 140;
+          this.particles.push({
+            x: mode === 'implode' ? x + Math.cos(angle) * 28 : x,
+            y: mode === 'implode' ? y + Math.sin(angle) * 28 : y,
+            vx: mode === 'implode' ? -Math.cos(angle) * speed : Math.cos(angle) * speed,
+            vy: mode === 'implode' ? -Math.sin(angle) * speed : Math.sin(angle) * speed - 35,
+            size: 3 + Math.floor(Math.random() * 4),
+            color,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7,
+            gravity: mode === 'implode' ? 0 : 240
+          });
+        }
+      }
+
+      emitBoxOutline(obj, color) {
+        const b = obj.getBounds();
+        for (let i = 0; i < 22; i++) {
+          const edge = i % 4;
+          let px = b.x + Math.random() * b.w;
+          let py = b.y + Math.random() * b.h;
+          if (edge === 0) py = b.y;
+          else if (edge === 1) py = b.y + b.h;
+          else if (edge === 2) px = b.x;
+          else px = b.x + b.w;
+          this.emit(px, py, color, 1, 'burst');
+        }
+      }
+
+      update(dt) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            this.particles.splice(i, 1);
+            continue;
+          }
+          p.vy += p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+      }
+
+      render(ctx) {
+        for (const p of this.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.round(p.x - p.size / 2), Math.round(p.y - p.size / 2), p.size, p.size);
+          ctx.restore();
+        }
+      }
+    }
+
+    /* =========================================================================
+       4. WORLD OBJECT (ENTIDADES FÍSICAS DO CENÁRIO)
+       ========================================================================= */
+    class WorldObject {
+      constructor({ id, type, x, y, w, h, scale = 1.0, rotation = 0, color = null, dynamic = null, locked = false }) {
+        const meta = TYPE_META[type] || TYPE_META.box;
+        this.id = id;
+        this.type = type;
+        this.x = x; // Centro X
+        this.y = y; // Centro Y
+        this.baseWidth = w ?? meta.w;
+        this.baseHeight = h ?? meta.h;
+        this.scale = scale;
+        this.rotation = rotation; // Graus (-180 a 180)
+        this.color = color || meta.color;
+        this.dynamic = dynamic !== null ? dynamic : meta.dynamic;
+        this.locked = locked; // Terreno estrutural do sistema não pode ser apagado
+        this.vx = 0;
+        this.vy = 0;
+        this.onGround = false;
+        this.spawnFlash = 0.4;
+      }
+
+      get width()  { return this.baseWidth * this.scale; }
+      get height() { return this.baseHeight * this.scale; }
+
+      get isRotated() {
+        return Math.abs(this.rotation % 180) > 0.5;
+      }
+
+      getBounds() {
+        const hw = this.width / 2;
+        const hh = this.height / 2;
+        if (!this.isRotated) {
+          return {
+            x: this.x - hw,
+            y: this.y - hh,
+            w: this.width,
+            h: this.height,
+            left: this.x - hw,
+            right: this.x + hw,
+            top: this.y - hh,
+            bottom: this.y + hh
+          };
+        }
+        const rad = (this.rotation * Math.PI) / 180;
+        const cos = Math.abs(Math.cos(rad));
+        const sin = Math.abs(Math.sin(rad));
+        const bw = this.width * cos + this.height * sin;
+        const bh = this.width * sin + this.height * cos;
+        return {
+          x: this.x - bw / 2,
+          y: this.y - bh / 2,
+          w: bw,
+          h: bh,
+          left: this.x - bw / 2,
+          right: this.x + bw / 2,
+          top: this.y - bh / 2,
+          bottom: this.y + bh / 2
+        };
+      }
+
+      containsPoint(px, py) {
+        const dx = px - this.x;
+        const dy = py - this.y;
+        const rad = (-this.rotation * Math.PI) / 180;
+        const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+        const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+        return Math.abs(lx) <= this.width / 2 + 6 && Math.abs(ly) <= this.height / 2 + 6;
+      }
+
+      clone(newId, offsetX, offsetY) {
+        return new WorldObject({
+          id: newId,
+          type: this.type,
+          x: this.x + offsetX,
+          y: this.y + offsetY,
+          w: this.baseWidth,
+          h: this.baseHeight,
+          scale: this.scale,
+          rotation: this.rotation,
+          color: this.color,
+          dynamic: this.dynamic,
+          locked: false
+        });
+      }
+    }
+
+    /* =========================================================================
+       5. PHYSICS ENGINE (GRAVIDADE, AABB, EMPURRÃO DE CAIXAS, ESCADAS E RAMPAS)
+       ========================================================================= */
+    class PhysicsEngine {
+      constructor() {
+        this.gravity = 1380;
+        this.maxFallSpeed = 920;
+      }
+
+      aabbOverlap(a, b) {
+        return (
+          a.left < b.right &&
+          a.right > b.left &&
+          a.top < b.bottom &&
+          a.bottom > b.top
+        );
+      }
+
+      /**
+       * Calcula a superfície superior de uma plataforma/ponte rotacionada (rampa) para um dado X.
+       */
+      getRotatedTopSurfaceY(obj, worldX, halfObjHeight) {
+        const rad = (obj.rotation * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        if (Math.abs(cos) < 0.25) return null; // Muito íngreme (quase vertical)
+
+        const halfLenX = Math.abs((obj.width / 2) * cos);
+        if (worldX < obj.x - halfLenX - 4 || worldX > obj.x + halfLenX + 4) return null;
+
+        // Linha central inclinada da plataforma + espessura projetada
+        const centerLineY = obj.y + (worldX - obj.x) * Math.tan(rad);
+        const verticalHalfThickness = (obj.height / 2) / Math.abs(cos);
+        return centerLineY - verticalHalfThickness - halfObjHeight;
+      }
+
+      step(dt, player, objects, onRespawn) {
+        // 1. Atualiza flash visual e física das caixas dinâmicas
+        for (const obj of objects) {
+          if (obj.spawnFlash > 0) obj.spawnFlash = Math.max(0, obj.spawnFlash - dt);
+          if (!obj.dynamic) continue;
+
+          obj.vy = Math.min(this.maxFallSpeed, obj.vy + this.gravity * dt);
+          obj.vx *= Math.pow(0.001, dt); // Atrito lateral rápido quando não empurrada
+
+          // Movimento horizontal da caixa
+          obj.x += obj.vx * dt;
+          this.resolveDynamicHorizontal(obj, objects);
+
+          // Movimento vertical da caixa
+          obj.y += obj.vy * dt;
+          obj.onGround = false;
+          this.resolveDynamicVertical(obj, objects);
+
+          // Limites laterais
+          const hw = obj.width / 2;
+          if (obj.x - hw < 0) { obj.x = hw; obj.vx = 0; }
+          if (obj.x + hw > STAGE_W) { obj.x = STAGE_W - hw; obj.vx = 0; }
+        }
+
+        // 2. Física do Jogador
+        player.animTimer += dt;
+        if (player.coyoteTimer > 0) player.coyoteTimer -= dt;
+        if (player.jumpBuffer > 0) player.jumpBuffer -= dt;
+
+        // Verifica se está sobre uma escada (ladder)
+        const pBox = {
+          left: player.x - player.w / 2,
+          right: player.x + player.w / 2,
+          top: player.y - player.h / 2,
+          bottom: player.y + player.h / 2
+        };
+
+        let onLadder = false;
+        for (const obj of objects) {
+          if (obj.type === 'ladder' && this.aabbOverlap(pBox, obj.getBounds())) {
+            onLadder = true;
+            break;
+          }
+        }
+        player.onLadder = onLadder;
+
+        // Movimento horizontal do jogador
+        const moveAccel = player.onGround ? 2600 : 1850;
+        const maxWalkSpeed = 275;
+        if (player.inputLeft) {
+          player.vx = Math.max(-maxWalkSpeed, player.vx - moveAccel * dt);
+          player.facing = -1;
+        } else if (player.inputRight) {
+          player.vx = Math.min(maxWalkSpeed, player.vx + moveAccel * dt);
+          player.facing = 1;
+        } else {
+          const friction = player.onGround ? 0.0002 : 0.08;
+          player.vx *= Math.pow(friction, dt);
+          if (Math.abs(player.vx) < 6) player.vx = 0;
+        }
+
+        // Salto ou Escada
+        if (onLadder) {
+          player.vy = 0;
+          if (player.inputUp) player.vy = -210;
+          if (player.inputDown) player.vy = 210;
+        } else {
+          if (player.jumpBuffer > 0 && player.coyoteTimer > 0) {
+            player.vy = -565;
+            player.onGround = false;
+            player.coyoteTimer = 0;
+            player.jumpBuffer = 0;
+            player.onJump?.();
+          }
+          player.vy = Math.min(this.maxFallSpeed, player.vy + this.gravity * dt);
+        }
+
+        // Integra X do jogador + empurrão de caixas
+        player.x += player.vx * dt;
+        this.resolvePlayerHorizontal(player, objects, dt);
+
+        // Integra Y do jogador + pouso em plataformas e rampas
+        const wasOnGround = player.onGround;
+        player.y += player.vy * dt;
+        player.onGround = false;
+        this.resolvePlayerVertical(player, objects);
+
+        if (!wasOnGround && player.onGround && player.vy === 0) {
+          player.onLand?.();
+        }
+        if (player.onGround || onLadder) {
+          player.coyoteTimer = 0.11;
+        }
+
+        // Limites laterais e queda no abismo
+        if (player.x - player.w / 2 < 0) { player.x = player.w / 2; player.vx = 0; }
+        if (player.x + player.w / 2 > STAGE_W) { player.x = STAGE_W - player.w / 2; player.vx = 0; }
+        if (player.y - player.h / 2 > STAGE_H + 40) {
+          onRespawn?.();
+        }
+      }
+
+      resolveDynamicHorizontal(box, objects) {
+        const b = box.getBounds();
+        for (const other of objects) {
+          if (other.id === box.id || other.type === 'ladder') continue;
+          const ob = other.getBounds();
+          if (this.aabbOverlap(b, ob)) {
+            const overlapLeft = b.right - ob.left;
+            const overlapRight = ob.right - b.left;
+            if (overlapLeft < overlapRight) {
+              box.x -= overlapLeft;
+            } else {
+              box.x += overlapRight;
+            }
+            box.vx = 0;
+            b.left = box.x - box.width / 2;
+            b.right = box.x + box.width / 2;
+          }
+        }
+      }
+
+      resolveDynamicVertical(box, objects) {
+        const b = box.getBounds();
+        for (const other of objects) {
+          if (other.id === box.id || other.type === 'ladder') continue;
+
+          if (other.isRotated) {
+            const surfY = this.getRotatedTopSurfaceY(other, box.x, box.height / 2);
+            if (surfY !== null && box.vy >= 0 && box.y >= surfY - 4 && box.y <= surfY + 24) {
+              box.y = surfY;
+              box.vy = 0;
+              box.onGround = true;
+              continue;
+            }
+          }
+
+          const ob = other.getBounds();
+          if (this.aabbOverlap(b, ob)) {
+            const overlapTop = b.bottom - ob.top;
+            const overlapBottom = ob.bottom - b.top;
+            if (overlapTop < overlapBottom) {
+              box.y -= overlapTop;
+              box.vy = 0;
+              box.onGround = true;
+            } else {
+              box.y += overlapBottom;
+              if (box.vy < 0) box.vy = 0;
+            }
+            b.top = box.y - box.height / 2;
+            b.bottom = box.y + box.height / 2;
+          }
+        }
+      }
+
+      resolvePlayerHorizontal(player, objects, dt) {
+        const pb = {
+          left: player.x - player.w / 2,
+          right: player.x + player.w / 2,
+          top: player.y - player.h / 2,
+          bottom: player.y + player.h / 2
+        };
+
+        for (const obj of objects) {
+          if (obj.type === 'ladder') continue;
+
+          // Permite caminhar suavemente sobre rampas inclinadas sem travar na lateral
+          if (obj.isRotated && (obj.type === 'platform' || obj.type === 'bridge')) {
+            const surfY = this.getRotatedTopSurfaceY(obj, player.x, player.h / 2);
+            if (surfY !== null && Math.abs(player.y - surfY) <= 22) {
+              player.y = surfY;
+              player.onGround = true;
+              continue;
+            }
+          }
+
+          const ob = obj.getBounds();
+          if (this.aabbOverlap(pb, ob)) {
+            // Se for caixa dinâmica, empurra-a!
+            if (obj.dynamic) {
+              const pushDir = player.x < obj.x ? 1 : -1;
+              obj.vx = pushDir * 145;
+              obj.x += obj.vx * dt;
+              this.resolveDynamicHorizontal(obj, objects);
+              const updatedOb = obj.getBounds();
+              if (pushDir > 0) player.x = updatedOb.left - player.w / 2;
+              else player.x = updatedOb.right + player.w / 2;
+              player.vx *= 0.65;
+            } else {
+              const overlapLeft = pb.right - ob.left;
+              const overlapRight = ob.right - pb.left;
+              if (overlapLeft < overlapRight) player.x -= overlapLeft;
+              else player.x += overlapRight;
+              player.vx = 0;
+            }
+            pb.left = player.x - player.w / 2;
+            pb.right = player.x + player.w / 2;
+          }
+        }
+      }
+
+      resolvePlayerVertical(player, objects) {
+        const pb = {
+          left: player.x - player.w / 2,
+          right: player.x + player.w / 2,
+          top: player.y - player.h / 2,
+          bottom: player.y + player.h / 2
+        };
+
+        for (const obj of objects) {
+          if (obj.type === 'ladder') continue;
+
+          // Superfície caminhável de rampa rotacionada
+          if (obj.isRotated && (obj.type === 'platform' || obj.type === 'bridge')) {
+            const surfY = this.getRotatedTopSurfaceY(obj, player.x, player.h / 2);
+            if (surfY !== null && player.vy >= 0 && player.y >= surfY - 8 && player.y <= surfY + 26) {
+              player.y = surfY;
+              player.vy = 0;
+              player.onGround = true;
+              continue;
+            }
+          }
+
+          const ob = obj.getBounds();
+          if (this.aabbOverlap(pb, ob)) {
+            const overlapTop = pb.bottom - ob.top;
+            const overlapBottom = ob.bottom - pb.top;
+            if (overlapTop <= overlapBottom) {
+              player.y -= overlapTop;
+              player.vy = 0;
+              player.onGround = true;
+            } else {
+              player.y += overlapBottom;
+              if (player.vy < 0) player.vy = 0;
+            }
+            pb.top = player.y - player.h / 2;
+            pb.bottom = player.y + player.h / 2;
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       6. COMMAND INTERPRETER (TERMINAL REAL + AUTOCOMPLETE + VALIDAÇÃO)
+       ========================================================================= */
+    class CommandInterpreter {
+      constructor(game) {
+        this.game = game;
+        this.history = [];
+        this.historyIndex = -1;
+        this.commandsList = ['create', 'delete', 'duplicate', 'resize', 'move', 'rotate', 'color', 'list', 'help', 'clear', 'reset'];
+      }
+
+      resolveTargetId(token) {
+        if (!token) return null;
+        if (token.toLowerCase() === 'selected') {
+          return this.game.selectedObjectId;
+        }
+        return token.toLowerCase();
+      }
+
+      execute(rawInput) {
+        const trimmed = rawInput.trim();
+        if (!trimmed) return;
+
+        this.history.push(trimmed);
+        this.historyIndex = this.history.length;
+        this.game.logTerminal(`player@world:~$ ${trimmed}`, 'log-cmd');
+
+        const parts = trimmed.split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+        const args = parts.slice(1);
+
+        switch (cmd) {
+          case 'help':
+            this.cmdHelp(args[0]);
+            break;
+          case 'list':
+            this.cmdList();
+            break;
+          case 'clear':
+            this.game.clearTerminal();
+            break;
+          case 'reset':
+            this.game.restartCurrentLevel();
+            this.game.logTerminal('[INFO] Fase reiniciada.', 'log-info');
+            break;
+          case 'create':
+            this.cmdCreate(args);
+            break;
+          case 'delete':
+            this.cmdDelete(args);
+            break;
+          case 'duplicate':
+            this.cmdDuplicate(args);
+            break;
+          case 'resize':
+            this.cmdResize(args);
+            break;
+          case 'move':
+            this.cmdMove(args);
+            break;
+          case 'rotate':
+            this.cmdRotate(args);
+            break;
+          case 'color':
+            this.cmdColor(args);
+            break;
+          default:
+            this.game.sound.error();
+            this.game.logTerminal(`[ERROR] Unknown command: "${cmd}". Digite "help" para ver os comandos.`, 'log-error');
+        }
+      }
+
+      cmdHelp(topic) {
+        const docs = {
+          create:    'create [box|platform|wall|bridge|ladder] — Cria um objeto próximo ao jogador. Ex: create platform',
+          delete:    'delete [object_id|selected] — Remove um objeto do cenário. Ex: delete wall_01',
+          duplicate: 'duplicate [object_id|selected] — Duplica um objeto mantendo propriedades. Ex: duplicate box_01',
+          resize:    'resize [object_id|selected] [0.4..3.0] — Altera a escala proporcionalmente. Ex: resize box_01 2',
+          move:      'move [object_id|selected] [dx] [dy] — Move em unidades (1u = 45px; dy < 0 sobe). Ex: move platform_01 4 0',
+          rotate:    'rotate [object_id|selected] [-180..180] — Rotaciona o objeto em graus. Ex: rotate platform_01 30',
+          color:     'color [object_id|selected] [cor] — Muda a cor (red, blue, green, orange, cyan, #hex). Ex: color box_01 cyan'
+        };
+
+        if (topic && docs[topic.toLowerCase()]) {
+          this.game.logTerminal(`[HELP] ${docs[topic.toLowerCase()]}`, 'log-info');
+          return;
+        }
+        this.game.logTerminal('[INFO] Comandos disponíveis (use "help <comando>" para detalhes):', 'log-info');
+        Object.values(docs).forEach(line => this.game.logTerminal(`  • ${line}`, 'log-sys'));
+        this.game.logTerminal('  • list | clear | reset (também aceita "selected" como ID após clicar em um objeto)', 'log-sys');
+      }
+
+      cmdList() {
+        const active = this.game.objects.filter(o => !o.locked);
+        if (active.length === 0) {
+          this.game.logTerminal('[WARNING] Nenhum objeto interativo nesta fase.', 'log-warning');
+          return;
+        }
+        this.game.logTerminal(`[INFO] Objetos ativos (${active.length}):`, 'log-info');
+        active.forEach(o => {
+          this.game.logTerminal(
+            `  - ${o.id} (${TYPE_META[o.type]?.label || o.type}) | X:${Math.round(o.x)} Y:${Math.round(o.y)} | Escala:${o.scale}x | Rot:${o.rotation}°`,
+            'log-sys'
+          );
+        });
+      }
+
+      cmdCreate(args) {
+        if (args.length < 1) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Missing parameter. Uso: create [box|platform|wall|bridge|ladder]', 'log-error');
+          return;
+        }
+        const type = args[0].toLowerCase();
+        if (!TYPE_META[type] || type === 'terrain') {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Tipo inválido "${type}". Use: box, platform, wall, bridge ou ladder.`, 'log-error');
+          return;
+        }
+
+        const id = this.game.generateUniqueId(type);
+        const p = this.game.player;
+        const meta = TYPE_META[type];
+        const dir = p.facing || 1;
+
+        let spawnX = Math.max(meta.w / 2 + 10, Math.min(STAGE_W - meta.w / 2 - 10, p.x + dir * (meta.w / 2 + 46)));
+        let spawnY = p.y;
+        if (type === 'platform' || type === 'bridge') {
+          spawnY = Math.min(STAGE_H - 30, p.y + p.h / 2 + meta.h / 2);
+        } else if (type === 'ladder' || type === 'wall') {
+          spawnY = Math.max(meta.h / 2 + 20, p.y + p.h / 2 - meta.h / 2);
+        } else if (type === 'box') {
+          spawnY = p.y - 10;
+        }
+
+        const obj = new WorldObject({ id, type, x: spawnX, y: spawnY });
+        this.game.objects.push(obj);
+        this.game.selectedObjectId = id;
+        this.game.commandsUsed++;
+        this.game.updateHud();
+        this.game.sound.spawn();
+        this.game.particles.emitBoxOutline(obj, '#22c55e');
+        this.game.logTerminal(`[SUCCESS] Object ${id} created.`, 'log-success');
+      }
+
+      cmdDelete(args) {
+        if (args.length < 1) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Missing parameter. Uso: delete [object_id|selected]', 'log-error');
+          return;
+        }
+        const id = this.resolveTargetId(args[0]);
+        if (!id) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Nenhum objeto selecionado. Clique em um objeto ou informe o ID.', 'log-error');
+          return;
+        }
+        const idx = this.game.objects.findIndex(o => o.id === id);
+        if (idx === -1) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Object not found: "${id}".`, 'log-error');
+          return;
+        }
+        const obj = this.game.objects[idx];
+        if (obj.locked) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Permission denied: "${id}" é terreno estrutural protegido do sistema.`, 'log-error');
+          return;
+        }
+
+        this.game.particles.emitBoxOutline(obj, '#f43f5e');
+        this.game.objects.splice(idx, 1);
+        if (this.game.selectedObjectId === id) this.game.selectedObjectId = null;
+        this.game.commandsUsed++;
+        this.game.updateHud();
+        this.game.sound.destroy();
+        this.game.logTerminal(`[SUCCESS] Object ${id} deleted.`, 'log-success');
+      }
+
+      cmdDuplicate(args) {
+        if (args.length < 1) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Missing parameter. Uso: duplicate [object_id|selected]', 'log-error');
+          return;
+        }
+        const id = this.resolveTargetId(args[0]);
+        const src = this.game.objects.find(o => o.id === id);
+        if (!src) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Object not found: "${id || 'selected'}".`, 'log-error');
+          return;
+        }
+        if (src.locked) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Não é possível duplicar terreno estrutural "${id}".`, 'log-error');
+          return;
+        }
+
+        const newId = this.game.generateUniqueId(src.type);
+        const offsetX = src.x + src.width + 24 < STAGE_W ? src.width + 18 : -(src.width + 18);
+        const offsetY = src.dynamic ? -16 : 0;
+        const copy = src.clone(newId, offsetX, offsetY);
+        this.game.objects.push(copy);
+        this.game.selectedObjectId = newId;
+        this.game.commandsUsed++;
+        this.game.updateHud();
+        this.game.sound.spawn();
+        this.game.particles.emitBoxOutline(copy, '#38bdf8');
+        this.game.logTerminal(`[SUCCESS] Object duplicated as ${newId}.`, 'log-success');
+      }
+
+      cmdResize(args) {
+        if (args.length < 2) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Missing parameter. Uso: resize [object_id|selected] [scale]', 'log-error');
+          return;
+        }
+        const id = this.resolveTargetId(args[0]);
+        const obj = this.game.objects.find(o => o.id === id);
+        if (!obj) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Object not found: "${id || 'selected'}".`, 'log-error');
+          return;
+        }
+        if (obj.locked) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Terreno estrutural "${id}" não pode ser redimensionado.`, 'log-error');
+          return;
+        }
+        const newScale = parseFloat(args[1]);
+        if (!Number.isFinite(newScale) || newScale < 0.4 || newScale > 3.0) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Invalid scale value. Informe um número entre 0.4 e 3.0.', 'log-error');
+          return;
+        }
+
+        // Ancora a base inferior do objeto para que ele cresça para cima sem atravessar o chão
+        const oldBottom = obj.y + obj.height / 2;
+        obj.scale = Number(newScale.toFixed(2));
+        obj.y = oldBottom - obj.height / 2;
+        obj.spawnFlash = 0.35;
+
+        // Se o jogador estiver apoiado exatamente sobre esse objeto, eleva-o junto
+        const p = this.game.player;
+        if (Math.abs(p.x - obj.x) <= obj.width / 2 + p.w / 2 && Math.abs((p.y + p.h / 2) - (oldBottom - obj.baseHeight)) < 25) {
+          p.y = obj.y - obj.height / 2 - p.h / 2;
+        }
+
+        this.game.selectedObjectId = obj.id;
+        this.game.commandsUsed++;
+        this.game.updateHud();
+        this.game.sound.success();
+        this.game.particles.emitBoxOutline(obj, '#fbbf24');
+        this.game.logTerminal(`[SUCCESS] Object ${obj.id} resized to ${obj.scale}x.`, 'log-success');
+      }
+
+      cmdMove(args) {
+        if (args.length < 3) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Missing parameter. Uso: move [object_id|selected] [dx] [dy]', 'log-error');
+          return;
+        }
+        const id = this.resolveTargetId(args[0]);
+        const obj = this.game.objects.find(o => o.id === id);
+        if (!obj) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Object not found: "${id || 'selected'}".`, 'log-error');
+          return;
+        }
+        if (obj.locked) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Terreno estrutural "${id}" é fixo.`, 'log-error');
+          return;
+        }
+        const dx = parseFloat(args[1]);
+        const dy = parseFloat(args[2]);
+        if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Invalid displacement values. Use números (ex: move platform_01 4 0).', 'log-error');
+          return;
+        }
+
+        const pixelDx = dx * GRID_UNIT;
+        const pixelDy = dy * GRID_UNIT;
+        const oldX = obj.x;
+        const oldY = obj.y;
+        const oldTop = obj.y - obj.height / 2;
+
+        obj.x = Math.max(obj.width / 2, Math.min(STAGE_W - obj.width / 2, obj.x + pixelDx));
+        obj.y = Math.max(obj.height / 2, Math.min(STAGE_H - obj.height / 2, obj.y + pixelDy));
+        obj.spawnFlash = 0.3;
+
+        // Carrega o jogador se ele estiver em cima do objeto movido
+        const p = this.game.player;
+        if (Math.abs(p.x - oldX) <= obj.width / 2 + p.w / 2 && Math.abs((p.y + p.h / 2) - oldTop) <= 8) {
+          p.x += (obj.x - oldX);
+          p.y += (obj.y - oldY);
+        }
+
+        this.game.selectedObjectId = obj.id;
+        this.game.commandsUsed++;
+        this.game.updateHud();
+        this.game.sound.success();
+        this.game.particles.emitBoxOutline(obj, '#38bdf8');
+        this.game.logTerminal(`[SUCCESS] Object ${obj.id} moved by (${dx}, ${dy}).`, 'log-success');
+      }
+
+      cmdRotate(args) {
+        if (args.length < 2) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Missing parameter. Uso: rotate [object_id|selected] [degrees]', 'log-error');
+          return;
+        }
+        const id = this.resolveTargetId(args[0]);
+        const obj = this.game.objects.find(o => o.id === id);
+        if (!obj) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Object not found: "${id || 'selected'}".`, 'log-error');
+          return;
+        }
+        if (obj.locked) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Terreno estrutural "${id}" não pode ser rotacionado.`, 'log-error');
+          return;
+        }
+        const deg = parseFloat(args[1]);
+        if (!Number.isFinite(deg) || deg < -180 || deg > 180) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Invalid angle. Informe um ângulo entre -180 e 180 graus.', 'log-error');
+          return;
+        }
+
+        obj.rotation = deg;
+        obj.spawnFlash = 0.35;
+        this.game.selectedObjectId = obj.id;
+        this.game.commandsUsed++;
+        this.game.updateHud();
+        this.game.sound.success();
+        this.game.particles.emitBoxOutline(obj, '#a855f7');
+        this.game.logTerminal(`[SUCCESS] Object ${obj.id} rotated to ${deg}°.`, 'log-success');
+      }
+
+      cmdColor(args) {
+        if (args.length < 2) {
+          this.game.sound.error();
+          this.game.logTerminal('[ERROR] Missing parameter. Uso: color [object_id|selected] [color]', 'log-error');
+          return;
+        }
+        const id = this.resolveTargetId(args[0]);
+        const obj = this.game.objects.find(o => o.id === id);
+        if (!obj) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Object not found: "${id || 'selected'}".`, 'log-error');
+          return;
+        }
+        const rawColor = args[1].toLowerCase();
+        const resolved = COLOR_MAP[rawColor] || (/^#[0-9a-f]{3,6}$/i.test(rawColor) ? rawColor : null);
+        if (!resolved) {
+          this.game.sound.error();
+          this.game.logTerminal(`[ERROR] Cor inválida "${rawColor}". Use red, blue, green, orange, yellow, purple, cyan ou #hex.`, 'log-error');
+          return;
+        }
+
+        obj.color = resolved;
+        obj.spawnFlash = 0.3;
+        this.game.selectedObjectId = obj.id;
+        this.game.commandsUsed++;
+        this.game.updateHud();
+        this.game.sound.success();
+        this.game.logTerminal(`[SUCCESS] Object ${obj.id} color changed to ${rawColor}.`, 'log-success');
+      }
+
+      autocomplete(currentText) {
+        const tokens = currentText.split(/\s+/);
+        if (tokens.length === 1) {
+          const prefix = tokens[0].toLowerCase();
+          const match = this.commandsList.find(c => c.startsWith(prefix));
+          return match ? match + ' ' : currentText;
+        }
+        if (tokens.length === 2) {
+          const cmd = tokens[0].toLowerCase();
+          const prefix = tokens[1].toLowerCase();
+          if (cmd === 'create') {
+            const types = ['box', 'platform', 'wall', 'bridge', 'ladder'];
+            const m = types.find(t => t.startsWith(prefix));
+            return m ? `${tokens[0]} ${m}` : currentText;
+          }
+          if (['delete', 'duplicate', 'resize', 'move', 'rotate', 'color'].includes(cmd)) {
+            const ids = ['selected', ...this.game.objects.filter(o => !o.locked).map(o => o.id)];
+            const m = ids.find(id => id.startsWith(prefix));
+            return m ? `${tokens[0]} ${m} ` : currentText;
+          }
+        }
+        return currentText;
+      }
+    }
+
+    /* =========================================================================
+       7. LEVEL MANAGER (8 FASES PROGRESSIVAS TESTADAS)
+       ========================================================================= */
+    const LEVELS = [
+      {
+        num: 1,
+        title: 'FIRST COMMAND',
+        keyCmd: 'create platform',
+        parCommands: 1,
+        objective: 'O chão está incompleto! Abra o terminal [T] e digite "create platform" para atravessar o fosso.',
+        spawn: { x: 150, y: 510 },
+        goal:  { x: 1110, y: 525 },
+        bootHint: 'Dica: Aproxime-se da borda do fosso, pressione [T] e execute: create platform',
+        build() {
+          return [
+            new WorldObject({ id: 'ground_left',  type: 'terrain', x: 240,  y: 635, w: 480, h: 170, locked: true }),
+            new WorldObject({ id: 'ground_right', type: 'terrain', x: 1040, y: 635, w: 480, h: 170, locked: true })
+          ];
+        }
+      },
+      {
+        num: 2,
+        title: 'TOO SMALL',
+        keyCmd: 'resize box_01 2',
+        parCommands: 1,
+        objective: 'A plataforma de saída é alta demais e box_01 é muito pequena. Redimensione-a (ex: resize box_01 2).',
+        spawn: { x: 140, y: 530 },
+        goal:  { x: 1120, y: 375 },
+        bootHint: 'Dica: Passe o mouse sobre a caixa laranja (box_01) e digite: resize box_01 2',
+        build() {
+          return [
+            new WorldObject({ id: 'ground_main', type: 'terrain', x: 640,  y: 645, w: 1280, h: 150, locked: true }),
+            new WorldObject({ id: 'ledge_high',  type: 'terrain', x: 1090, y: 495, w: 380,  h: 150, locked: true }),
+            new WorldObject({ id: 'box_01',      type: 'box',     x: 740,  y: 547, w: 46,   h: 46, scale: 1.0 })
+          ];
+        }
+      },
+      {
+        num: 3,
+        title: 'BLOCKED',
+        keyCmd: 'delete wall_01',
+        parCommands: 1,
+        objective: 'Uma parede reforçada bloqueia o corredor até o portal. Use "delete wall_01" para liberar o caminho.',
+        spawn: { x: 150, y: 530 },
+        goal:  { x: 1120, y: 525 },
+        bootHint: 'Dica: Identifique a parede no centro (wall_01) e remova-a com: delete wall_01',
+        build() {
+          return [
+            new WorldObject({ id: 'ground_main', type: 'terrain', x: 640, y: 645, w: 1280, h: 150, locked: true }),
+            new WorldObject({ id: 'ceiling_bar', type: 'terrain', x: 680, y: 170, w: 420,  h: 220, locked: true }),
+            new WorldObject({ id: 'wall_01',     type: 'wall',    x: 680, y: 425, w: 44,   h: 290 })
+          ];
+        }
+      },
+      {
+        num: 4,
+        title: 'COPY MACHINE',
+        keyCmd: 'duplicate box_01',
+        parCommands: 1,
+        objective: 'Duplique box_01 para construir uma escada improvisada de dois degraus até a plataforma superior.',
+        spawn: { x: 140, y: 530 },
+        goal:  { x: 1130, y: 315 },
+        bootHint: 'Dica: Use "duplicate box_01" para criar uma segunda caixa empurrável (box_02).',
+        build() {
+          return [
+            new WorldObject({ id: 'ground_main', type: 'terrain', x: 640,  y: 645, w: 1280, h: 150, locked: true }),
+            new WorldObject({ id: 'ledge_top',   type: 'terrain', x: 1110, y: 465, w: 340,  h: 210, locked: true }),
+            new WorldObject({ id: 'box_01',      type: 'box',     x: 660,  y: 535, w: 72,   h: 72, scale: 1.0 })
+          ];
+        }
+      },
+      {
+        num: 5,
+        title: 'MOVEMENT',
+        keyCmd: 'move platform_01 4 0',
+        parCommands: 1,
+        objective: 'A plataforma suspensa está deslocada à esquerda. Use "move platform_01 4 0" para posicioná-la sobre o abismo.',
+        spawn: { x: 150, y: 510 },
+        goal:  { x: 1110, y: 510 },
+        bootHint: 'Dica: Cada unidade de move equivale a 45px. Experimente: move platform_01 4 0',
+        build() {
+          return [
+            new WorldObject({ id: 'ground_left',  type: 'terrain',  x: 210,  y: 640, w: 420, h: 160, locked: true }),
+            new WorldObject({ id: 'ground_right', type: 'terrain',  x: 1070, y: 640, w: 420, h: 160, locked: true }),
+            new WorldObject({ id: 'platform_01',  type: 'platform', x: 455,  y: 560, w: 220, h: 26 })
+          ];
+        }
+      },
+      {
+        num: 6,
+        title: 'ROTATION',
+        keyCmd: 'rotate platform_01 30',
+        parCommands: 1,
+        objective: 'Incline platform_01 para criar uma rampa diagonal entre a plataforma central e o portal superior esquerdo.',
+        spawn: { x: 140, y: 530 },
+        goal:  { x: 220, y: 265 },
+        bootHint: 'Dica: Suba até o degrau central e incline a ponte: rotate platform_01 30',
+        build() {
+          return [
+            new WorldObject({ id: 'ground_main',  type: 'terrain',  x: 640, y: 645, w: 1280, h: 150, locked: true }),
+            new WorldObject({ id: 'step_mid',     type: 'terrain',  x: 820, y: 525, w: 260,  h: 90,  locked: true }),
+            new WorldObject({ id: 'goal_ledge',   type: 'terrain',  x: 220, y: 345, w: 260,  h: 40,  locked: true }),
+            new WorldObject({ id: 'platform_01',  type: 'platform', x: 520, y: 415, w: 340,  h: 22, rotation: 0 })
+          ];
+        }
+      },
+      {
+        num: 7,
+        title: 'COMBINATIONS',
+        keyCmd: 'delete + move + resize',
+        parCommands: 3,
+        objective: 'Combine comandos: elimine o bloqueio, posicione a ponte sobre o fosso e amplie a caixa para alcançar o topo.',
+        spawn: { x: 120, y: 530 },
+        goal:  { x: 1150, y: 270 },
+        bootHint: 'Dica: Inspecione wall_01, platform_01 e box_01 com o mouse para planejar sua sequência.',
+        build() {
+          return [
+            new WorldObject({ id: 'ground_left',  type: 'terrain',  x: 250,  y: 645, w: 500, h: 150, locked: true }),
+            new WorldObject({ id: 'ground_right', type: 'terrain',  x: 990,  y: 645, w: 580, h: 150, locked: true }),
+            new WorldObject({ id: 'goal_tower',   type: 'terrain',  x: 1150, y: 450, w: 260, h: 240, locked: true }),
+            new WorldObject({ id: 'wall_01',      type: 'wall',     x: 420,  y: 485, w: 34,  h: 170 }),
+            new WorldObject({ id: 'platform_01',  type: 'platform', x: 430,  y: 575, w: 190, h: 22 }),
+            new WorldObject({ id: 'box_01',       type: 'box',      x: 880,  y: 547, w: 46,  h: 46 })
+          ];
+        }
+      },
+      {
+        num: 8,
+        title: 'OPEN WORLD',
+        keyCmd: 'Sandbox Completo',
+        parCommands: 4,
+        objective: 'Liberdade total de arquitetura! Crie pontes, escadas ou rampas para conquistar o portal no topo do complexo.',
+        spawn: { x: 120, y: 545 },
+        goal:  { x: 1140, y: 170 },
+        bootHint: 'Dica: Você pode combinar create ladder, create bridge, move, rotate e resize livremente!',
+        build() {
+          return [
+            new WorldObject({ id: 'floor_base',  type: 'terrain',  x: 220,  y: 655, w: 440, h: 130, locked: true }),
+            new WorldObject({ id: 'island_mid',  type: 'terrain',  x: 640,  y: 470, w: 240, h: 45,  locked: true }),
+            new WorldObject({ id: 'island_top',  type: 'terrain',  x: 1120, y: 245, w: 280, h: 45,  locked: true }),
+            new WorldObject({ id: 'wall_01',     type: 'wall',     x: 640,  y: 355, w: 32,  h: 185 }),
+            new WorldObject({ id: 'box_01',      type: 'box',      x: 310,  y: 565, w: 50,  h: 50 }),
+            new WorldObject({ id: 'platform_01', type: 'platform', x: 880,  y: 360, w: 170, h: 22 })
+          ];
+        }
+      }
+    ];
+
+    /* =========================================================================
+       8. STORAGE MANAGER (LOCALSTORAGE)
+       ========================================================================= */
+    class StorageManager {
+      constructor() {
+        this.key = 'command_platform_save_v1';
+        this.data = this.load();
+      }
+
+      load() {
+        try {
+          const raw = localStorage.getItem(this.key);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { unlockedLevel: 1, stars: {}, bestCommands: {} };
+      }
+
+      save() {
+        try {
+          localStorage.setItem(this.key, JSON.stringify(this.data));
+        } catch (e) {}
+      }
+
+      recordLevelWin(levelNum, starsEarned, commandsUsed) {
+        if (levelNum + 1 > this.data.unlockedLevel && levelNum < LEVELS.length) {
+          this.data.unlockedLevel = levelNum + 1;
+        }
+        const prevStars = this.data.stars[levelNum] || 0;
+        if (starsEarned > prevStars) this.data.stars[levelNum] = starsEarned;
+
+        const prevBest = this.data.bestCommands[levelNum];
+        if (prevBest === undefined || commandsUsed < prevBest) {
+          this.data.bestCommands[levelNum] = commandsUsed;
+        }
+        this.save();
+      }
+
+      reset() {
+        this.data = { unlockedLevel: 1, stars: {}, bestCommands: {} };
+        this.save();
+      }
+    }
+
+    /* =========================================================================
+       9. RENDERER (CANVAS 2D PIXEL ART INDUSTRIAL + PERSONAGEM + PORTAL)
+       ========================================================================= */
+    class Renderer {
+      constructor(canvas, game) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.game = game;
+      }
+
+      render(time) {
+        const ctx = this.ctx;
+        ctx.imageSmoothingEnabled = false;
+
+        // 1. Fundo Azul-Escuro Industrial + Grade Cartesiana Sutil
+        ctx.fillStyle = '#0b1120';
+        ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+        this.drawParallaxBackdrop(ctx);
+        this.drawGrid(ctx);
+
+        // 2. Portal de Objetivo
+        this.drawGoalPortal(ctx, this.game.goal, time);
+
+        // 3. Objetos do Mundo
+        for (const obj of this.game.objects) {
+          this.drawWorldObject(ctx, obj, time);
+        }
+
+        // 4. Personagem
+        this.drawPlayer(ctx, this.game.player, time);
+
+        // 5. Partículas
+        this.game.particles.render(ctx);
+      }
+
+      drawParallaxBackdrop(ctx) {
+        ctx.save();
+        ctx.fillStyle = '#0f172a';
+        // Vigas verticais de fundo
+        for (let x = 90; x < STAGE_W; x += 260) {
+          ctx.fillRect(x, 0, 26, STAGE_H);
+          ctx.fillStyle = '#131d33';
+          ctx.fillRect(x + 6, 0, 4, STAGE_H);
+          ctx.fillStyle = '#0f172a';
+        }
+        // Viga horizontal superior
+        ctx.fillRect(0, 68, STAGE_W, 18);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+        for (let x = 140; x < STAGE_W; x += 260) {
+          ctx.fillRect(x, 86, 60, 6);
+        }
+        ctx.restore();
+      }
+
+      drawGrid(ctx) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.22)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= STAGE_W; x += GRID_UNIT) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, STAGE_H); ctx.stroke();
+        }
+        for (let y = 0; y <= STAGE_H; y += GRID_UNIT) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(STAGE_W, y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      drawGoalPortal(ctx, goal, time) {
+        if (!goal) return;
+        const pulse = Math.sin(time * 0.005) * 4;
+        ctx.save();
+        ctx.translate(goal.x, goal.y);
+
+        // Halo externo
+        const grad = ctx.createRadialGradient(0, 0, 6, 0, 0, 42 + pulse);
+        grad.addColorStop(0, 'rgba(255, 105, 11, 0.65)');
+        grad.addColorStop(0.6, 'rgba(34, 197, 94, 0.22)');
+        grad.addColorStop(1, 'rgba(255, 105, 11, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 42 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Moldura arquitetônica do portal
+        ctx.strokeStyle = '#ff690b';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-18, -32, 36, 64);
+
+        ctx.fillStyle = 'rgba(255, 105, 11, 0.25)';
+        ctx.fillRect(-14, -28, 28, 56);
+
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#fdba74';
+        ctx.textAlign = 'center';
+        ctx.fillText('EXIT', 0, -38);
+        ctx.restore();
+      }
+
+      drawWorldObject(ctx, obj, time) {
+        const isHovered = this.game.hoveredObjectId === obj.id;
+        const isSelected = this.game.selectedObjectId === obj.id;
+
+        ctx.save();
+        ctx.translate(obj.x, obj.y);
+        if (obj.rotation) {
+          ctx.rotate((obj.rotation * Math.PI) / 180);
+        }
+
+        const hw = obj.width / 2;
+        const hh = obj.height / 2;
+
+        if (obj.type === 'ladder') {
+          // Trilhos verticais + degraus horizontais
+          ctx.fillStyle = obj.color;
+          ctx.fillRect(-hw, -hh, 6, obj.height);
+          ctx.fillRect(hw - 6, -hh, 6, obj.height);
+          for (let ry = -hh + 12; ry < hh - 6; ry += 20) {
+            ctx.fillRect(-hw + 4, ry, obj.width - 8, 4);
+          }
+        } else {
+          // Corpo principal
+          ctx.fillStyle = obj.color;
+          ctx.fillRect(-hw, -hh, obj.width, obj.height);
+
+          // Borda superior iluminada
+          ctx.fillStyle = obj.locked ? '#334155' : 'rgba(255, 255, 255, 0.22)';
+          ctx.fillRect(-hw, -hh, obj.width, Math.min(4, obj.height));
+
+          // Contorno escuro pixelado
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-hw, -hh, obj.width, obj.height);
+
+          // Detalhes internos conforme o tipo
+          if (obj.type === 'box') {
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-hw + 6, -hh + 6, obj.width - 12, obj.height - 12);
+            ctx.beginPath();
+            ctx.moveTo(-hw + 6, -hh + 6);
+            ctx.lineTo(hw - 6, hh - 6);
+            ctx.stroke();
+          } else if (obj.type === 'platform' || obj.type === 'bridge') {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+            for (let rx = -hw + 12; rx < hw - 10; rx += 26) {
+              ctx.fillRect(rx, -2, 8, 4);
+            }
+          }
+        }
+
+        // Flash holográfico recém-criado/alterado
+        if (obj.spawnFlash > 0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${obj.spawnFlash * 1.4})`;
+          ctx.fillRect(-hw, -hh, obj.width, obj.height);
+        }
+
+        // Destaque de Hover / Seleção
+        if (isSelected || isHovered) {
+          const pulseAlpha = 0.65 + Math.sin(time * 0.008) * 0.35;
+          ctx.strokeStyle = isSelected ? `rgba(255, 105, 11, ${pulseAlpha})` : '#38bdf8';
+          ctx.lineWidth = isSelected ? 2.5 : 2;
+          ctx.setLineDash([5, 3]);
+          ctx.strokeRect(-hw - 4, -hh - 4, obj.width + 8, obj.height + 8);
+          ctx.setLineDash([]);
+        }
+
+        ctx.restore();
+
+        // Etiqueta discreta acima de objetos interativos
+        if (!obj.locked) {
+          const b = obj.getBounds();
+          ctx.save();
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = isSelected ? '#ff690b' : (isHovered ? '#38bdf8' : 'rgba(148, 163, 184, 0.72)');
+          ctx.fillText(obj.id, obj.x, b.top - 6);
+          ctx.restore();
+        }
+      }
+
+      drawPlayer(ctx, p, time) {
+        ctx.save();
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+
+        const moving = Math.abs(p.vx) > 15;
+        const walkSwing = moving && p.onGround ? Math.sin(time * 0.018) * 4 : 0;
+        const breathe = !moving && p.onGround ? Math.sin(time * 0.005) * 1.2 : 0;
+
+        // Sombra no chão
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.fillRect(-11, p.h / 2 - 2, 22, 4);
+
+        // Pernas animadas
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-8, 6 + walkSwing * 0.5, 6, 13 - walkSwing * 0.5);
+        ctx.fillRect(2, 6 - walkSwing * 0.5, 6, 13 + walkSwing * 0.5);
+
+        // Tronco / Jaqueta técnica
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-11, -7 + breathe, 22, 15);
+        ctx.fillStyle = '#ff690b';
+        ctx.fillRect(-11, -2 + breathe, 22, 3);
+
+        // Cabeça / Capacete
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(-10, -20 + breathe, 20, 14);
+
+        // Visor luminoso (brilha em verde quando o terminal está aberto!)
+        const visorColor = this.game.terminalOpen ? '#22c55e' : '#38bdf8';
+        ctx.fillStyle = visorColor;
+        ctx.shadowColor = visorColor;
+        ctx.shadowBlur = this.game.terminalOpen ? 10 : 4;
+        const visorX = p.facing > 0 ? 0 : -8;
+        ctx.fillRect(visorX, -16 + breathe, 8, 5);
+        ctx.shadowBlur = 0;
+
+        ctx.restore();
+      }
+    }
+
+    /* =========================================================================
+       10. CONTROLADOR PRINCIPAL DO JOGO (COMMAND: PLATFORM)
+       ========================================================================= */
+    class CommandPlatformGame {
+      constructor() {
+        this.canvas = document.getElementById('game-canvas');
+        this.sound = new SoundEngine();
+        this.particles = new ParticleSystem();
+        this.physics = new PhysicsEngine();
+        this.storage = new StorageManager();
+        this.interpreter = new CommandInterpreter(this);
+        this.renderer = new Renderer(this.canvas, this);
+
+        this.currentLevelNum = 1;
+        this.objects = [];
+        this.goal = null;
+        this.idCounters = {};
+        this.commandsUsed = 0;
+
+        this.selectedObjectId = null;
+        this.hoveredObjectId = null;
+        this.terminalOpen = false;
+        this.paused = false;
+        this.inGame = false;
+        this.levelCompleted = false;
+
+        this.player = {
+          x: 150, y: 500, w: 24, h: 38,
+          vx: 0, vy: 0, facing: 1,
+          onGround: false, onLadder: false,
+          coyoteTimer: 0, jumpBuffer: 0, animTimer: 0,
+          inputLeft: false, inputRight: false, inputUp: false, inputDown: false,
+          onJump: () => {
+            this.sound.jump();
+            this.particles.emit(this.player.x, this.player.y + this.player.h / 2, '#94a3b8', 7);
+          },
+          onLand: () => {
+            this.sound.land();
+          }
+        };
+
+        this.bindUI();
+        this.bindInputs();
+        this.resizeCanvas();
+        window.addEventListener('resize', () => this.resizeCanvas());
+      }
+
+      showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if (id === 'screen-game') this.resizeCanvas();
+      }
+
+      resizeCanvas() {
+        const wrap = document.getElementById('viewport-wrap');
+        if (!wrap) return;
+        const availW = Math.max(320, wrap.clientWidth);
+        const availH = Math.max(200, wrap.clientHeight);
+        const scale = Math.min(availW / STAGE_W, availH / STAGE_H);
+        this.canvas.style.width = `${Math.floor(STAGE_W * scale)}px`;
+        this.canvas.style.height = `${Math.floor(STAGE_H * scale)}px`;
+      }
+
+      generateUniqueId(type) {
+        let idx = (this.idCounters[type] || 0) + 1;
+        let candidate = `${type}_${String(idx).padStart(2, '0')}`;
+        while (this.objects.some(o => o.id === candidate)) {
+          idx++;
+          candidate = `${type}_${String(idx).padStart(2, '0')}`;
+        }
+        this.idCounters[type] = idx;
+        return candidate;
+      }
+
+      startLevel(levelNum) {
+        const lvl = LEVELS.find(l => l.num === levelNum) || LEVELS[0];
+        this.currentLevelNum = lvl.num;
+        this.objects = lvl.build();
+        this.goal = { ...lvl.goal };
+        this.commandsUsed = 0;
+        this.selectedObjectId = null;
+        this.hoveredObjectId = null;
+        this.levelCompleted = false;
+        this.paused = false;
+        this.inGame = true;
+
+        // Sincroniza contadores de ID com objetos iniciais da fase
+        this.idCounters = {};
+        for (const obj of this.objects) {
+          const match = obj.id.match(/^([a-z]+)_(\d+)$/);
+          if (match) {
+            const t = match[1];
+            const n = parseInt(match[2], 10);
+            this.idCounters[t] = Math.max(this.idCounters[t] || 0, n);
+          }
+        }
+
+        this.respawnPlayer();
+        this.particles.particles = [];
+
+        document.getElementById('hud-stage-num').textContent = `FASE ${String(lvl.num).padStart(2, '0')}`;
+        document.getElementById('hud-stage-title').textContent = lvl.title;
+        document.getElementById('hud-stage-obj').textContent = `Objetivo: ${lvl.objective}`;
+        this.updateHud();
+
+        this.clearTerminal();
+        this.logTerminal(`COMMAND PLATFORM SYSTEM — FASE ${lvl.num}: ${lvl.title}`, 'log-sys');
+        this.logTerminal(lvl.bootHint, 'log-info');
+
+        this.setTerminalOpen(false);
+        this.showScreen('screen-game');
+      }
+
+      restartCurrentLevel() {
+        this.startLevel(this.currentLevelNum);
+      }
+
+      respawnPlayer() {
+        const lvl = LEVELS.find(l => l.num === this.currentLevelNum) || LEVELS[0];
+        this.player.x = lvl.spawn.x;
+        this.player.y = lvl.spawn.y;
+        this.player.vx = 0;
+        this.player.vy = 0;
+        this.player.facing = 1;
+        this.particles.emit(this.player.x, this.player.y, '#38bdf8', 16);
+      }
+
+      updateHud() {
+        document.getElementById('hud-cmd-count').textContent = `Comandos: ${this.commandsUsed}`;
+        const selBadge = document.getElementById('hud-selected-badge');
+        if (this.selectedObjectId) {
+          selBadge.textContent = `SELECIONADO: ${this.selectedObjectId}`;
+          selBadge.classList.add('visible');
+        } else {
+          selBadge.classList.remove('visible');
+        }
+      }
+
+      setTerminalOpen(open) {
+        this.terminalOpen = open;
+        const drawer = document.getElementById('terminal-drawer');
+        const input = document.getElementById('terminal-input');
+        if (open) {
+          drawer.classList.add('open');
+          // Solta teclas de movimento para o personagem não ficar andando sozinho
+          this.player.inputLeft = false;
+          this.player.inputRight = false;
+          this.player.inputUp = false;
+          this.player.inputDown = false;
+          setTimeout(() => input.focus(), 30);
+        } else {
+          drawer.classList.remove('open');
+          input.blur();
+        }
+      }
+
+      logTerminal(text, className = 'log-sys') {
+        const out = document.getElementById('terminal-output');
+        const line = document.createElement('div');
+        line.className = className;
+        line.textContent = text;
+        out.appendChild(line);
+        out.scrollTop = out.scrollHeight;
+      }
+
+      clearTerminal() {
+        document.getElementById('terminal-output').innerHTML = '';
+      }
+
+      renderLevelsGrid() {
+        const grid = document.getElementById('levels-grid');
+        grid.innerHTML = '';
+        let totalStars = 0;
+
+        LEVELS.forEach(lvl => {
+          const unlocked = lvl.num <= this.storage.data.unlockedLevel;
+          const stars = this.storage.data.stars[lvl.num] || 0;
+          totalStars += stars;
+          const starsStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+
+          const card = document.createElement('div');
+          card.className = 'level-card' + (!unlocked ? ' locked' : '') + (stars > 0 ? ' completed' : '');
+          card.innerHTML = `
+            <div class="level-badge-row">
+              <span style="color:var(--accent-orange);">FASE ${String(lvl.num).padStart(2, '0')}</span>
+              <span style="color:var(--accent-amber); letter-spacing:2px;">${unlocked ? starsStr : '🔒 BLOQUEADA'}</span>
+            </div>
+            <h3 class="font-display" style="font-size:1.08rem;">${lvl.title}</h3>
+            <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.4; flex:1;">${lvl.objective}</p>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+              <span class="cmd-chip font-mono">${lvl.keyCmd}</span>
+              ${this.storage.data.bestCommands[lvl.num] !== undefined
+                ? `<span class="font-mono" style="font-size:0.7rem; color:var(--accent-cyan);">Recorde: ${this.storage.data.bestCommands[lvl.num]} cmd</span>`
+                : ''}
+            </div>
+          `;
+          if (unlocked) {
+            card.onclick = () => this.startLevel(lvl.num);
+          }
+          grid.appendChild(card);
+        });
+
+        document.getElementById('levels-total-stars').textContent = `★ ${totalStars} / ${LEVELS.length * 3}`;
+      }
+
+      checkGoalReached() {
+        if (this.levelCompleted || !this.goal) return;
+        const dist = Math.hypot(this.player.x - this.goal.x, this.player.y - this.goal.y);
+        if (dist <= 38) {
+          this.levelCompleted = true;
+          this.setTerminalOpen(false);
+          this.sound.win();
+          this.particles.emit(this.goal.x, this.goal.y, '#ff690b', 35);
+
+          const lvl = LEVELS.find(l => l.num === this.currentLevelNum) || LEVELS[0];
+          const stars = this.commandsUsed <= lvl.parCommands ? 3 : (this.commandsUsed <= lvl.parCommands + 2 ? 2 : 1);
+          this.storage.recordLevelWin(lvl.num, stars, this.commandsUsed);
+
+          document.getElementById('vic-title').textContent = `FASE ${String(lvl.num).padStart(2, '0')} — ${lvl.title}`;
+          document.getElementById('vic-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+          document.getElementById('vic-stats').textContent =
+            `Comandos executados: ${this.commandsUsed} (Meta ideal: ${lvl.parCommands} comando${lvl.parCommands > 1 ? 's' : ''}).`;
+
+          const nextBtn = document.getElementById('btn-vic-next');
+          nextBtn.textContent = lvl.num < LEVELS.length ? 'Próxima Fase →' : 'Concluir Campanha ★';
+          document.getElementById('modal-victory').classList.add('active');
+        }
+      }
+
+      update(dt) {
+        if (!this.inGame || this.paused || this.levelCompleted) return;
+        this.physics.step(dt, this.player, this.objects, () => this.respawnPlayer());
+        this.particles.update(dt);
+        this.checkGoalReached();
+      }
+
+      bindUI() {
+        document.getElementById('btn-menu-play').onclick = () => {
+          this.startLevel(this.storage.data.unlockedLevel || 1);
+        };
+        document.getElementById('btn-menu-levels').onclick = () => {
+          this.renderLevelsGrid();
+          this.showScreen('screen-levels');
+        };
+        document.getElementById('btn-menu-guide').onclick = () => {
+          document.getElementById('modal-guide').classList.add('active');
+        };
+        document.getElementById('btn-menu-reset-save').onclick = () => {
+          this.storage.reset();
+          this.sound.success();
+          const btn = document.getElementById('btn-menu-reset-save');
+          btn.textContent = '✓ Progresso Reiniciado!';
+          setTimeout(() => { btn.textContent = '↺ Reiniciar Progresso Salvo'; }, 1600);
+        };
+
+        document.getElementById('btn-levels-back').onclick = () => this.showScreen('screen-menu');
+
+        document.getElementById('btn-hud-terminal').onclick = () => this.setTerminalOpen(!this.terminalOpen);
+        document.getElementById('btn-hud-restart').onclick = () => this.restartCurrentLevel();
+        document.getElementById('btn-hud-help').onclick = () => document.getElementById('modal-guide').classList.add('active');
+        document.getElementById('btn-hud-sound').onclick = () => {
+          this.sound.muted = !this.sound.muted;
+          document.getElementById('btn-hud-sound').textContent = this.sound.muted ? '🔇' : '🔊';
+        };
+        document.getElementById('btn-hud-levels').onclick = () => {
+          this.inGame = false;
+          this.renderLevelsGrid();
+          this.showScreen('screen-levels');
+        };
+
+        document.querySelectorAll('[data-close]').forEach(btn => {
+          btn.onclick = () => document.getElementById(btn.dataset.close).classList.remove('active');
+        });
+
+        // Pausa
+        document.getElementById('btn-pause-resume').onclick = () => {
+          this.paused = false;
+          document.getElementById('modal-pause').classList.remove('active');
+        };
+        document.getElementById('btn-pause-restart').onclick = () => {
+          document.getElementById('modal-pause').classList.remove('active');
+          this.restartCurrentLevel();
+        };
+        document.getElementById('btn-pause-levels').onclick = () => {
+          this.paused = false;
+          this.inGame = false;
+          document.getElementById('modal-pause').classList.remove('active');
+          this.renderLevelsGrid();
+          this.showScreen('screen-levels');
+        };
+        document.getElementById('btn-pause-menu').onclick = () => {
+          this.paused = false;
+          this.inGame = false;
+          document.getElementById('modal-pause').classList.remove('active');
+          this.showScreen('screen-menu');
+        };
+
+        // Vitória
+        document.getElementById('btn-vic-replay').onclick = () => {
+          document.getElementById('modal-victory').classList.remove('active');
+          this.restartCurrentLevel();
+        };
+        document.getElementById('btn-vic-next').onclick = () => {
+          document.getElementById('modal-victory').classList.remove('active');
+          if (this.currentLevelNum < LEVELS.length) {
+            this.startLevel(this.currentLevelNum + 1);
+          } else {
+            this.inGame = false;
+            this.renderLevelsGrid();
+            this.showScreen('screen-levels');
+          }
+        };
+      }
+
+      bindInputs() {
+        // Inspeção e seleção de objetos com o mouse no Canvas
+        const tooltip = document.getElementById('object-tooltip');
+        const getStageCoords = (e) => {
+          const rect = this.canvas.getBoundingClientRect();
+          return {
+            x: ((e.clientX - rect.left) / rect.width) * STAGE_W,
+            y: ((e.clientY - rect.top) / rect.height) * STAGE_H
+          };
+        };
+
+        this.canvas.addEventListener('mousemove', (e) => {
+          if (!this.inGame) return;
+          const pt = getStageCoords(e);
+          let found = null;
+          for (let i = this.objects.length - 1; i >= 0; i--) {
+            if (this.objects[i].containsPoint(pt.x, pt.y)) {
+              found = this.objects[i];
+              break;
+            }
+          }
+          this.hoveredObjectId = found ? found.id : null;
+
+          if (found) {
+            document.getElementById('tt-id').textContent = `OBJECT: ${found.id}${found.locked ? ' [LOCKED]' : ''}`;
+            document.getElementById('tt-type').textContent = `TYPE: ${TYPE_META[found.type]?.label || found.type}`;
+            document.getElementById('tt-pos').textContent = `POSITION: X ${Math.round(found.x)} / Y ${Math.round(found.y)}`;
+            document.getElementById('tt-scale').textContent = `SCALE: ${found.scale.toFixed(1)} | ROT: ${found.rotation}°`;
+            tooltip.style.left = `${Math.min(window.innerWidth - 195, e.clientX + 14)}px`;
+            tooltip.style.top = `${Math.min(window.innerHeight - 95, e.clientY + 14)}px`;
+            tooltip.classList.add('visible');
+          } else {
+            tooltip.classList.remove('visible');
+          }
+        });
+
+        this.canvas.addEventListener('mouseleave', () => {
+          this.hoveredObjectId = null;
+          tooltip.classList.remove('visible');
+        });
+
+        this.canvas.addEventListener('click', (e) => {
+          if (!this.inGame) return;
+          const pt = getStageCoords(e);
+          let clicked = null;
+          for (let i = this.objects.length - 1; i >= 0; i--) {
+            if (!this.objects[i].locked && this.objects[i].containsPoint(pt.x, pt.y)) {
+              clicked = this.objects[i];
+              break;
+            }
+          }
+          if (clicked) {
+            this.selectedObjectId = clicked.id;
+            this.sound.typeKey();
+          } else {
+            this.selectedObjectId = null;
+          }
+          this.updateHud();
+        });
+
+        // Terminal Input
+        const termInput = document.getElementById('terminal-input');
+        termInput.addEventListener('keydown', (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const val = termInput.value;
+            termInput.value = '';
+            this.interpreter.execute(val);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (this.interpreter.historyIndex > 0) {
+              this.interpreter.historyIndex--;
+              termInput.value = this.interpreter.history[this.interpreter.historyIndex] || '';
+            }
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (this.interpreter.historyIndex < this.interpreter.history.length - 1) {
+              this.interpreter.historyIndex++;
+              termInput.value = this.interpreter.history[this.interpreter.historyIndex] || '';
+            } else {
+              this.interpreter.historyIndex = this.interpreter.history.length;
+              termInput.value = '';
+            }
+          } else if (e.key === 'Tab') {
+            e.preventDefault();
+            termInput.value = this.interpreter.autocomplete(termInput.value);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            this.setTerminalOpen(false);
+          } else if (e.key.length === 1) {
+            this.sound.typeKey();
+          }
+        });
+
+        // Controles Globais e do Personagem
+        window.addEventListener('keydown', (e) => {
+          if (!this.inGame) return;
+          if (document.activeElement === termInput) return;
+
+          if (e.key === 'Escape') {
+            const guideModal = document.getElementById('modal-guide');
+            if (guideModal.classList.contains('active')) {
+              guideModal.classList.remove('active');
+              return;
+            }
+            if (this.terminalOpen) {
+              this.setTerminalOpen(false);
+              return;
+            }
+            if (!this.levelCompleted) {
+              this.paused = !this.paused;
+              document.getElementById('modal-pause').classList.toggle('active', this.paused);
+            }
+            return;
+          }
+
+          if (this.paused || this.levelCompleted) return;
+
+          if (e.key === 't' || e.key === 'T') {
+            e.preventDefault();
+            this.setTerminalOpen(!this.terminalOpen);
+            return;
+          }
+          if (e.key === 'r' || e.key === 'R') {
+            e.preventDefault();
+            this.restartCurrentLevel();
+            return;
+          }
+
+          if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') this.player.inputLeft = true;
+          if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') this.player.inputRight = true;
+          if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') this.player.inputDown = true;
+          if (e.key === ' ' || e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            this.player.inputUp = true;
+            this.player.jumpBuffer = 0.12;
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') this.player.inputLeft = false;
+          if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') this.player.inputRight = false;
+          if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') this.player.inputDown = false;
+          if (e.key === ' ' || e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') this.player.inputUp = false;
+        });
+      }
+    }
+
+    /* =========================================================================
+       11. LOOP PRINCIPAL (60 FPS)
+       ========================================================================= */
+    window.onload = () => {
+      const game = new CommandPlatformGame();
+      let lastTime = performance.now();
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (game.inGame) {
+          game.update(dt);
+          game.renderer.render(now);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    };
+  })();
+  </script>
+</body>
+</html>
