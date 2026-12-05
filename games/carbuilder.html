@@ -1,0 +1,4055 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAR BUILDER — Simulador de Construção Automotiva e Física</title>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-card: #263349;
+      --bg-card-hover: #31415c;
+      --bg-input: #0f172a;
+      --border: #334155;
+      --border-active: #38bdf8;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --radius: 10px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* BARRA SUPERIOR */
+    header.topbar {
+      height: 56px;
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #0b1120;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .brand span {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    @media (min-width: 1180px) {
+      .brand span { display: inline; }
+    }
+
+    .mission-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      min-width: 0;
+    }
+
+    .mission-pill:hover {
+      border-color: var(--accent);
+    }
+
+    .mission-pill .tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .mission-pill .tag.free {
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--accent-2);
+    }
+
+    .mission-pill strong {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font-family: inherit;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 8px 13px;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-ghost {
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-card);
+      border-color: var(--text-muted);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      font-weight: 800;
+      padding: 9px 16px;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:disabled {
+      background: #334155;
+      color: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .btn-accent {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .btn-accent:hover {
+      background: #0369a1;
+    }
+
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    /* ÁREA PRINCIPAL */
+    main.workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* GARAGEM EM 3 COLUNAS */
+    #view-garage {
+      display: grid;
+      grid-template-columns: 330px 1fr 310px;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    @media (max-width: 1080px) {
+      #view-garage {
+        grid-template-columns: 275px 1fr 265px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      body {
+        height: auto;
+        overflow-y: auto;
+      }
+      main.workspace {
+        overflow: visible;
+      }
+      #view-garage {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+      }
+      .assembly-stage {
+        min-height: 360px;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel.right {
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+
+    .panel-header {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.45);
+      flex-shrink: 0;
+    }
+
+    .panel-header h2 {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+    }
+
+    /* PAINEL ESQUERDO: CATÁLOGO */
+    .cat-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 8px;
+      background: #162032;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .cat-tab {
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+    }
+
+    .cat-tab:hover {
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .cat-tab.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .catalog-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .catalog-list::-webkit-scrollbar,
+    .specs-body::-webkit-scrollbar,
+    .modal-body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .catalog-list::-webkit-scrollbar-thumb,
+    .specs-body::-webkit-scrollbar-thumb,
+    .modal-body::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+
+    .part-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .part-card:hover {
+      background: var(--bg-card-hover);
+      border-color: #64748b;
+    }
+
+    .part-card.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.3);
+    }
+
+    .part-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .part-icon {
+      width: 46px;
+      height: 36px;
+      background: #0f172a;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .part-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .part-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .part-meta {
+      display: flex;
+      gap: 8px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
+
+    .part-cost {
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    .part-mass {
+      color: var(--text-muted);
+    }
+
+    .part-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .part-props {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .prop-chip {
+      font-size: 10.5px;
+      font-family: var(--font-mono);
+      background: #0f172a;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #cbd5e1;
+      border: 1px solid #1e293b;
+    }
+
+    /* SUBPAINEL DE AJUSTE MECÂNICO */
+    .tuning-box {
+      border-top: 1px solid var(--border);
+      background: #131c2e;
+      padding: 10px 12px;
+      flex-shrink: 0;
+    }
+
+    .tuning-box h3 {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .slider-row {
+      margin-bottom: 7px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin-bottom: 3px;
+      color: #cbd5e1;
+    }
+
+    .slider-label span:last-child {
+      font-family: var(--font-mono);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 5px;
+      background: #334155;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* ÁREA CENTRAL: MONTAGEM */
+    .assembly-stage {
+      display: flex;
+      flex-direction: column;
+      background: #0b1221;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mission-banner {
+      background: rgba(30, 41, 59, 0.9);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .mission-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mission-info .obj {
+      font-size: 12.5px;
+      color: var(--text-main);
+    }
+
+    .mission-info .concept {
+      font-size: 11px;
+      color: var(--accent);
+    }
+
+    .track-preview-strip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #0f172a;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .seg-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #fff;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    #garageCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .assembly-legend {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .legend-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+
+    .legend-card strong {
+      color: var(--text-main);
+    }
+
+    .alert-strip {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .alert-strip.visible {
+      display: block;
+    }
+
+    /* PAINEL DIREITO: DADOS FÍSICOS */
+    .specs-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .budget-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .budget-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .budget-row span {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .budget-row strong {
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      color: #fbbf24;
+    }
+
+    .budget-row strong.over {
+      color: var(--danger);
+    }
+
+    .bar-bg {
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.2s, background 0.2s;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .spec-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px;
+    }
+
+    .spec-item .lbl {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .spec-item .val {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .grip-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+    }
+
+    .grip-box h4 {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+
+    .grip-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 11px;
+    }
+
+    .grip-row:last-child { margin-bottom: 0; }
+
+    .grip-name {
+      width: 56px;
+      color: #cbd5e1;
+    }
+
+    .grip-bar {
+      flex: 1;
+      height: 6px;
+      background: #0f172a;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .grip-val {
+      width: 34px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .curve-card {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .curve-card h4 {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #torqueCurveCanvas {
+      width: 100%;
+      height: 76px;
+      display: block;
+    }
+
+    .panel-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      background: #131c2e;
+      flex-shrink: 0;
+    }
+
+    /* TELA DE SIMULAÇÃO */
+    #view-sim {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      position: relative;
+      background: #090e1a;
+    }
+
+    #view-sim.active {
+      display: flex;
+    }
+
+    .sim-hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    .hud-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+
+    .progress-wrap {
+      flex: 1;
+      min-width: 240px;
+      max-width: 460px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: #1e293b;
+      border-radius: 5px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      width: 0%;
+    }
+
+    .sim-controls {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sim-hud-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: grid;
+      grid-template-columns: 185px 1fr 280px;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    @media (max-width: 1020px) {
+      .sim-hud-bottom {
+        grid-template-columns: 155px 1fr 210px;
+      }
+    }
+
+    .speedo-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #speedoCanvas {
+      width: 150px;
+      height: 92px;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .tel-cell {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+
+    .tel-cell .k {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .tel-cell .v {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .status-flags {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .flag-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #1e293b;
+      color: #64748b;
+      border: 1px solid #334155;
+    }
+
+    .flag-pill.active-warn {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fbbf24;
+      border-color: #f59e0b;
+    }
+
+    .flag-pill.active-danger {
+      background: rgba(239, 68, 68, 0.25);
+      color: #f87171;
+      border-color: #ef4444;
+    }
+
+    #telemetryGraphCanvas {
+      width: 100%;
+      height: 92px;
+      display: block;
+    }
+
+    /* MODAIS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 860px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #131c2e;
+    }
+
+    .modal-head h2 {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: #131c2e;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .missions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 12px;
+    }
+
+    .mission-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .mission-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .mission-card.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .mission-card.completed {
+      border-color: rgba(16, 185, 129, 0.6);
+    }
+
+    .m-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .m-title {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .m-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .m-foot {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #fbbf24;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(51, 65, 85, 0.6);
+    }
+
+    /* RELATÓRIO TÉCNICO */
+    .report-hero {
+      padding: 14px 16px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .report-hero.success {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+    }
+
+    .report-hero.fail {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+
+    .diag-card {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-2);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .diag-card.ok {
+      border-left-color: var(--success);
+    }
+
+    .diag-card h4 {
+      font-size: 13.5px;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .diag-card p {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 4px;
+    }
+
+    .report-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    /* CONSTRUTOR DE PISTA LIVRE */
+    .seg-builder-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 64px;
+      background: #0f172a;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .seg-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg-chip button {
+      padding: 2px 6px;
+      font-size: 11px;
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">SIMULAB</div>
+      <h1>CAR BUILDER</h1>
+      <span>Simulador de Construção Automotiva e Física Aplicada</span>
+    </div>
+
+    <div class="mission-pill" id="btnOpenMissions" title="Clique para escolher Missão ou Modo Livre">
+      <span class="tag" id="headerModeTag">FASE 01</span>
+      <strong id="headerMissionTitle">Estrada de Asfalto</strong>
+      <span style="color: var(--text-muted); font-size: 12px;">▾</span>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn-ghost" id="btnMissionsMenu">Missões &amp; Modo Livre</button>
+      <button class="btn-warn" id="btnOpenTrackEditor" style="display:none;">Editar Pista Livre</button>
+      <button class="btn-ghost" id="btnPresets" title="Carregar configuração base equilibrada">Restaurar Base</button>
+      <button class="btn-primary" id="btnTestVehicle">▶ TESTAR VEÍCULO</button>
+    </div>
+  </header>
+
+  <!-- ÁREA DE TRABALHO -->
+  <main class="workspace">
+
+    <!-- GARAGEM DE CONSTRUÇÃO -->
+    <section id="view-garage">
+      <!-- PAINEL ESQUERDO: CATÁLOGO DE COMPONENTES -->
+      <aside class="panel">
+        <div class="panel-header">
+          <h2>Componentes</h2>
+          <span style="font-size: 11px; color: var(--text-muted);" id="catCountLabel">4 opções</span>
+        </div>
+
+        <div class="cat-tabs" id="catTabs">
+          <button class="cat-tab active" data-cat="chassis">Chassi</button>
+          <button class="cat-tab" data-cat="tires">Pneus</button>
+          <button class="cat-tab" data-cat="suspension">Suspensão</button>
+          <button class="cat-tab" data-cat="engine">Motor</button>
+          <button class="cat-tab" data-cat="transmission">Transmissão</button>
+          <button class="cat-tab" data-cat="extras">Extras</button>
+        </div>
+
+        <div class="catalog-list" id="catalogList"></div>
+
+        <!-- AJUSTES MECÂNICOS CONTEXTUAIS -->
+        <div class="tuning-box" id="tuningBox"></div>
+      </aside>
+
+      <!-- ÁREA CENTRAL: MONTAGEM 2D -->
+      <section class="assembly-stage">
+        <div class="mission-banner">
+          <div class="mission-info">
+            <div class="obj" id="bannerObjective"><strong>Objetivo:</strong> Construa um veículo ágil para percorrer 160m de asfalto regular.</div>
+            <div class="concept" id="bannerConcept">Conceitos de Física: Segunda Lei de Newton (F = m · a), massa e relação peso/potência.</div>
+          </div>
+          <div class="track-preview-strip" id="trackPreviewStrip"></div>
+        </div>
+
+        <div class="canvas-wrap" id="garageCanvasWrap">
+          <canvas id="garageCanvas"></canvas>
+          <div class="assembly-legend">
+            <div class="legend-card" id="selectedPartInspector">
+              <strong>Inspeção:</strong> Clique em qualquer componente do veículo no desenho ou arraste o <strong>Lastro</strong> sobre o chassi.
+            </div>
+            <div class="alert-strip" id="buildAlertStrip">Aviso de projeto</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAINEL DIREITO: DADOS FÍSICOS EM TEMPO REAL -->
+      <aside class="panel right">
+        <div class="panel-header">
+          <h2>Dados Físicos</h2>
+          <span style="font-size: 11px; font-family: var(--font-mono); color: var(--accent);">TEMPO REAL</span>
+        </div>
+
+        <div class="specs-body">
+          <div class="budget-box">
+            <div class="budget-row">
+              <span>Custo do Projeto / Orçamento</span>
+              <strong id="specBudgetText">$ 3.400 / $ 4.200</strong>
+            </div>
+            <div class="bar-bg">
+              <div class="bar-fill" id="specBudgetBar" style="width: 75%;"></div>
+            </div>
+          </div>
+
+          <div class="spec-grid">
+            <div class="spec-item">
+              <div class="lbl">Massa Total</div>
+              <div class="val" id="specMass">820 kg</div>
+            </div>
+            <div class="spec-item">
+              <div class="lbl">Limite Carga Chassi</div>
+              <div class="val" id="specLoad">380 / 880 kg</div>
+            </div>
+            <div class="spec-item">
+              <div class="lbl">Potência Máxima</div>
+              <div class="val" id="specPower">96 kW (130 cv)</div>
+            </div>
+            <div class="spec-item">
+              <div class="lbl">Torque Máximo</div>
+              <div class="val" id="specTorque">220 N·m</div>
+            </div>
+            <div class="spec-item">
+              <div class="lbl">Relação Peso/Potência</div>
+              <div class="val" id="specPWR">6.31 kg/cv</div>
+            </div>
+            <div class="spec-item">
+              <div class="lbl">Força Motriz (1ª)</div>
+              <div class="val" id="specWheelForce">2.240 N</div>
+            </div>
+            <div class="spec-item">
+              <div class="lbl">Centro de Massa (X, Y)</div>
+              <div class="val" id="specCM">+0.04m, 0.58m</div>
+            </div>
+            <div class="spec-item">
+              <div class="lbl">Distribuição Diant/Tras</div>
+              <div class="val" id="specWeightDist">52% / 48%</div>
+            </div>
+            <div class="spec-item">
+              <div class="lbl">Distância Entre-eixos</div>
+              <div class="val" id="specWheelbase">2.60 m</div>
+            </div>
+            <div class="spec-item">
+              <div class="lbl">Raio / Pressão Solo</div>
+              <div class="val" id="specTireGeo">0.33 m / 94 kPa</div>
+            </div>
+          </div>
+
+          <div class="grip-box">
+            <h4>Aderência Estimada por Superfície (μ)</h4>
+            <div class="grip-row">
+              <span class="grip-name">Asfalto</span>
+              <div class="grip-bar"><div class="grip-val-fill bar-fill" id="gripAsphaltBar"></div></div>
+              <span class="grip-val" id="gripAsphaltVal">1.08</span>
+            </div>
+            <div class="grip-row">
+              <span class="grip-name">Terra</span>
+              <div class="grip-bar"><div class="grip-val-fill bar-fill" id="gripDirtBar"></div></div>
+              <span class="grip-val" id="gripDirtVal">0.72</span>
+            </div>
+            <div class="grip-row">
+              <span class="grip-name">Areia</span>
+              <div class="grip-bar"><div class="grip-val-fill bar-fill" id="gripSandBar"></div></div>
+              <span class="grip-val" id="gripSandVal">0.42</span>
+            </div>
+            <div class="grip-row">
+              <span class="grip-name">Gelo</span>
+              <div class="grip-bar"><div class="grip-val-fill bar-fill" id="gripIceBar"></div></div>
+              <span class="grip-val" id="gripIceVal">0.22</span>
+            </div>
+          </div>
+
+          <div class="curve-card">
+            <h4>
+              <span>Curva Motor (Torque × Potência)</span>
+              <span style="font-family:var(--font-mono); color:var(--accent);" id="curveMotorName">Convencional</span>
+            </h4>
+            <canvas id="torqueCurveCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <button class="btn-primary" style="width:100%; padding: 11px;" id="btnTestVehicleSide">▶ INICIAR SIMULAÇÃO NA PISTA</button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- TELA DE SIMULAÇÃO FÍSICA -->
+    <section id="view-sim">
+      <div class="sim-hud-top">
+        <div class="hud-card">
+          <div style="font-size:11px; color:var(--text-muted); font-weight:700;" id="simMissionLabel">FASE 01 — ESTRADA DE ASFALTO</div>
+          <div style="font-size:13px; font-weight:700; margin-top:2px;" id="simTerrainNow">Terreno Atual: Asfalto (μ = 1.08)</div>
+        </div>
+
+        <div class="hud-card progress-wrap">
+          <div class="progress-header">
+            <span id="simDistText">Distância: 0.0 / 160.0 m</span>
+            <span style="font-family:var(--font-mono); color:var(--accent);" id="simTimeText">Tempo: 0.0 s</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="simProgressFill"></div>
+          </div>
+        </div>
+
+        <div class="hud-card sim-controls">
+          <button class="btn-ghost" id="btnSimPause">⏸ Pausar</button>
+          <button class="btn-ghost" id="btnSimSpeed">1× Vel.</button>
+          <button class="btn-ghost" id="btnSimRestart">↻ Reiniciar</button>
+          <button class="btn-accent" id="btnBackGarage">🔧 Voltar à Garagem</button>
+        </div>
+      </div>
+
+      <canvas id="simCanvas"></canvas>
+
+      <div class="sim-hud-bottom">
+        <div class="hud-card speedo-box">
+          <canvas id="speedoCanvas"></canvas>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);" id="simGearRpm">M1 · 1.200 RPM</div>
+        </div>
+
+        <div class="hud-card">
+          <div class="telemetry-grid">
+            <div class="tel-cell">
+              <div class="k">Aceleração</div>
+              <div class="v" id="telAccel">0.00 m/s²</div>
+            </div>
+            <div class="tel-cell">
+              <div class="k">Rotação Rodas</div>
+              <div class="v" id="telWheelSpin">0.0 rad/s</div>
+            </div>
+            <div class="tel-cell">
+              <div class="k">Tração / Máx</div>
+              <div class="v" id="telTraction">0 / 0 N</div>
+            </div>
+            <div class="tel-cell">
+              <div class="k">Energia Gasta</div>
+              <div class="v" id="telEnergy">0 / 480 kJ</div>
+            </div>
+            <div class="tel-cell">
+              <div class="k">Inclinação Carro</div>
+              <div class="v" id="telPitch">0.0°</div>
+            </div>
+            <div class="tel-cell">
+              <div class="k">Suspensão (D/T)</div>
+              <div class="v" id="telSusp">0 / 0 mm</div>
+            </div>
+            <div class="tel-cell">
+              <div class="k">Afundamento</div>
+              <div class="v" id="telSink">0 mm</div>
+            </div>
+            <div class="tel-cell">
+              <div class="k">Integridade</div>
+              <div class="v" id="telIntegrity">100%</div>
+            </div>
+          </div>
+          <div class="status-flags">
+            <span class="flag-pill" id="flagSlip">PATINAGEM</span>
+            <span class="flag-pill" id="flagSink">AFUNDAMENTO</span>
+            <span class="flag-pill" id="flagSlope">INCLINAÇÃO</span>
+            <span class="flag-pill" id="flagAir">SEM CONTATO</span>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <div style="font-size:10.5px; color:var(--text-muted); margin-bottom:4px; display:flex; justify-content:space-between;">
+            <span>Gráfico Dinâmico</span>
+            <span>
+              <span style="color:#38bdf8;">■ Vel</span>
+              <span style="color:#10b981; margin-left:4px;">■ Tração</span>
+              <span style="color:#f59e0b; margin-left:4px;">■ Ader.</span>
+            </span>
+          </div>
+          <canvas id="telemetryGraphCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: MISSÕES E MODO LIVRE -->
+  <div class="modal-backdrop" id="modalMissions">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Campanha de Engenharia &amp; Modo Livre</h2>
+        <button class="btn-ghost" id="btnCloseMissions">✕ Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#0f172a; padding:12px; border-radius:10px; border:1px solid var(--border);">
+          <div>
+            <strong style="color:var(--accent-2); font-size:14px;">MODO LIVRE — LABORATÓRIO DE FÍSICA</strong>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Orçamento ilimitado, todos os componentes disponíveis e construtor personalizado de terrenos e obstáculos.</div>
+          </div>
+          <button class="btn-warn" id="btnSelectFreeMode">Entrar no Modo Livre</button>
+        </div>
+
+        <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Missões da Campanha (Progresso Salvo Automaticamente)</div>
+        <div class="missions-grid" id="missionsGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONSTRUTOR DE PISTA LIVRE -->
+  <div class="modal-backdrop" id="modalTrackEditor">
+    <div class="modal-box" style="max-width:720px;">
+      <div class="modal-head">
+        <h2>Construtor de Pista — Modo Livre</h2>
+        <button class="btn-ghost" id="btnCloseTrackEditor">✕ Fechar</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12.5px; color:var(--text-muted);">Monte a sequência de trechos da pista de testes (cada trecho possui 45m de extensão e propriedades físicas próprias):</p>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;" id="freeSegmentButtons"></div>
+        <div style="font-size:12px; font-weight:700; color:var(--text-main);">Sequência Atual da Pista (<span id="freeTotalDist">180 m</span>):</div>
+        <div class="seg-builder-list" id="freeSegmentList"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost" id="btnResetFreeTrack">Restaurar Pista Padrão</button>
+        <button class="btn-primary" id="btnApplyFreeTrack">Confirmar Pista</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RELATÓRIO TÉCNICO PÓS-SIMULAÇÃO -->
+  <div class="modal-backdrop" id="modalReport">
+    <div class="modal-box" style="max-width:740px;">
+      <div class="modal-head">
+        <h2>Relatório Técnico de Engenharia</h2>
+        <button class="btn-ghost" id="btnCloseReport">✕ Fechar</button>
+      </div>
+      <div class="modal-body" id="reportBody"></div>
+      <div class="modal-foot">
+        <button class="btn-ghost" id="btnReportRetry">↻ Repetir Teste</button>
+        <button class="btn-accent" id="btnReportGarage">🔧 Ajustar Projeto na Garagem</button>
+        <button class="btn-primary" id="btnReportNext" style="display:none;">Próxima Missão →</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * CAR BUILDER — SIMULADOR DE CONSTRUÇÃO AUTOMOTIVA E FÍSICA
+ * Arquitetura Modular em JavaScript ES6+ / Canvas 2D / Física Computacional
+ * ============================================================================
+ */
+
+// ============================================================================
+// 1. CATÁLOGO DE COMPONENTES MECÂNICOS E ESTRUTURAIS
+// ============================================================================
+const CATALOG = {
+  chassis: [
+    {
+      id: 'ch_light',
+      name: 'Chassi Leve (Alumínio)',
+      mass: 360,
+      strength: 650,
+      wheelbase: 2.45,
+      baseHeight: 0.44,
+      cmYOffset: 0.14,
+      maxLoad: 580,
+      cost: 1100,
+      color: '#38bdf8',
+      desc: 'Estrutura tubular de alumínio. Baixíssima inércia favorece aceleração rápida, mas suporta menos carga e impactos severos.',
+      props: ['360 kg', 'Carga máx: 580 kg', 'Resistência: Média-Baixa']
+    },
+    {
+      id: 'ch_standard',
+      name: 'Chassi Convencional',
+      mass: 520,
+      strength: 1050,
+      wheelbase: 2.60,
+      baseHeight: 0.48,
+      cmYOffset: 0.16,
+      maxLoad: 880,
+      cost: 1400,
+      color: '#94a3b8',
+      desc: 'Monobloco de aço equilibrado entre massa, rigidez torcional e capacidade de carga para uso geral.',
+      props: ['520 kg', 'Carga máx: 880 kg', 'Resistência: Boa']
+    },
+    {
+      id: 'ch_reinforced',
+      name: 'Chassi Reforçado',
+      mass: 740,
+      strength: 1850,
+      wheelbase: 2.82,
+      baseHeight: 0.52,
+      cmYOffset: 0.18,
+      maxLoad: 1450,
+      cost: 2000,
+      color: '#f59e0b',
+      desc: 'Longarinas duplas de aço de alta resistência. Ideal para motores pesados e impactos, porém exige maior torque.',
+      props: ['740 kg', 'Carga máx: 1450 kg', 'Resistência: Muito Alta']
+    },
+    {
+      id: 'ch_offroad',
+      name: 'Chassi Off-Road Baja',
+      mass: 600,
+      strength: 1500,
+      wheelbase: 2.75,
+      baseHeight: 0.62,
+      cmYOffset: 0.22,
+      maxLoad: 1150,
+      cost: 2250,
+      color: '#10b981',
+      desc: 'Gaiola elevada com ângulos de ataque amplos para vencer pedras e buracos sem raspar o fundo.',
+      props: ['600 kg', 'Vão livre elevado', 'Resistência: Alta']
+    }
+  ],
+
+  tires: [
+    {
+      id: 'ti_slick',
+      name: 'Pneus Lisos (Slick)',
+      radius: 0.31,
+      width: 0.25,
+      mass: 64,
+      crr: 0.011,
+      deformation: 0.15,
+      cost: 700,
+      tread: 'slick',
+      mu: { asfalto: 1.22, terra: 0.52, areia: 0.28, gelo: 0.12, neve: 0.22, lama: 0.20, pedras: 0.55 },
+      desc: 'Máxima área de borracha lisa e baixíssima resistência ao rolamento no asfalto. Perde aderência drasticamente em solos soltos ou gelo.',
+      props: ['R: 0.31m | L: 0.25m', 'μ Asfalto: 1.22', 'Crr: 0.011']
+    },
+    {
+      id: 'ti_sport',
+      name: 'Pneus Esportivos',
+      radius: 0.33,
+      width: 0.24,
+      mass: 72,
+      crr: 0.014,
+      deformation: 0.25,
+      cost: 850,
+      tread: 'sport',
+      mu: { asfalto: 1.08, terra: 0.72, areia: 0.42, gelo: 0.22, neve: 0.36, lama: 0.35, pedras: 0.66 },
+      desc: 'Composto versátil com sulcos direcionais. Excelente resposta no asfalto e desempenho aceitável em terra compacta.',
+      props: ['R: 0.33m | L: 0.24m', 'μ Asfalto: 1.08', 'μ Terra: 0.72']
+    },
+    {
+      id: 'ti_offroad',
+      name: 'Pneus Off-Road (Cravos)',
+      radius: 0.41,
+      width: 0.28,
+      mass: 108,
+      crr: 0.026,
+      deformation: 0.55,
+      cost: 1100,
+      tread: 'offroad',
+      mu: { asfalto: 0.80, terra: 0.98, areia: 0.76, gelo: 0.30, neve: 0.68, lama: 0.88, pedras: 0.96 },
+      desc: 'Cravos profundos e grande diâmetro. Escava superfícies irregulares, lama e rochas com alta tração mecânica.',
+      props: ['R: 0.41m | L: 0.28m', 'μ Terra/Pedra: 0.98', 'μ Lama: 0.88']
+    },
+    {
+      id: 'ti_wide',
+      name: 'Pneus Largos (Balão)',
+      radius: 0.42,
+      width: 0.44,
+      mass: 122,
+      crr: 0.030,
+      deformation: 0.75,
+      cost: 1250,
+      tread: 'wide',
+      mu: { asfalto: 0.86, terra: 0.86, areia: 0.94, gelo: 0.26, neve: 0.86, lama: 0.82, pedras: 0.80 },
+      desc: 'Banda extralarga distribui o peso sobre uma área maior (P = F/A), evitando afundamento e atolamento em areia e neve.',
+      props: ['R: 0.42m | L: 0.44m', 'Baixa pressão solo', 'μ Areia: 0.94']
+    },
+    {
+      id: 'ti_narrow',
+      name: 'Pneus Estreitos',
+      radius: 0.35,
+      width: 0.15,
+      mass: 50,
+      crr: 0.010,
+      deformation: 0.18,
+      cost: 600,
+      tread: 'narrow',
+      mu: { asfalto: 0.88, terra: 0.64, areia: 0.24, gelo: 0.28, neve: 0.52, lama: 0.30, pedras: 0.58 },
+      desc: 'Leves e com mínimo atrito de rolamento, porém alta pressão específica faz afundar rapidamente na areia fofa.',
+      props: ['R: 0.35m | L: 0.15m', '50 kg (Leves)', 'Alta pressão solo']
+    },
+    {
+      id: 'ti_winter',
+      name: 'Pneus de Inverno',
+      radius: 0.34,
+      width: 0.23,
+      mass: 80,
+      crr: 0.018,
+      deformation: 0.45,
+      cost: 1050,
+      tread: 'winter',
+      mu: { asfalto: 0.84, terra: 0.75, areia: 0.50, gelo: 0.70, neve: 0.92, lama: 0.58, pedras: 0.68 },
+      desc: 'Borracha termoflexível com micro-lâminas e pinos metálicos projetados para manter atrito sobre gelo e neve.',
+      props: ['R: 0.34m | L: 0.23m', 'μ Gelo: 0.70', 'μ Neve: 0.92']
+    }
+  ],
+
+  suspension: [
+    {
+      id: 'su_rigid',
+      name: 'Suspensão Rígida',
+      k: 58000,
+      c: 4800,
+      travel: 0.14,
+      rideHeight: 0.00,
+      mass: 42,
+      cost: 550,
+      desc: 'Molas muito duras com curso curto. Evita inclinação em pista lisa, mas quica e perde contato em buracos e pedras.',
+      props: ['k: 58 kN/m', 'Curso: 140 mm', 'Firmeza extrema']
+    },
+    {
+      id: 'su_standard',
+      name: 'Suspensão Convencional',
+      k: 36000,
+      c: 3200,
+      travel: 0.22,
+      rideHeight: 0.04,
+      mass: 52,
+      cost: 750,
+      desc: 'Ajuste intermediário de mola e amortecedor para absorver irregularidades moderadas sem comprometer estabilidade.',
+      props: ['k: 36 kN/m', 'Curso: 220 mm', 'Equilibrada']
+    },
+    {
+      id: 'su_soft',
+      name: 'Suspensão Macia',
+      k: 22000,
+      c: 2100,
+      travel: 0.28,
+      rideHeight: 0.06,
+      mass: 56,
+      cost: 850,
+      desc: 'Absorve suavemente imperfeições do solo, mantendo os pneus em contato, mas inclina mais em acelerações fortes.',
+      props: ['k: 22 kN/m', 'Curso: 280 mm', 'Conforto/Aderência']
+    },
+    {
+      id: 'su_long',
+      name: 'Suspensão Curso Longo',
+      k: 28000,
+      c: 3000,
+      travel: 0.42,
+      rideHeight: 0.15,
+      mass: 78,
+      cost: 1300,
+      desc: 'Amortecedores telescópicos de 420mm projetados para grandes desníveis, rampas, buracos e rochas sem bater no batente.',
+      props: ['k: 28 kN/m', 'Curso: 420 mm', 'Altura +150 mm']
+    },
+    {
+      id: 'su_sport',
+      name: 'Suspensão Esportiva',
+      k: 48000,
+      c: 4200,
+      travel: 0.16,
+      rideHeight: -0.03,
+      mass: 58,
+      cost: 1150,
+      desc: 'Rebaixada com amortecimento rápido. Abaixa o Centro de Massa reduzindo o risco de capotamento em alta velocidade.',
+      props: ['k: 48 kN/m', 'Centro Massa -30mm', 'Alta estabilidade']
+    }
+  ],
+
+  engine: [
+    {
+      id: 'en_eco',
+      name: 'Motor Econômico 1.0',
+      powerKW: 55,
+      maxTorque: 135,
+      peakRpm: 3600,
+      maxRpm: 5800,
+      mass: 92,
+      efficiency: 0.92,
+      cost: 750,
+      desc: 'Compacto, leve e de altíssima eficiência energética. Ideal para trechos planos onde massa reduzida importa mais que força bruta.',
+      props: ['55 kW (75 cv)', '135 N·m', '92 kg | Efic. 92%']
+    },
+    {
+      id: 'en_standard',
+      name: 'Motor Convencional 2.0',
+      powerKW: 96,
+      maxTorque: 220,
+      peakRpm: 4000,
+      maxRpm: 6400,
+      mass: 136,
+      efficiency: 0.84,
+      cost: 1200,
+      desc: 'Curva linear de torque e boa potência para uso misto em subidas leves, terra e asfalto.',
+      props: ['96 kW (130 cv)', '220 N·m', '136 kg | Efic. 84%']
+    },
+    {
+      id: 'en_torque',
+      name: 'Motor Alto Torque (Diesel)',
+      powerKW: 118,
+      maxTorque: 470,
+      peakRpm: 2200,
+      maxRpm: 4600,
+      mass: 215,
+      efficiency: 0.86,
+      cost: 1950,
+      desc: 'Entrega torque colossal já em baixas rotações para vencer montanhas íngremes, areia pesada e lama sem perder embalo.',
+      props: ['118 kW (160 cv)', '470 N·m @2200rpm', '215 kg']
+    },
+    {
+      id: 'en_power',
+      name: 'Motor Alta Potência V8',
+      powerKW: 235,
+      maxTorque: 365,
+      peakRpm: 5600,
+      maxRpm: 7800,
+      mass: 190,
+      efficiency: 0.72,
+      cost: 2600,
+      desc: 'Altíssima taxa de transferência de energia (P = τ · ω) para atingir velocidades máximas elevadas, mas exige aderência para não patinar.',
+      props: ['235 kW (320 cv)', '365 N·m @5600rpm', 'Alto consumo']
+    }
+  ],
+
+  transmission: [
+    {
+      id: 'tr_fwd',
+      name: 'Tração Dianteira (FWD)',
+      drive: 'FWD',
+      frontSplit: 1.0,
+      rearSplit: 0.0,
+      mass: 42,
+      loss: 0.08,
+      cost: 500,
+      desc: 'Transmite 100% do torque ao eixo dianteiro. Leve e eficiente no plano, mas perde aderência em subidas quando o peso vai para trás.',
+      props: ['100% Dianteira', '42 kg', 'Perda: 8%']
+    },
+    {
+      id: 'tr_rwd',
+      name: 'Tração Traseira (RWD)',
+      drive: 'RWD',
+      frontSplit: 0.0,
+      rearSplit: 1.0,
+      mass: 54,
+      loss: 0.10,
+      cost: 650,
+      desc: 'Aproveita a transferência dinâmica de peso para o eixo traseiro durante acelerações fortes e subidas.',
+      props: ['100% Traseira', '54 kg', 'Perda: 10%']
+    },
+    {
+      id: 'tr_awd',
+      name: 'Tração Integral (4×4)',
+      drive: 'AWD',
+      frontSplit: 0.5,
+      rearSplit: 0.5,
+      mass: 96,
+      loss: 0.15,
+      cost: 1200,
+      desc: 'Distribui o torque nas 4 rodas, aproveitando 100% do peso normal do veículo para tração máxima em gelo, areia, lama e montanhas.',
+      props: ['50% Diant / 50% Tras', '96 kg', 'Tração Total']
+    }
+  ],
+
+  extras: [
+    {
+      id: 'ex_tank_std',
+      slot: 'energy',
+      name: 'Tanque Padrão (45 L)',
+      mass: 38,
+      energyKJ: 480,
+      torqueBoost: 1.0,
+      cost: 250,
+      desc: 'Reserva energética padrão suficiente para percursos curtos e médios sem adicionar peso excessivo.',
+      props: ['480 kJ energia', '38 kg']
+    },
+    {
+      id: 'ex_tank_large',
+      slot: 'energy',
+      name: 'Tanque Longo Alcance (85 L)',
+      mass: 72,
+      energyKJ: 960,
+      torqueBoost: 1.0,
+      cost: 500,
+      desc: 'Dobra a autonomia energética para expedições longas e terrenos de alto arrasto como areia e neve.',
+      props: ['960 kJ energia', '72 kg']
+    },
+    {
+      id: 'ex_battery',
+      slot: 'energy',
+      name: 'Bateria Auxiliar Híbrida',
+      mass: 54,
+      energyKJ: 620,
+      torqueBoost: 1.12,
+      cost: 700,
+      desc: 'Fornece assistência elétrica imediata (+12% torque disponível) com excelente densidade energética.',
+      props: ['620 kJ', '+12% Torque', '54 kg']
+    },
+    {
+      id: 'ex_brakes',
+      slot: 'brakes',
+      name: 'Freios a Disco Ventilados',
+      mass: 24,
+      brakeFactor: 1.35,
+      cost: 350,
+      desc: 'Controla melhor a velocidade em descidas íngremes antes de buracos ou saltos.',
+      props: ['Controle descida', '24 kg']
+    },
+    {
+      id: 'ex_bumper',
+      slot: 'bumper',
+      name: 'Para-choque de Impacto',
+      mass: 38,
+      impactAbsorb: 480,
+      cost: 400,
+      desc: 'Estrutura frontal deformável que absorve choques contra pedras e degraus protegendo o chassi.',
+      props: ['+480 N·s proteção', '38 kg']
+    },
+    {
+      id: 'ex_skid',
+      slot: 'skid',
+      name: 'Proteção Inferior (Skid Plate)',
+      mass: 32,
+      bellySlip: 0.65,
+      cost: 420,
+      desc: 'Chapa metálica lisa sob o chassi que impede o veículo de enroscar em pedras ou atolar quando a suspensão comprime.',
+      props: ['-65% atrito fundo', '32 kg']
+    },
+    {
+      id: 'ex_spoiler',
+      slot: 'aero',
+      name: 'Aerofólio (Downforce)',
+      mass: 18,
+      downforceCoef: 1.35,
+      cost: 480,
+      desc: 'Gera força aerodinâmica vertical proporcional a v², pressionando os pneus contra o solo em altas velocidades.',
+      props: ['Downforce ~ v²', '18 kg']
+    }
+  ]
+};
+
+// ============================================================================
+// 2. TERRENOS E PARÂMETROS FÍSICOS
+// ============================================================================
+const TERRAINS = {
+  asfalto: {
+    id: 'asfalto',
+    name: 'Asfalto',
+    colorTop: '#334155',
+    colorFill: '#1e293b',
+    accent: '#94a3b8',
+    crrMult: 1.0,
+    sinkFactor: 0.0,
+    roughness: 0.004,
+    desc: 'Superfície regular de baixo rolamento.'
+  },
+  terra: {
+    id: 'terra',
+    name: 'Terra',
+    colorTop: '#92400e',
+    colorFill: '#451a03',
+    accent: '#d97706',
+    crrMult: 1.65,
+    sinkFactor: 0.15,
+    roughness: 0.032,
+    desc: 'Solo irregular com atrito variável.'
+  },
+  areia: {
+    id: 'areia',
+    name: 'Areia',
+    colorTop: '#f59e0b',
+    colorFill: '#78350f',
+    accent: '#fcd34d',
+    crrMult: 2.9,
+    sinkFactor: 1.0,
+    roughness: 0.025,
+    desc: 'Solo deformável: alta pressão dos pneus causa afundamento.'
+  },
+  gelo: {
+    id: 'gelo',
+    name: 'Gelo',
+    colorTop: '#7dd3fc',
+    colorFill: '#0c4a6e',
+    accent: '#e0f2fe',
+    crrMult: 0.85,
+    sinkFactor: 0.0,
+    roughness: 0.006,
+    desc: 'Atrito baixíssimo: excesso de torque provoca patinagem.'
+  },
+  neve: {
+    id: 'neve',
+    name: 'Neve',
+    colorTop: '#f1f5f9',
+    colorFill: '#64748b',
+    accent: '#ffffff',
+    crrMult: 2.4,
+    sinkFactor: 0.72,
+    roughness: 0.022,
+    desc: 'Resistência ao avanço e necessidade de tração distribuída.'
+  },
+  lama: {
+    id: 'lama',
+    name: 'Lama',
+    colorTop: '#57534e',
+    colorFill: '#292524',
+    accent: '#a8a29e',
+    crrMult: 3.1,
+    sinkFactor: 0.88,
+    roughness: 0.038,
+    desc: 'Baixa aderência combinada com alto arrasto viscoso.'
+  },
+  pedras: {
+    id: 'pedras',
+    name: 'Pedras',
+    colorTop: '#64748b',
+    colorFill: '#334155',
+    accent: '#cbd5e1',
+    crrMult: 2.1,
+    sinkFactor: 0.05,
+    roughness: 0.085,
+    desc: 'Obstáculos rochosos exigem curso de suspensão e vão livre.'
+  }
+};
+
+// ============================================================================
+// 3. CAMPANHA DE 8 MISSÕES PROGRESSIVAS
+// ============================================================================
+const MISSIONS = [
+  {
+    id: 1,
+    code: 'FASE 01',
+    title: 'Estrada de Asfalto',
+    objective: 'Percorrer 160m de asfalto regular mantendo boa eficiência e aceleração.',
+    concept: 'Segunda Lei de Newton (F = m · a), inércia e relação peso/potência.',
+    budget: 4200,
+    distance: 160,
+    maxTime: 24,
+    segments: [
+      { terrain: 'asfalto', length: 160, slope: 0, feature: 'flat' }
+    ]
+  },
+  {
+    id: 2,
+    code: 'FASE 02',
+    title: 'Caminho de Terra',
+    objective: 'Atravessar 185m de estrada de terra com lombadas e irregularidades.',
+    concept: 'Atrito pneu-solo, curso de suspensão (F = -kx - cv) e contato das rodas.',
+    budget: 4800,
+    distance: 185,
+    maxTime: 30,
+    segments: [
+      { terrain: 'asfalto', length: 30, slope: 0, feature: 'flat' },
+      { terrain: 'terra', length: 80, slope: 0.03, feature: 'bumps' },
+      { terrain: 'terra', length: 75, slope: -0.02, feature: 'holes' }
+    ]
+  },
+  {
+    id: 3,
+    code: 'FASE 03',
+    title: 'Travessia de Areia',
+    objective: 'Atravessar 180m de dunas e areia fofa sem ficar atolado.',
+    concept: 'Pressão (P = F / A), área de contato dos pneus largos e resistência de deformação.',
+    budget: 5400,
+    distance: 180,
+    maxTime: 34,
+    segments: [
+      { terrain: 'terra', length: 35, slope: 0, feature: 'flat' },
+      { terrain: 'areia', length: 95, slope: 0.02, feature: 'dunes' },
+      { terrain: 'areia', length: 50, slope: 0, feature: 'flat' }
+    ]
+  },
+  {
+    id: 4,
+    code: 'FASE 04',
+    title: 'Estrada Congelada',
+    objective: 'Cruzar 190m de pista congelada mantendo tração sem derrapar.',
+    concept: 'Limite de atrito estático (F_max = μ · N), tração 4×4 e pneus de inverno.',
+    budget: 5600,
+    distance: 190,
+    maxTime: 34,
+    segments: [
+      { terrain: 'asfalto', length: 30, slope: 0, feature: 'flat' },
+      { terrain: 'gelo', length: 110, slope: 0.015, feature: 'ice_wave' },
+      { terrain: 'gelo', length: 50, slope: -0.02, feature: 'flat' }
+    ]
+  },
+  {
+    id: 5,
+    code: 'FASE 05',
+    title: 'Montanha Rochosa',
+    objective: 'Escalar uma encosta rochosa íngreme (até 17°) com pedras no caminho.',
+    concept: 'Componente do peso na rampa (P·sen θ), torque na roda e tração integral.',
+    budget: 6500,
+    distance: 200,
+    maxTime: 38,
+    segments: [
+      { terrain: 'terra', length: 35, slope: 0.04, feature: 'flat' },
+      { terrain: 'pedras', length: 95, slope: 0.25, feature: 'rocks' },
+      { terrain: 'pedras', length: 70, slope: 0.14, feature: 'steps' }
+    ]
+  },
+  {
+    id: 6,
+    code: 'FASE 06',
+    title: 'Campo de Neve',
+    objective: 'Superar 210m de neve profunda e lama fria gerenciando massa e energia.',
+    concept: 'Distribuição de massa, resistência ao deslocamento e eficiência energética.',
+    budget: 6800,
+    distance: 210,
+    maxTime: 40,
+    segments: [
+      { terrain: 'neve', length: 90, slope: 0.05, feature: 'dunes' },
+      { terrain: 'lama', length: 65, slope: 0, feature: 'holes' },
+      { terrain: 'neve', length: 55, slope: 0.08, feature: 'flat' }
+    ]
+  },
+  {
+    id: 7,
+    code: 'FASE 07',
+    title: 'Circuito de Obstáculos',
+    objective: 'Atravessar 220m com rampas, buracos e desníveis sem capotar ou quebrar.',
+    concept: 'Altura do Centro de Massa, momento de inércia e amortecimento de impactos.',
+    budget: 7200,
+    distance: 220,
+    maxTime: 38,
+    segments: [
+      { terrain: 'terra', length: 45, slope: 0, feature: 'ramps' },
+      { terrain: 'pedras', length: 65, slope: 0.05, feature: 'holes' },
+      { terrain: 'terra', length: 60, slope: -0.06, feature: 'ramps' },
+      { terrain: 'asfalto', length: 50, slope: 0, feature: 'bumps' }
+    ]
+  },
+  {
+    id: 8,
+    code: 'FASE 08',
+    title: 'Expedição Extrema',
+    objective: 'Vencer 270m combinando asfalto, areia, gelo, lama e subida rochosa.',
+    concept: 'Engenharia de compromisso: equilíbrio global entre massa, tração, suspensão e energia.',
+    budget: 8800,
+    distance: 270,
+    maxTime: 52,
+    segments: [
+      { terrain: 'asfalto', length: 40, slope: 0, feature: 'flat' },
+      { terrain: 'areia', length: 55, slope: 0.03, feature: 'dunes' },
+      { terrain: 'gelo', length: 50, slope: 0, feature: 'ice_wave' },
+      { terrain: 'lama', length: 55, slope: 0.04, feature: 'holes' },
+      { terrain: 'pedras', length: 70, slope: 0.21, feature: 'rocks' }
+    ]
+  }
+];
+
+// ============================================================================
+// 4. ESTADO DO PROJETO E CÁLCULO DE PROPRIEDADES FÍSICAS DO VEÍCULO
+// ============================================================================
+class VehicleProject {
+  constructor() {
+    this.resetToBase();
+  }
+
+  resetToBase() {
+    this.chassisId = 'ch_standard';
+    this.tireId = 'ti_sport';
+    this.suspensionId = 'su_standard';
+    this.engineId = 'en_standard';
+    this.transmissionId = 'tr_fwd';
+    this.extras = {
+      energy: 'ex_tank_std',
+      brakes: null,
+      bumper: null,
+      skid: null,
+      aero: null
+    };
+    this.tuning = {
+      springK: 36000,       // N/m
+      damperC: 3200,        // N*s/m
+      maxTravel: 0.22,      // m
+      rideHeight: 0.04,     // m
+      gearRatio: 3.6,       // relação final de transmissão
+      ballastMass: 0,       // kg (0 a 200)
+      ballastX: 0.0         // m (-0.85 traseira a +0.85 dianteira)
+    };
+    this.selectedVisualPart = 'chassis';
+  }
+
+  applySuspensionPreset(subId) {
+    const s = CATALOG.suspension.find(x => x.id === subId);
+    if (!s) return;
+    this.suspensionId = s.id;
+    this.tuning.springK = s.k;
+    this.tuning.damperC = s.c;
+    this.tuning.maxTravel = s.travel;
+    this.tuning.rideHeight = s.rideHeight;
+  }
+
+  getComponents() {
+    return {
+      chassis: CATALOG.chassis.find(x => x.id === this.chassisId),
+      tire: CATALOG.tires.find(x => x.id === this.tireId),
+      suspension: CATALOG.suspension.find(x => x.id === this.suspensionId),
+      engine: CATALOG.engine.find(x => x.id === this.engineId),
+      transmission: CATALOG.transmission.find(x => x.id === this.transmissionId),
+      energy: CATALOG.extras.find(x => x.id === this.extras.energy),
+      brakes: this.extras.brakes ? CATALOG.extras.find(x => x.id === this.extras.brakes) : null,
+      bumper: this.extras.bumper ? CATALOG.extras.find(x => x.id === this.extras.bumper) : null,
+      skid: this.extras.skid ? CATALOG.extras.find(x => x.id === this.extras.skid) : null,
+      aero: this.extras.aero ? CATALOG.extras.find(x => x.id === this.extras.aero) : null
+    };
+  }
+
+  computeSpecs() {
+    const c = this.getComponents();
+    const wb = c.chassis.wheelbase;
+    const halfWb = wb * 0.5;
+    const wheelR = c.tire.radius;
+    const rideH = wheelR + c.chassis.baseHeight * 0.35 + this.tuning.rideHeight;
+
+    // Massas pontuais para cálculo físico exato de Massa Total, Centro de Massa (X, Y) e Inércia Iz
+    const masses = [
+      { name: 'chassis', m: c.chassis.mass, x: 0.0, y: rideH + c.chassis.cmYOffset },
+      { name: 'tires_f', m: c.tire.mass * 0.5, x: halfWb, y: wheelR },
+      { name: 'tires_r', m: c.tire.mass * 0.5, x: -halfWb, y: wheelR },
+      { name: 'suspension', m: c.suspension.mass, x: 0.0, y: wheelR + 0.14 },
+      { name: 'engine', m: c.engine.mass, x: halfWb * 0.58, y: rideH + 0.22 },
+      { name: 'transmission', m: c.transmission.mass, x: c.transmission.drive === 'FWD' ? halfWb * 0.35 : (c.transmission.drive === 'RWD' ? -halfWb * 0.35 : 0.0), y: rideH + 0.06 }
+    ];
+
+    if (c.energy) masses.push({ name: 'energy', m: c.energy.mass, x: -halfWb * 0.55, y: rideH + 0.16 });
+    if (c.brakes) masses.push({ name: 'brakes', m: c.brakes.mass, x: 0.0, y: wheelR });
+    if (c.bumper) masses.push({ name: 'bumper', m: c.bumper.mass, x: halfWb + 0.34, y: rideH + 0.08 });
+    if (c.skid) masses.push({ name: 'skid', m: c.skid.mass, x: 0.0, y: rideH - 0.04 });
+    if (c.aero) masses.push({ name: 'aero', m: c.aero.mass, x: -halfWb - 0.15, y: rideH + 0.62 });
+    if (this.tuning.ballastMass > 0) {
+      masses.push({ name: 'ballast', m: this.tuning.ballastMass, x: this.tuning.ballastX, y: rideH + 0.12 });
+    }
+
+    const totalMass = masses.reduce((acc, item) => acc + item.m, 0);
+    const payloadMass = totalMass - c.chassis.mass;
+    const cmX = masses.reduce((acc, item) => acc + item.m * item.x, 0) / totalMass;
+    const cmY = masses.reduce((acc, item) => acc + item.m * item.y, 0) / totalMass;
+
+    const inertiaZ = masses.reduce((acc, item) => {
+      const dx = item.x - cmX;
+      const dy = item.y - cmY;
+      return acc + item.m * (dx * dx + dy * dy);
+    }, 180);
+
+    const frontWeightRatio = Math.max(0.15, Math.min(0.85, (halfWb + cmX) / wb));
+    const rearWeightRatio = 1 - frontWeightRatio;
+
+    let totalCost = c.chassis.cost + c.tire.cost + c.suspension.cost + c.engine.cost + c.transmission.cost;
+    if (c.energy) totalCost += c.energy.cost;
+    if (c.brakes) totalCost += c.brakes.cost;
+    if (c.bumper) totalCost += c.bumper.cost;
+    if (c.skid) totalCost += c.skid.cost;
+    if (c.aero) totalCost += c.aero.cost;
+    totalCost += Math.round(this.tuning.ballastMass * 1.2);
+
+    const torqueBoost = c.energy ? c.energy.torqueBoost : 1.0;
+    const peakEngineTorque = c.engine.maxTorque * torqueBoost;
+    const drivetrainEff = 1 - c.transmission.loss;
+    const firstGearMultiplier = this.tuning.gearRatio * 2.6;
+    const maxWheelTorque = peakEngineTorque * firstGearMultiplier * drivetrainEff;
+    const maxWheelForce = maxWheelTorque / wheelR;
+
+    const powerCV = c.engine.powerKW * 1.3596;
+    const powerToWeight = totalMass / powerCV;
+
+    const contactPatch = 4 * c.tire.width * (wheelR * (0.28 + c.tire.deformation * 0.24));
+    const groundPressureKPa = ((totalMass * 9.81) / contactPatch) / 1000;
+
+    return {
+      components: c,
+      totalMass,
+      payloadMass,
+      overloaded: payloadMass > c.chassis.maxLoad,
+      cmX,
+      cmY,
+      inertiaZ,
+      wheelbase: wb,
+      wheelRadius: wheelR,
+      rideHeight: rideH,
+      frontWeightRatio,
+      rearWeightRatio,
+      totalCost,
+      peakEngineTorque,
+      maxWheelTorque,
+      maxWheelForce,
+      powerKW: c.engine.powerKW,
+      powerCV,
+      powerToWeight,
+      groundPressureKPa,
+      energyCapacityKJ: c.energy ? c.energy.energyKJ : 450,
+      structuralStrength: c.chassis.strength + (c.bumper ? c.bumper.impactAbsorb : 0),
+      bellySlip: c.skid ? c.skid.bellySlip : 0,
+      downforceCoef: c.aero ? c.aero.downforceCoef : 0.15,
+      brakeFactor: c.brakes ? c.brakes.brakeFactor : 1.0
+    };
+  }
+}
+
+// ============================================================================
+// 5. GERADOR DE PISTA E GEOMETRIA CONTÍNUA
+// ============================================================================
+class TrackWorld {
+  constructor(segments, targetDistance) {
+    this.segments = segments;
+    this.targetDistance = targetDistance;
+    this.points = [];
+    this.step = 0.25;
+    this.buildGeometry();
+  }
+
+  buildGeometry() {
+    this.points = [];
+    let x = -12;
+    let y = 0;
+
+    while (x < 0) {
+      this.points.push({ x, y, terrain: this.segments[0]?.terrain || 'asfalto', slope: 0 });
+      x += this.step;
+    }
+
+    let segStartX = 0;
+    for (let sIdx = 0; sIdx < this.segments.length; sIdx++) {
+      const seg = this.segments[sIdx];
+      const segEndX = segStartX + seg.length;
+      const baseSlope = seg.slope || 0;
+      const feat = seg.feature || 'flat';
+
+      while (x <= segEndX) {
+        const localX = x - segStartX;
+        const u = Math.max(0, Math.min(1, localX / seg.length));
+        const env = Math.sin(Math.PI * u);
+        let dy = baseSlope * this.step;
+
+        if (feat === 'bumps') {
+          dy += Math.cos(localX * 1.45) * 0.14 * env * this.step * 1.45;
+        } else if (feat === 'holes') {
+          const wave = Math.sin(localX * 0.72);
+          if (wave < -0.35) {
+            dy += Math.cos(localX * 0.72) * 0.34 * env * this.step * 0.72;
+          }
+        } else if (feat === 'dunes') {
+          dy += Math.cos(localX * 0.32) * 0.42 * env * this.step * 0.32;
+        } else if (feat === 'ice_wave') {
+          dy += Math.cos(localX * 0.25) * 0.28 * env * this.step * 0.25;
+        } else if (feat === 'rocks') {
+          const rock = Math.sin(localX * 2.3) + 0.5 * Math.sin(localX * 4.7);
+          dy += rock * 0.11 * env * this.step * 2.5;
+        } else if (feat === 'steps') {
+          const stepWave = Math.sin(localX * 0.85);
+          dy += (stepWave > 0.6 ? 0.22 : -0.04) * env * this.step;
+        } else if (feat === 'ramps') {
+          const cycle = (localX % 22) / 22;
+          if (cycle < 0.45) {
+            dy += 0.24 * env * this.step;
+          } else if (cycle < 0.55) {
+            dy -= 0.95 * env * this.step;
+          }
+        }
+
+        y += dy;
+        this.points.push({ x, y, terrain: seg.terrain, slope: 0 });
+        x += this.step;
+      }
+      segStartX = segEndX;
+    }
+
+    const endTerrain = this.segments[this.segments.length - 1]?.terrain || 'asfalto';
+    for (let i = 0; i < 160; i++) {
+      this.points.push({ x, y, terrain: endTerrain, slope: 0 });
+      x += this.step;
+    }
+
+    for (let i = 1; i < this.points.length - 1; i++) {
+      const dx = this.points[i + 1].x - this.points[i - 1].x;
+      const dy = this.points[i + 1].y - this.points[i - 1].y;
+      this.points[i].slope = Math.atan2(dy, dx);
+    }
+    this.points[0].slope = this.points[1].slope;
+    this.points[this.points.length - 1].slope = this.points[this.points.length - 2].slope;
+  }
+
+  sampleAt(x) {
+    const idxFloat = (x + 12) / this.step;
+    const i0 = Math.max(0, Math.min(this.points.length - 2, Math.floor(idxFloat)));
+    const t = Math.max(0, Math.min(1, idxFloat - i0));
+    const p0 = this.points[i0];
+    const p1 = this.points[i0 + 1];
+    return {
+      y: p0.y + (p1.y - p0.y) * t,
+      slope: p0.slope + (p1.slope - p0.slope) * t,
+      terrain: p0.terrain
+    };
+  }
+}
+
+// ============================================================================
+// 6. MOTOR DE FÍSICA COMPUTACIONAL 2D (PASSO FIXO 120 Hz)
+// ============================================================================
+class PhysicsSimulation {
+  constructor(project, track, mission) {
+    this.project = project;
+    this.specs = project.computeSpecs();
+    this.track = track;
+    this.mission = mission;
+    this.dt = 1 / 120;
+    this.reset();
+  }
+
+  reset() {
+    const s = this.specs;
+    const startSample = this.track.sampleAt(1.5);
+    this.x = 1.5;
+    this.y = startSample.y + s.rideHeight;
+    this.vx = 0;
+    this.vy = 0;
+    this.pitch = startSample.slope;
+    this.omegaPitch = 0;
+
+    this.wheelAngleF = 0;
+    this.wheelAngleR = 0;
+    this.wheelOmegaF = 0;
+    this.wheelOmegaR = 0;
+
+    this.suspCompF = 0;
+    this.suspCompR = 0;
+    this.prevSuspCompF = 0;
+    this.prevSuspCompR = 0;
+
+    this.time = 0;
+    this.energyUsedKJ = 0;
+    this.integrity = 100;
+    this.engineRpm = 1000;
+    this.currentGear = 1;
+
+    this.accelX = 0;
+    this.tractionForce = 0;
+    this.maxGripForce = 0;
+    this.sinkDepth = 0;
+    this.isSlipping = false;
+    this.isSinking = false;
+    this.isAirborne = false;
+    this.currentTerrain = startSample.terrain;
+
+    this.metrics = {
+      maxSpeed: 0,
+      slipSamples: 0,
+      slipTicks: 0,
+      maxSinkDepth: 0,
+      maxPitchDeg: 0,
+      boggedTimer: 0,
+      stallTimer: 0,
+      impactCount: 0,
+      bottomOutCount: 0
+    };
+
+    this.finished = false;
+    this.failed = false;
+    this.failReason = '';
+    this.particles = [];
+    this.graphHistory = [];
+    this.graphTimer = 0;
+  }
+
+  getEngineTorqueAtRpm(rpm) {
+    const eng = this.specs.components.engine;
+    const boost = this.specs.components.energy ? this.specs.components.energy.torqueBoost : 1.0;
+    const ratio = rpm / eng.peakRpm;
+    const curve = Math.max(0.58, 1 - 0.42 * Math.pow((ratio - 1) / 1.15, 2));
+    return eng.maxTorque * boost * curve;
+  }
+
+  step() {
+    if (this.finished || this.failed) return;
+
+    const dt = this.dt;
+    this.time += dt;
+
+    const s = this.specs;
+    const c = s.components;
+    const tuning = this.project.tuning;
+    const g = 9.81;
+
+    const halfWb = s.wheelbase * 0.5;
+    const cosP = Math.cos(this.pitch);
+    const sinP = Math.sin(this.pitch);
+
+    const mountFX = this.x + halfWb * cosP;
+    const mountFY = this.y + halfWb * sinP;
+    const mountRX = this.x - halfWb * cosP;
+    const mountRY = this.y - halfWb * sinP;
+
+    const groundF = this.track.sampleAt(mountFX);
+    const groundR = this.track.sampleAt(mountRX);
+    this.currentTerrain = groundF.terrain;
+
+    const terrF = TERRAINS[groundF.terrain];
+    const terrR = TERRAINS[groundR.terrain];
+
+    // Afundamento em terrenos deformáveis pela pressão P = F / A
+    const pressureFactor = Math.max(0.4, s.groundPressureKPa / 85);
+    const sinkF = terrF.sinkFactor * Math.min(0.16, 0.042 * pressureFactor * (0.42 / c.tire.width));
+    const sinkR = terrR.sinkFactor * Math.min(0.16, 0.042 * pressureFactor * (0.42 / c.tire.width));
+    this.sinkDepth = Math.max(sinkF, sinkR);
+    if (this.sinkDepth > this.metrics.maxSinkDepth) this.metrics.maxSinkDepth = this.sinkDepth;
+
+    const restLegLength = s.rideHeight;
+    const distF = (mountFY - (groundF.y - sinkF));
+    const distR = (mountRY - (groundR.y - sinkR));
+
+    const rawCompF = restLegLength - distF;
+    const rawCompR = restLegLength - distR;
+
+    const contactF = rawCompF > -0.02;
+    const contactR = rawCompR > -0.02;
+    this.isAirborne = !contactF && !contactR;
+
+    // Suspensão: F = -k*x - c*v
+    let fSuspF = 0;
+    let fSuspR = 0;
+
+    if (contactF) {
+      const comp = Math.max(0, rawCompF);
+      const velComp = (comp - this.prevSuspCompF) / dt;
+      fSuspF = Math.max(0, tuning.springK * comp + tuning.damperC * velComp);
+      if (comp > tuning.maxTravel) {
+        const excess = comp - tuning.maxTravel;
+        fSuspF += excess * 180000;
+        if (velComp > 1.2) {
+          this.metrics.bottomOutCount++;
+          this.applyStructuralImpact(velComp * 95);
+        }
+      }
+      this.suspCompF = Math.min(tuning.maxTravel * 1.15, comp);
+    } else {
+      this.suspCompF = 0;
+    }
+
+    if (contactR) {
+      const comp = Math.max(0, rawCompR);
+      const velComp = (comp - this.prevSuspCompR) / dt;
+      fSuspR = Math.max(0, tuning.springK * comp + tuning.damperC * velComp);
+      if (comp > tuning.maxTravel) {
+        const excess = comp - tuning.maxTravel;
+        fSuspR += excess * 180000;
+        if (velComp > 1.2) {
+          this.metrics.bottomOutCount++;
+          this.applyStructuralImpact(velComp * 95);
+        }
+      }
+      this.suspCompR = Math.min(tuning.maxTravel * 1.15, comp);
+    } else {
+      this.suspCompR = 0;
+    }
+
+    this.prevSuspCompF = this.suspCompF;
+    this.prevSuspCompR = this.suspCompR;
+
+    // Raspagem do fundo do chassi
+    const bellyHeight = Math.min(distF, distR) - s.wheelRadius * 0.35;
+    let fBellyDrag = 0;
+    if (bellyHeight < 0) {
+      const scrapeDepth = Math.min(0.15, -bellyHeight);
+      const slipBonus = 1 - s.bellySlip;
+      fBellyDrag = scrapeDepth * 14000 * slipBonus;
+      if (Math.abs(this.vx) > 2.5 && scrapeDepth > 0.04) {
+        this.applyStructuralImpact(scrapeDepth * Math.abs(this.vx) * 28);
+      }
+    }
+
+    const downforce = 0.5 * 1.225 * s.downforceCoef * this.vx * Math.abs(this.vx);
+    const nFront = contactF ? Math.max(0, fSuspF * cosP + downforce * 0.45) : 0;
+    const nRear = contactR ? Math.max(0, fSuspR * cosP + downforce * 0.55) : 0;
+
+    const muF = c.tire.mu[groundF.terrain] || 0.7;
+    const muR = c.tire.mu[groundR.terrain] || 0.7;
+
+    const wheelSpeedLinear = Math.max(0, this.vx);
+    const gearRatios = [3.1, 1.95, 1.35, 1.0];
+    const totalRatio = tuning.gearRatio * gearRatios[this.currentGear - 1];
+    const targetRpm = Math.max(1100, (wheelSpeedLinear / s.wheelRadius) * totalRatio * (60 / (2 * Math.PI)));
+
+    if (targetRpm > c.engine.maxRpm * 0.88 && this.currentGear < 4) {
+      this.currentGear++;
+    } else if (targetRpm < c.engine.maxRpm * 0.42 && this.currentGear > 1) {
+      this.currentGear--;
+    }
+
+    const activeRatio = tuning.gearRatio * gearRatios[this.currentGear - 1];
+    this.engineRpm = Math.max(1150, Math.min(c.engine.maxRpm, (Math.max(wheelSpeedLinear, 1.2) / s.wheelRadius) * activeRatio * (60 / (2 * Math.PI))));
+
+    const hasEnergy = this.energyUsedKJ < s.energyCapacityKJ;
+    const avgSlope = (groundF.slope + groundR.slope) * 0.5;
+    let throttle = hasEnergy ? 1.0 : 0.0;
+    let brakeCmd = 0.0;
+
+    if (avgSlope < -0.14 && this.vx > 13 * s.brakeFactor) {
+      throttle = 0.15;
+      brakeCmd = 0.55;
+    }
+
+    const engineTorque = throttle * this.getEngineTorqueAtRpm(this.engineRpm);
+    const eff = 1 - c.transmission.loss;
+    const totalWheelTorque = engineTorque * activeRatio * eff;
+
+    const reqForceF = (totalWheelTorque * c.transmission.frontSplit) / s.wheelRadius;
+    const reqForceR = (totalWheelTorque * c.transmission.rearSplit) / s.wheelRadius;
+
+    // Limite de aderência F_max = μ * N
+    const maxGripF = muF * nFront;
+    const maxGripR = muR * nRear;
+    this.maxGripForce = maxGripF + maxGripR;
+
+    const slipF = contactF && reqForceF > maxGripF * 1.02;
+    const slipR = contactR && reqForceR > maxGripR * 1.02;
+    this.isSlipping = slipF || slipR;
+
+    const actualTracF = contactF ? (slipF ? maxGripF * 0.85 : reqForceF) : 0;
+    const actualTracR = contactR ? (slipR ? maxGripR * 0.85 : reqForceR) : 0;
+    this.tractionForce = actualTracF + actualTracR;
+
+    const groundOmega = this.vx / s.wheelRadius;
+    this.wheelOmegaF = slipF ? groundOmega + (reqForceF - maxGripF) * 0.0045 : groundOmega;
+    this.wheelOmegaR = slipR ? groundOmega + (reqForceR - maxGripR) * 0.0045 : groundOmega;
+    this.wheelAngleF += this.wheelOmegaF * dt;
+    this.wheelAngleR += this.wheelOmegaR * dt;
+
+    const sinkDragF = sinkF * nFront * 5.2;
+    const sinkDragR = sinkR * nRear * 5.2;
+    const fRoll = (nFront * c.tire.crr * terrF.crrMult + nRear * c.tire.crr * terrR.crrMult) + sinkDragF + sinkDragR;
+    const fAero = 0.5 * 1.225 * 0.42 * 2.1 * this.vx * Math.abs(this.vx);
+    const fBrake = brakeCmd * 3200 * s.brakeFactor;
+    const fGravityTangential = s.totalMass * g * Math.sin(avgSlope);
+
+    // Segunda Lei de Newton: F = m * a
+    const signV = this.vx >= 0 ? 1 : -1;
+    const resistTotal = (Math.abs(this.vx) > 0.02 ? signV * (fRoll + fAero + fBrake + fBellyDrag) : 0);
+    const fNetX = (this.tractionForce * Math.cos(avgSlope)) - fGravityTangential - resistTotal;
+
+    this.accelX = fNetX / s.totalMass;
+    this.vx += this.accelX * dt;
+
+    if (Math.abs(this.vx) < 0.015 && Math.abs(fNetX) < 40) {
+      this.vx = 0;
+    }
+    this.x += this.vx * dt;
+
+    const fNetY = (fSuspF + fSuspR) * cosP - s.totalMass * g - downforce;
+    const ay = fNetY / s.totalMass;
+    this.vy += ay * dt;
+    this.y += this.vy * dt;
+
+    const minGroundY = Math.max(groundF.y - sinkF, groundR.y - sinkR) + s.wheelRadius * 0.45;
+    if (this.y < minGroundY) {
+      const impactVy = Math.abs(this.vy);
+      if (impactVy > 3.2) {
+        this.applyStructuralImpact(impactVy * 160);
+      }
+      this.y = minGroundY;
+      this.vy = Math.max(0, this.vy);
+    }
+
+    // Dinâmica rotacional (Pitch e capotamento)
+    const torqueSusp = (fSuspF * halfWb) - (fSuspR * halfWb);
+    const torqueAccel = -this.accelX * s.totalMass * (s.cmY - s.wheelRadius) * 0.42;
+    const torqueGravity = -s.totalMass * g * (s.cmX * cosP - (s.cmY - s.wheelRadius) * sinP) * 0.35;
+    const targetSlopeTorque = (avgSlope - this.pitch) * 6500;
+    const angularDamping = -this.omegaPitch * 1150;
+
+    const alphaPitch = (torqueSusp + torqueAccel + torqueGravity + targetSlopeTorque + angularDamping) / s.inertiaZ;
+    this.omegaPitch += alphaPitch * dt;
+    this.pitch += this.omegaPitch * dt;
+
+    if (throttle > 0 && hasEnergy) {
+      const mechPowerW = Math.max(800, engineTorque * (this.engineRpm * 2 * Math.PI / 60));
+      const fuelPowerW = mechPowerW / c.engine.efficiency;
+      this.energyUsedKJ += (fuelPowerW * dt) / 1000;
+    }
+
+    if ((this.isSlipping || Math.abs(this.vx) > 4.5) && Math.random() < 0.32) {
+      this.spawnParticle(mountRX, groundR.y, terrR.accent, this.isSlipping);
+    }
+    this.updateParticles(dt);
+
+    const speedKmh = Math.abs(this.vx) * 3.6;
+    if (speedKmh > this.metrics.maxSpeed) this.metrics.maxSpeed = speedKmh;
+
+    this.metrics.slipSamples++;
+    if (this.isSlipping) this.metrics.slipTicks++;
+
+    const pitchDeg = Math.abs(this.pitch * 180 / Math.PI);
+    if (pitchDeg > this.metrics.maxPitchDeg) this.metrics.maxPitchDeg = pitchDeg;
+
+    this.isSinking = this.sinkDepth > 0.055;
+
+    this.graphTimer += dt;
+    if (this.graphTimer >= 0.15) {
+      this.graphTimer = 0;
+      this.graphHistory.push({
+        speed: speedKmh,
+        traction: this.tractionForce / 100,
+        grip: this.maxGripForce / 100
+      });
+      if (this.graphHistory.length > 90) this.graphHistory.shift();
+    }
+
+    this.checkEndConditions(avgSlope);
+  }
+
+  applyStructuralImpact(impulse) {
+    const resistance = this.specs.structuralStrength;
+    if (impulse > resistance * 0.45) {
+      const dmg = ((impulse - resistance * 0.45) / resistance) * 28;
+      this.integrity = Math.max(0, this.integrity - dmg);
+      this.metrics.impactCount++;
+    }
+  }
+
+  spawnParticle(x, y, color, isSlip) {
+    this.particles.push({
+      x: x - 0.2,
+      y: y + 0.08,
+      vx: -this.vx * 0.35 - (isSlip ? 2.5 + Math.random() * 2.5 : 0.8),
+      vy: 0.7 + Math.random() * 1.4,
+      life: 0.45 + Math.random() * 0.3,
+      maxLife: 0.75,
+      size: isSlip ? 4.5 : 3.0,
+      color: isSlip ? '#e2e8f0' : color
+    });
+  }
+
+  updateParticles(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy -= 3.5 * dt;
+      p.life -= dt;
+      if (p.life <= 0) this.particles.splice(i, 1);
+    }
+  }
+
+  checkEndConditions(avgSlope) {
+    if (this.x >= this.track.targetDistance) {
+      this.finished = true;
+      return;
+    }
+
+    if (Math.abs(this.pitch) > 1.4) {
+      this.failed = true;
+      this.failReason = 'CAPOTAMENTO';
+      return;
+    }
+
+    if (this.integrity <= 0) {
+      this.failed = true;
+      this.failReason = 'FALHA_ESTRUTURAL';
+      return;
+    }
+
+    if (this.energyUsedKJ >= this.specs.energyCapacityKJ && Math.abs(this.vx) < 0.25) {
+      this.failed = true;
+      this.failReason = 'SEM_ENERGIA';
+      return;
+    }
+
+    if (this.time > 2.2 && this.vx < 0.35) {
+      if (this.sinkDepth > 0.055) {
+        this.metrics.boggedTimer += this.dt;
+        if (this.metrics.boggedTimer > 2.6) {
+          this.failed = true;
+          this.failReason = 'ATOLAMENTO';
+          return;
+        }
+      } else if (avgSlope > 0.10) {
+        this.metrics.stallTimer += this.dt;
+        if (this.metrics.stallTimer > 2.5) {
+          this.failed = true;
+          this.failReason = 'SUBIDA_INSUFICIENTE';
+          return;
+        }
+      } else {
+        this.metrics.stallTimer += this.dt;
+        if (this.metrics.stallTimer > 3.2) {
+          this.failed = true;
+          this.failReason = this.isSlipping ? 'PATINAGEM_EXCESSIVA' : 'TRACAO_INSUFICIENTE';
+          return;
+        }
+      }
+    } else {
+      this.metrics.boggedTimer = Math.max(0, this.metrics.boggedTimer - this.dt);
+      this.metrics.stallTimer = Math.max(0, this.metrics.stallTimer - this.dt);
+    }
+
+    if (this.time > (this.mission.maxTime || 60)) {
+      this.failed = true;
+      this.failReason = 'TEMPO_ESGOTADO';
+    }
+  }
+}
+
+// ============================================================================
+// 7. RENDERIZAÇÃO 2D DE ALTA DEFINIÇÃO (GARAGEM E PISTA)
+// ============================================================================
+function drawVehicle2D(ctx, project, specs, state) {
+  const c = specs.components;
+  const wb = specs.wheelbase;
+  const halfWb = wb * 0.5;
+  const wheelR = specs.wheelRadius;
+  const rideH = specs.rideHeight;
+
+  ctx.save();
+  ctx.translate(state.x, state.y);
+  ctx.rotate(state.pitch);
+
+  const drawStrut = (ax, comp) => {
+    const topY = 0.05;
+    const botY = -(rideH - wheelR - comp);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 0.045;
+    ctx.beginPath();
+    ctx.moveTo(ax, topY);
+    ctx.lineTo(ax, botY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 0.026;
+    ctx.beginPath();
+    const coils = 5;
+    for (let i = 0; i <= coils; i++) {
+      const t = i / coils;
+      const cy = topY + (botY - topY) * t;
+      const cx = ax + (i % 2 === 0 ? -0.055 : 0.055);
+      if (i === 0) ctx.moveTo(ax, cy);
+      else ctx.lineTo(cx, cy);
+    }
+    ctx.lineTo(ax, botY);
+    ctx.stroke();
+  };
+
+  drawStrut(halfWb, state.suspCompF || 0);
+  drawStrut(-halfWb, state.suspCompR || 0);
+
+  if (c.skid) {
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-halfWb * 0.85, -0.07, wb * 0.85, 0.035);
+  }
+
+  ctx.fillStyle = c.chassis.color;
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 0.03;
+  ctx.beginPath();
+  ctx.moveTo(-halfWb - 0.28, 0.02);
+  ctx.lineTo(halfWb + 0.34, 0.02);
+  ctx.lineTo(halfWb + 0.28, 0.24);
+  ctx.lineTo(halfWb * 0.35, 0.28);
+  ctx.lineTo(halfWb * 0.05, 0.56);
+  ctx.lineTo(-halfWb * 0.65, 0.56);
+  ctx.lineTo(-halfWb - 0.24, 0.24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+  ctx.beginPath();
+  ctx.moveTo(-halfWb * 0.55, 0.30);
+  ctx.lineTo(halfWb * 0.02, 0.51);
+  ctx.lineTo(halfWb * 0.26, 0.28);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = c.engine.id === 'en_power' ? '#ef4444' : (c.engine.id === 'en_torque' ? '#f59e0b' : '#94a3b8');
+  ctx.fillRect(halfWb * 0.34, 0.08, 0.42, 0.24);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 0.02;
+  ctx.strokeRect(halfWb * 0.34, 0.08, 0.42, 0.24);
+
+  ctx.strokeStyle = c.transmission.drive === 'AWD' ? '#10b981' : '#fbbf24';
+  ctx.lineWidth = 0.032;
+  ctx.beginPath();
+  if (c.transmission.drive === 'FWD' || c.transmission.drive === 'AWD') {
+    ctx.moveTo(halfWb * 0.45, 0.12);
+    ctx.lineTo(halfWb, -(rideH - wheelR - (state.suspCompF || 0)));
+  }
+  if (c.transmission.drive === 'RWD' || c.transmission.drive === 'AWD') {
+    ctx.moveTo(halfWb * 0.35, 0.10);
+    ctx.lineTo(-halfWb, -(rideH - wheelR - (state.suspCompR || 0)));
+  }
+  ctx.stroke();
+
+  if (c.energy) {
+    ctx.fillStyle = c.energy.id === 'ex_battery' ? '#38bdf8' : '#f97316';
+    ctx.fillRect(-halfWb * 0.75, 0.09, 0.34, 0.18);
+  }
+
+  if (c.bumper) {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(halfWb + 0.30, -0.02, 0.14, 0.24);
+  }
+
+  if (c.aero) {
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 0.035;
+    ctx.beginPath();
+    ctx.moveTo(-halfWb - 0.12, 0.24);
+    ctx.lineTo(-halfWb - 0.22, 0.62);
+    ctx.moveTo(-halfWb - 0.38, 0.64);
+    ctx.lineTo(-halfWb - 0.04, 0.59);
+    ctx.stroke();
+  }
+
+  if (project.tuning.ballastMass > 0) {
+    const bx = project.tuning.ballastX;
+    const bh = 0.08 + (project.tuning.ballastMass / 200) * 0.14;
+    ctx.fillStyle = '#a855f7';
+    ctx.strokeStyle = '#f3e8ff';
+    ctx.lineWidth = 0.02;
+    ctx.fillRect(bx - 0.14, 0.04, 0.28, bh);
+    ctx.strokeRect(bx - 0.14, 0.04, 0.28, bh);
+  }
+
+  const drawWheel = (ax, comp, angle, isDriven) => {
+    const wy = -(rideH - wheelR - comp);
+    ctx.save();
+    ctx.translate(ax, wy);
+    ctx.rotate(-angle);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = c.tire.id === 'ti_winter' ? '#7dd3fc' : (c.tire.id === 'ti_offroad' || c.tire.id === 'ti_wide' ? '#64748b' : '#334155');
+    ctx.lineWidth = 0.05;
+    if (c.tire.tread === 'offroad' || c.tire.tread === 'wide' || c.tire.tread === 'winter') {
+      ctx.setLineDash([0.09, 0.07]);
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR - 0.025, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (c.brakes) {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, 0, wheelR * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = isDriven ? '#38bdf8' : '#cbd5e1';
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR * 0.44, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 0.03;
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * wheelR * 0.42, Math.sin(a) * wheelR * 0.42);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  };
+
+  const frontDriven = c.transmission.frontSplit > 0;
+  const rearDriven = c.transmission.rearSplit > 0;
+  drawWheel(halfWb, state.suspCompF || 0, state.wheelAngleF || 0, frontDriven);
+  drawWheel(-halfWb, state.suspCompR || 0, state.wheelAngleR || 0, rearDriven);
+
+  ctx.restore();
+}
+
+// ============================================================================
+// 8. CONTROLADOR PRINCIPAL DA APLICAÇÃO E UI
+// ============================================================================
+class CarBuilderApp {
+  constructor() {
+    this.project = new VehicleProject();
+    this.activeCategory = 'chassis';
+    this.currentMissionIndex = 0;
+    this.isFreeMode = false;
+    this.freeSegments = [
+      { terrain: 'asfalto', length: 45, slope: 0, feature: 'flat' },
+      { terrain: 'terra', length: 45, slope: 0.06, feature: 'bumps' },
+      { terrain: 'areia', length: 45, slope: 0, feature: 'dunes' },
+      { terrain: 'pedras', length: 45, slope: 0.16, feature: 'rocks' }
+    ];
+
+    this.completedMissions = this.loadProgress();
+    this.sim = null;
+    this.simPaused = false;
+    this.simSpeedMult = 1;
+    this.lastFrameTime = 0;
+    this.accumulator = 0;
+    this.draggingBallast = false;
+
+    this.cacheDom();
+    this.bindEvents();
+    this.renderCatalog();
+    this.renderTuningBox();
+    this.updateGarageUI();
+    this.startLoop();
+  }
+
+  loadProgress() {
+    try {
+      const raw = localStorage.getItem('simulab_carbuilder_progress');
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  saveProgress() {
+    try {
+      localStorage.setItem('simulab_carbuilder_progress', JSON.stringify(this.completedMissions));
+    } catch (e) {}
+  }
+
+  cacheDom() {
+    this.dom = {
+      viewGarage: document.getElementById('view-garage'),
+      viewSim: document.getElementById('view-sim'),
+      catTabs: document.getElementById('catTabs'),
+      catalogList: document.getElementById('catalogList'),
+      catCountLabel: document.getElementById('catCountLabel'),
+      tuningBox: document.getElementById('tuningBox'),
+      garageCanvas: document.getElementById('garageCanvas'),
+      torqueCurveCanvas: document.getElementById('torqueCurveCanvas'),
+      simCanvas: document.getElementById('simCanvas'),
+      speedoCanvas: document.getElementById('speedoCanvas'),
+      telemetryGraphCanvas: document.getElementById('telemetryGraphCanvas'),
+      buildAlertStrip: document.getElementById('buildAlertStrip'),
+      selectedPartInspector: document.getElementById('selectedPartInspector')
+    };
+  }
+
+  bindEvents() {
+    this.dom.catTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-tab');
+      if (!btn) return;
+      document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      this.activeCategory = btn.dataset.cat;
+      this.renderCatalog();
+      this.renderTuningBox();
+    });
+
+    document.getElementById('btnTestVehicle').onclick = () => this.startSimulation();
+    document.getElementById('btnTestVehicleSide').onclick = () => this.startSimulation();
+    document.getElementById('btnPresets').onclick = () => {
+      this.project.resetToBase();
+      this.renderCatalog();
+      this.renderTuningBox();
+      this.updateGarageUI();
+    };
+
+    document.getElementById('btnOpenMissions').onclick = () => this.openMissionsModal();
+    document.getElementById('btnMissionsMenu').onclick = () => this.openMissionsModal();
+    document.getElementById('btnCloseMissions').onclick = () => {
+      document.getElementById('modalMissions').classList.remove('open');
+    };
+    document.getElementById('btnSelectFreeMode').onclick = () => {
+      this.isFreeMode = true;
+      document.getElementById('modalMissions').classList.remove('open');
+      this.updateGarageUI();
+    };
+
+    document.getElementById('btnOpenTrackEditor').onclick = () => this.openTrackEditorModal();
+    document.getElementById('btnCloseTrackEditor').onclick = () => {
+      document.getElementById('modalTrackEditor').classList.remove('open');
+    };
+    document.getElementById('btnResetFreeTrack').onclick = () => {
+      this.freeSegments = [
+        { terrain: 'asfalto', length: 45, slope: 0, feature: 'flat' },
+        { terrain: 'terra', length: 45, slope: 0.06, feature: 'bumps' },
+        { terrain: 'areia', length: 45, slope: 0, feature: 'dunes' },
+        { terrain: 'pedras', length: 45, slope: 0.16, feature: 'rocks' }
+      ];
+      this.renderFreeTrackEditor();
+    };
+    document.getElementById('btnApplyFreeTrack').onclick = () => {
+      document.getElementById('modalTrackEditor').classList.remove('open');
+      this.updateGarageUI();
+    };
+
+    document.getElementById('btnSimPause').onclick = () => {
+      this.simPaused = !this.simPaused;
+      document.getElementById('btnSimPause').textContent = this.simPaused ? '▶ Continuar' : '⏸ Pausar';
+    };
+    document.getElementById('btnSimSpeed').onclick = () => {
+      this.simSpeedMult = this.simSpeedMult === 1 ? 2 : 1;
+      document.getElementById('btnSimSpeed').textContent = `${this.simSpeedMult}× Vel.`;
+    };
+    document.getElementById('btnSimRestart').onclick = () => {
+      if (this.sim) {
+        this.sim.reset();
+        this.simPaused = false;
+        document.getElementById('btnSimPause').textContent = '⏸ Pausar';
+      }
+    };
+    document.getElementById('btnBackGarage').onclick = () => this.returnToGarage();
+
+    document.getElementById('btnCloseReport').onclick = () => {
+      document.getElementById('modalReport').classList.remove('open');
+    };
+    document.getElementById('btnReportRetry').onclick = () => {
+      document.getElementById('modalReport').classList.remove('open');
+      this.startSimulation();
+    };
+    document.getElementById('btnReportGarage').onclick = () => {
+      document.getElementById('modalReport').classList.remove('open');
+      this.returnToGarage();
+    };
+    document.getElementById('btnReportNext').onclick = () => {
+      document.getElementById('modalReport').classList.remove('open');
+      if (this.currentMissionIndex < MISSIONS.length - 1) {
+        this.currentMissionIndex++;
+      }
+      this.returnToGarage();
+    };
+
+    // Atalhos de teclado úteis
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && this.sim && !document.querySelector('.modal-backdrop.open')) {
+        e.preventDefault();
+        document.getElementById('btnSimPause').click();
+      } else if (e.code === 'Escape') {
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      }
+    });
+
+    const gc = this.dom.garageCanvas;
+    gc.addEventListener('pointerdown', (e) => this.onGaragePointerDown(e));
+    window.addEventListener('pointermove', (e) => this.onGaragePointerMove(e));
+    window.addEventListener('pointerup', () => { this.draggingBallast = false; });
+  }
+
+  getActiveMission() {
+    if (this.isFreeMode) {
+      const totalDist = this.freeSegments.reduce((a, b) => a + b.length, 0);
+      return {
+        id: 0,
+        code: 'MODO LIVRE',
+        title: 'Pista Personalizada',
+        objective: `Atravessar ${totalDist}m da pista personalizada sem restrições de orçamento.`,
+        concept: 'Experimentação livre de física automotiva, atrito, suspensão e distribuição de massa.',
+        budget: 999999,
+        distance: totalDist,
+        maxTime: 95,
+        segments: this.freeSegments
+      };
+    }
+    return MISSIONS[this.currentMissionIndex];
+  }
+
+  getPartSvg(cat, item) {
+    if (cat === 'chassis') {
+      return `<svg width="36" height="24" viewBox="0 0 36 24"><path d="M3 16 L33 16 L30 9 L19 9 L14 4 L7 4 L4 10 Z" fill="${item.color}" stroke="#0f172a" stroke-width="1.5"/></svg>`;
+    }
+    if (cat === 'tires') {
+      const r = Math.round(item.radius * 22);
+      return `<svg width="36" height="26" viewBox="0 0 36 26"><circle cx="18" cy="13" r="${r}" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/><circle cx="18" cy="13" r="${Math.max(3, r - 4)}" fill="#38bdf8"/></svg>`;
+    }
+    if (cat === 'suspension') {
+      return `<svg width="36" height="26" viewBox="0 0 36 26"><path d="M18 3 L18 6 L13 8 L23 11 L13 14 L23 17 L18 19 L18 23" fill="none" stroke="#38bdf8" stroke-width="2"/></svg>`;
+    }
+    if (cat === 'engine') {
+      return `<svg width="36" height="26" viewBox="0 0 36 26"><rect x="7" y="6" width="22" height="14" rx="2" fill="#f59e0b"/><path d="M11 4 L25 4 M12 10 L24 10 M12 15 L24 15" stroke="#0f172a" stroke-width="1.8"/></svg>`;
+    }
+    if (cat === 'transmission') {
+      return `<svg width="36" height="26" viewBox="0 0 36 26"><circle cx="9" cy="13" r="4" fill="#10b981"/><circle cx="27" cy="13" r="4" fill="#10b981"/><line x1="9" y1="13" x2="27" y2="13" stroke="#fbbf24" stroke-width="2.5"/></svg>`;
+    }
+    return `<svg width="36" height="26" viewBox="0 0 36 26"><rect x="8" y="6" width="20" height="14" rx="3" fill="#a855f7"/></svg>`;
+  }
+
+  renderCatalog() {
+    const items = CATALOG[this.activeCategory] || [];
+    this.dom.catCountLabel.textContent = `${items.length} opções`;
+    this.dom.catalogList.innerHTML = '';
+
+    items.forEach(item => {
+      let isSelected = false;
+      if (this.activeCategory === 'chassis') isSelected = this.project.chassisId === item.id;
+      else if (this.activeCategory === 'tires') isSelected = this.project.tireId === item.id;
+      else if (this.activeCategory === 'suspension') isSelected = this.project.suspensionId === item.id;
+      else if (this.activeCategory === 'engine') isSelected = this.project.engineId === item.id;
+      else if (this.activeCategory === 'transmission') isSelected = this.project.transmissionId === item.id;
+      else if (this.activeCategory === 'extras') {
+        isSelected = this.project.extras[item.slot] === item.id;
+      }
+
+      const card = document.createElement('div');
+      card.className = `part-card ${isSelected ? 'selected' : ''}`;
+      card.innerHTML = `
+        <div class="part-top">
+          <div class="part-icon">${this.getPartSvg(this.activeCategory, item)}</div>
+          <div class="part-title-wrap">
+            <div class="part-name">${item.name}</div>
+            <div class="part-meta">
+              <span class="part-cost">$ ${item.cost}</span>
+              <span class="part-mass">${item.mass} kg</span>
+            </div>
+          </div>
+        </div>
+        <div class="part-desc">${item.desc}</div>
+        <div class="part-props">
+          ${item.props.map(p => `<span class="prop-chip">${p}</span>`).join('')}
+        </div>
+      `;
+
+      card.onclick = () => {
+        if (this.activeCategory === 'chassis') this.project.chassisId = item.id;
+        else if (this.activeCategory === 'tires') this.project.tireId = item.id;
+        else if (this.activeCategory === 'suspension') this.project.applySuspensionPreset(item.id);
+        else if (this.activeCategory === 'engine') this.project.engineId = item.id;
+        else if (this.activeCategory === 'transmission') this.project.transmissionId = item.id;
+        else if (this.activeCategory === 'extras') {
+          if (item.slot === 'energy') {
+            this.project.extras.energy = item.id;
+          } else {
+            this.project.extras[item.slot] = (this.project.extras[item.slot] === item.id) ? null : item.id;
+          }
+        }
+        this.project.selectedVisualPart = this.activeCategory;
+        this.renderCatalog();
+        this.renderTuningBox();
+        this.updateGarageUI();
+      };
+
+      this.dom.catalogList.appendChild(card);
+    });
+  }
+
+  renderTuningBox() {
+    const t = this.project.tuning;
+    const box = this.dom.tuningBox;
+
+    if (this.activeCategory === 'suspension') {
+      box.innerHTML = `
+        <h3>Ajuste Fino da Suspensão</h3>
+        <div class="slider-row">
+          <div class="slider-label"><span>Rigidez da Mola (k)</span><span id="lblSpring">${(t.springK / 1000).toFixed(0)} kN/m</span></div>
+          <input type="range" min="16000" max="70000" step="2000" value="${t.springK}" id="slSpring">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Amortecimento (c)</span><span id="lblDamper">${t.damperC} N·s/m</span></div>
+          <input type="range" min="1400" max="6000" step="200" value="${t.damperC}" id="slDamper">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Curso Máximo</span><span id="lblTravel">${Math.round(t.maxTravel * 1000)} mm</span></div>
+          <input type="range" min="0.12" max="0.48" step="0.02" value="${t.maxTravel}" id="slTravel">
+        </div>
+        <div class="slider-row" style="margin-bottom:0;">
+          <div class="slider-label"><span>Altura do Veículo</span><span id="lblHeight">${t.rideHeight >= 0 ? '+' : ''}${Math.round(t.rideHeight * 1000)} mm</span></div>
+          <input type="range" min="-0.05" max="0.22" step="0.01" value="${t.rideHeight}" id="slHeight">
+        </div>
+      `;
+      document.getElementById('slSpring').oninput = (e) => { t.springK = +e.target.value; document.getElementById('lblSpring').textContent = `${(t.springK / 1000).toFixed(0)} kN/m`; this.updateGarageUI(); };
+      document.getElementById('slDamper').oninput = (e) => { t.damperC = +e.target.value; document.getElementById('lblDamper').textContent = `${t.damperC} N·s/m`; this.updateGarageUI(); };
+      document.getElementById('slTravel').oninput = (e) => { t.maxTravel = +e.target.value; document.getElementById('lblTravel').textContent = `${Math.round(t.maxTravel * 1000)} mm`; this.updateGarageUI(); };
+      document.getElementById('slHeight').oninput = (e) => { t.rideHeight = +e.target.value; document.getElementById('lblHeight').textContent = `${t.rideHeight >= 0 ? '+' : ''}${Math.round(t.rideHeight * 1000)} mm`; this.updateGarageUI(); };
+    } else if (this.activeCategory === 'transmission' || this.activeCategory === 'engine') {
+      box.innerHTML = `
+        <h3>Relação de Transmissão &amp; Lastro</h3>
+        <div class="slider-row">
+          <div class="slider-label"><span>Relação Final (Torque × Vel)</span><span id="lblGear">${t.gearRatio.toFixed(1)} : 1</span></div>
+          <input type="range" min="2.4" max="5.4" step="0.2" value="${t.gearRatio}" id="slGear">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Massa do Lastro</span><span id="lblBallastM">${t.ballastMass} kg</span></div>
+          <input type="range" min="0" max="200" step="10" value="${t.ballastMass}" id="slBallastM">
+        </div>
+        <div class="slider-row" style="margin-bottom:0;">
+          <div class="slider-label"><span>Posição Lastro (Tras ↔ Diant)</span><span id="lblBallastX">${t.ballastX >= 0 ? '+' : ''}${t.ballastX.toFixed(2)} m</span></div>
+          <input type="range" min="-0.85" max="0.85" step="0.05" value="${t.ballastX}" id="slBallastX">
+        </div>
+      `;
+      document.getElementById('slGear').oninput = (e) => { t.gearRatio = +e.target.value; document.getElementById('lblGear').textContent = `${t.gearRatio.toFixed(1)} : 1`; this.updateGarageUI(); };
+      document.getElementById('slBallastM').oninput = (e) => { t.ballastMass = +e.target.value; document.getElementById('lblBallastM').textContent = `${t.ballastMass} kg`; this.updateGarageUI(); };
+      document.getElementById('slBallastX').oninput = (e) => { t.ballastX = +e.target.value; document.getElementById('lblBallastX').textContent = `${t.ballastX >= 0 ? '+' : ''}${t.ballastX.toFixed(2)} m`; this.updateGarageUI(); };
+    } else {
+      box.innerHTML = `
+        <h3>Distribuição de Peso (Lastro Móvel)</h3>
+        <div class="slider-row">
+          <div class="slider-label"><span>Lastro Adicional</span><span id="lblBallastM">${t.ballastMass} kg</span></div>
+          <input type="range" min="0" max="200" step="10" value="${t.ballastMass}" id="slBallastM">
+        </div>
+        <div class="slider-row" style="margin-bottom:0;">
+          <div class="slider-label"><span>Posição no Chassi (ou arraste)</span><span id="lblBallastX">${t.ballastX >= 0 ? '+' : ''}${t.ballastX.toFixed(2)} m</span></div>
+          <input type="range" min="-0.85" max="0.85" step="0.05" value="${t.ballastX}" id="slBallastX">
+        </div>
+      `;
+      document.getElementById('slBallastM').oninput = (e) => { t.ballastMass = +e.target.value; document.getElementById('lblBallastM').textContent = `${t.ballastMass} kg`; this.updateGarageUI(); };
+      document.getElementById('slBallastX').oninput = (e) => { t.ballastX = +e.target.value; document.getElementById('lblBallastX').textContent = `${t.ballastX >= 0 ? '+' : ''}${t.ballastX.toFixed(2)} m`; this.updateGarageUI(); };
+    }
+  }
+
+  updateGarageUI() {
+    const specs = this.project.computeSpecs();
+    const mission = this.getActiveMission();
+    const c = specs.components;
+
+    const tagEl = document.getElementById('headerModeTag');
+    tagEl.textContent = mission.code;
+    tagEl.className = `tag ${this.isFreeMode ? 'free' : ''}`;
+    document.getElementById('headerMissionTitle').textContent = mission.title;
+    document.getElementById('btnOpenTrackEditor').style.display = this.isFreeMode ? 'inline-flex' : 'none';
+
+    document.getElementById('bannerObjective').innerHTML = `<strong>Objetivo (${mission.distance}m):</strong> ${mission.objective}`;
+    document.getElementById('bannerConcept').textContent = `Física Aplicada: ${mission.concept}`;
+
+    const strip = document.getElementById('trackPreviewStrip');
+    strip.innerHTML = mission.segments.map(seg => {
+      const tr = TERRAINS[seg.terrain];
+      const slopeDeg = Math.round((seg.slope || 0) * 57.3);
+      const slopeStr = slopeDeg !== 0 ? ` ${slopeDeg > 0 ? '+' : ''}${slopeDeg}°` : '';
+      return `<span class="seg-badge" style="background:${tr.colorTop};">${tr.name}${slopeStr}</span>`;
+    }).join('');
+
+    const overBudget = !this.isFreeMode && specs.totalCost > mission.budget;
+    const budgetEl = document.getElementById('specBudgetText');
+    budgetEl.textContent = this.isFreeMode ? `$ ${specs.totalCost.toLocaleString('pt-BR')} (Ilimitado)` : `$ ${specs.totalCost.toLocaleString('pt-BR')} / $ ${mission.budget.toLocaleString('pt-BR')}`;
+    budgetEl.className = overBudget ? 'over' : '';
+
+    const pct = this.isFreeMode ? 35 : Math.min(100, (specs.totalCost / mission.budget) * 100);
+    const barEl = document.getElementById('specBudgetBar');
+    barEl.style.width = `${pct}%`;
+    barEl.style.background = overBudget ? 'var(--danger)' : 'var(--accent)';
+
+    document.getElementById('specMass').textContent = `${Math.round(specs.totalMass)} kg`;
+    const loadEl = document.getElementById('specLoad');
+    loadEl.textContent = `${Math.round(specs.payloadMass)} / ${c.chassis.maxLoad} kg`;
+    loadEl.style.color = specs.overloaded ? 'var(--danger)' : 'var(--text-main)';
+
+    document.getElementById('specPower').textContent = `${specs.powerKW} kW (${Math.round(specs.powerCV)} cv)`;
+    document.getElementById('specTorque').textContent = `${Math.round(specs.peakEngineTorque)} N·m`;
+    document.getElementById('specPWR').textContent = `${specs.powerToWeight.toFixed(2)} kg/cv`;
+    document.getElementById('specWheelForce').textContent = `${Math.round(specs.maxWheelForce).toLocaleString('pt-BR')} N`;
+    document.getElementById('specCM').textContent = `${specs.cmX >= 0 ? '+' : ''}${specs.cmX.toFixed(2)}m, ${specs.cmY.toFixed(2)}m`;
+    document.getElementById('specWeightDist').textContent = `${Math.round(specs.frontWeightRatio * 100)}% / ${Math.round(specs.rearWeightRatio * 100)}%`;
+    document.getElementById('specWheelbase').textContent = `${specs.wheelbase.toFixed(2)} m`;
+    document.getElementById('specTireGeo').textContent = `${specs.wheelRadius.toFixed(2)}m / ${Math.round(specs.groundPressureKPa)} kPa`;
+
+    const updateGrip = (key, barId, valId) => {
+      const mu = c.tire.mu[key];
+      document.getElementById(barId).style.width = `${Math.min(100, (mu / 1.25) * 100)}%`;
+      document.getElementById(barId).style.background = mu >= 0.8 ? '#10b981' : (mu >= 0.5 ? '#38bdf8' : '#f59e0b');
+      document.getElementById(valId).textContent = mu.toFixed(2);
+    };
+    updateGrip('asfalto', 'gripAsphaltBar', 'gripAsphaltVal');
+    updateGrip('terra', 'gripDirtBar', 'gripDirtVal');
+    updateGrip('areia', 'gripSandBar', 'gripSandVal');
+    updateGrip('gelo', 'gripIceBar', 'gripIceVal');
+
+    const alertStrip = document.getElementById('buildAlertStrip');
+    const btnMain = document.getElementById('btnTestVehicle');
+    const btnSide = document.getElementById('btnTestVehicleSide');
+
+    if (overBudget) {
+      alertStrip.textContent = `Orçamento excedido em $ ${(specs.totalCost - mission.budget).toLocaleString('pt-BR')}! Substitua peças mais econômicas.`;
+      alertStrip.classList.add('visible');
+      btnMain.disabled = true;
+      btnSide.disabled = true;
+    } else if (specs.overloaded) {
+      alertStrip.textContent = `Sobrecarga estrutural! O chassi suporta até ${c.chassis.maxLoad} kg de componentes.`;
+      alertStrip.classList.add('visible');
+      btnMain.disabled = true;
+      btnSide.disabled = true;
+    } else {
+      alertStrip.classList.remove('visible');
+      btnMain.disabled = false;
+      btnSide.disabled = false;
+    }
+
+    document.getElementById('curveMotorName').textContent = c.engine.name;
+    this.drawTorqueCurve(c.engine);
+  }
+
+  drawTorqueCurve(engine) {
+    const canvas = this.dom.torqueCurveCanvas;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0) return;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const w = rect.width;
+    const h = rect.height;
+
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, (h * i) / 4);
+      ctx.lineTo(w, (h * i) / 4);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const u = i / 40;
+      const rpm = 1000 + u * (engine.maxRpm - 1000);
+      const ratio = rpm / engine.peakRpm;
+      const tNorm = Math.max(0.58, 1 - 0.42 * Math.pow((ratio - 1) / 1.15, 2));
+      const torque = engine.maxTorque * tNorm;
+      const px = 6 + u * (w - 12);
+      const py = h - 8 - (torque / 500) * (h - 16);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const u = i / 40;
+      const rpm = 1000 + u * (engine.maxRpm - 1000);
+      const ratio = rpm / engine.peakRpm;
+      const tNorm = Math.max(0.58, 1 - 0.42 * Math.pow((ratio - 1) / 1.15, 2));
+      const pNorm = Math.min(1, ((engine.maxTorque * tNorm) * (rpm * 2 * Math.PI / 60)) / 245000);
+      const px = 6 + u * (w - 12);
+      const py = h - 8 - pNorm * (h - 16);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  screenToGarageWorld(clientX, clientY) {
+    const rect = this.dom.garageCanvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+    const scale = Math.min(rect.width / 5.2, rect.height / 2.8);
+    const originX = rect.width * 0.5;
+    const originY = rect.height * 0.72;
+    return {
+      wx: (sx - originX) / scale,
+      wy: (originY - sy) / scale
+    };
+  }
+
+  onGaragePointerDown(e) {
+    const pt = this.screenToGarageWorld(e.clientX, e.clientY);
+    const specs = this.project.computeSpecs();
+    const halfWb = specs.wheelbase * 0.5;
+
+    if (this.project.tuning.ballastMass > 0 && Math.abs(pt.wx - this.project.tuning.ballastX) < 0.35 && pt.wy > specs.rideHeight - 0.1 && pt.wy < specs.rideHeight + 0.45) {
+      this.draggingBallast = true;
+      return;
+    }
+
+    let clickedCat = 'chassis';
+    if (Math.hypot(pt.wx - halfWb, pt.wy - specs.wheelRadius) < specs.wheelRadius * 1.25 ||
+        Math.hypot(pt.wx + halfWb, pt.wy - specs.wheelRadius) < specs.wheelRadius * 1.25) {
+      clickedCat = 'tires';
+    } else if (Math.abs(pt.wx - halfWb * 0.55) < 0.35 && pt.wy > specs.rideHeight) {
+      clickedCat = 'engine';
+    } else if (Math.abs(pt.wx - halfWb) < 0.25 || Math.abs(pt.wx + halfWb) < 0.25) {
+      clickedCat = 'suspension';
+    } else if (pt.wx < -halfWb * 0.45 && pt.wy > specs.rideHeight) {
+      clickedCat = 'extras';
+    }
+
+    this.activeCategory = clickedCat;
+    document.querySelectorAll('.cat-tab').forEach(b => {
+      b.classList.toggle('active', b.dataset.cat === clickedCat);
+    });
+    this.renderCatalog();
+    this.renderTuningBox();
+
+    const c = specs.components;
+    const mapNames = {
+      chassis: `${c.chassis.name} (${c.chassis.mass} kg, carga máx ${c.chassis.maxLoad} kg)`,
+      tires: `${c.tire.name} (Raio ${c.tire.radius}m, Largura ${c.tire.width}m)`,
+      suspension: `${c.suspension.name} (k=${(this.project.tuning.springK / 1000).toFixed(0)}kN/m, curso ${Math.round(this.project.tuning.maxTravel * 1000)}mm)`,
+      engine: `${c.engine.name} (${c.engine.powerKW} kW, Torque ${c.engine.maxTorque} N·m)`,
+      extras: `Componentes Auxiliares & Energia (${c.energy ? c.energy.name : 'Tanque Padrão'})`
+    };
+    this.dom.selectedPartInspector.innerHTML = `<strong>Inspecionando:</strong> ${mapNames[clickedCat]}`;
+  }
+
+  onGaragePointerMove(e) {
+    if (!this.draggingBallast) return;
+    const pt = this.screenToGarageWorld(e.clientX, e.clientY);
+    const clamped = Math.max(-0.85, Math.min(0.85, Math.round(pt.wx * 20) / 20));
+    this.project.tuning.ballastX = clamped;
+    const sl = document.getElementById('slBallastX');
+    const lbl = document.getElementById('lblBallastX');
+    if (sl) sl.value = clamped;
+    if (lbl) lbl.textContent = `${clamped >= 0 ? '+' : ''}${clamped.toFixed(2)} m`;
+    this.updateGarageUI();
+  }
+
+  renderGarageCanvas() {
+    const canvas = this.dom.garageCanvas;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    const w = rect.width;
+    const h = rect.height;
+
+    ctx.fillStyle = '#0b1221';
+    ctx.fillRect(0, 0, w, h);
+
+    const scale = Math.min(w / 5.2, h / 2.8);
+    const originX = w * 0.5;
+    const originY = h * 0.72;
+
+    const stepPx = scale * 0.25;
+    ctx.lineWidth = 1;
+    for (let gx = originX % stepPx; gx < w; gx += stepPx) {
+      const isMajor = Math.abs(((gx - originX) / scale) % 1) < 0.05;
+      ctx.strokeStyle = isMajor ? 'rgba(56, 189, 248, 0.14)' : 'rgba(51, 65, 85, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, h);
+      ctx.stroke();
+    }
+    for (let gy = originY % stepPx; gy < h; gy += stepPx) {
+      const isMajor = Math.abs(((originY - gy) / scale) % 1) < 0.05;
+      ctx.strokeStyle = isMajor ? 'rgba(56, 189, 248, 0.14)' : 'rgba(51, 65, 85, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(w, gy);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(24, originY);
+    ctx.lineTo(w - 24, originY);
+    ctx.stroke();
+
+    const specs = this.project.computeSpecs();
+
+    ctx.save();
+    ctx.translate(originX, originY);
+    ctx.scale(scale, -scale);
+    drawVehicle2D(ctx, this.project, specs, {
+      x: 0,
+      y: specs.rideHeight,
+      pitch: 0,
+      suspCompF: 0,
+      suspCompR: 0,
+      wheelAngleF: 0,
+      wheelAngleR: 0
+    });
+    ctx.restore();
+
+    const halfWbPx = (specs.wheelbase * 0.5) * scale;
+    ctx.strokeStyle = '#64748b';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'center';
+    ctx.beginPath();
+    ctx.moveTo(originX - halfWbPx, originY + 18);
+    ctx.lineTo(originX + halfWbPx, originY + 18);
+    ctx.stroke();
+    ctx.fillText(`Entre-eixos: ${specs.wheelbase.toFixed(2)} m`, originX, originY + 32);
+
+    const cmSx = originX + specs.cmX * scale;
+    const cmSy = originY - specs.cmY * scale;
+
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cmSx, cmSy);
+    ctx.lineTo(cmSx, originY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(cmSx, cmSy, 10, 0, Math.PI * 2);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cmSx, cmSy);
+    ctx.arc(cmSx, cmSy, 10, 0, Math.PI / 2);
+    ctx.closePath();
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cmSx, cmSy);
+    ctx.arc(cmSx, cmSy, 10, Math.PI, Math.PI * 1.5);
+    ctx.closePath();
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`CM (${specs.cmX >= 0 ? '+' : ''}${specs.cmX.toFixed(2)}m, ${specs.cmY.toFixed(2)}m)`, cmSx + 14, cmSy + 4);
+
+    ctx.restore();
+  }
+
+  // ============================================================================
+  // 9. MODAIS DE MISSÕES E EDITOR DE PISTA LIVRE
+  // ============================================================================
+  openMissionsModal() {
+    const grid = document.getElementById('missionsGrid');
+    grid.innerHTML = '';
+
+    MISSIONS.forEach((m, idx) => {
+      const isDone = this.completedMissions.includes(m.id);
+      const isActive = !this.isFreeMode && this.currentMissionIndex === idx;
+      const card = document.createElement('div');
+      card.className = `mission-card ${isActive ? 'active' : ''} ${isDone ? 'completed' : ''}`;
+      card.innerHTML = `
+        <div class="m-head">
+          <span style="color:var(--accent);">${m.code}</span>
+          <span style="color:${isDone ? 'var(--success)' : 'var(--text-muted)'};">${isDone ? '✓ CONCLUÍDA' : `${m.distance} m`}</span>
+        </div>
+        <div class="m-title">${m.title}</div>
+        <div class="m-desc">${m.objective}</div>
+        <div class="m-foot">
+          <span>Orçamento: $ ${m.budget.toLocaleString('pt-BR')}</span>
+          <span>${m.segments.map(s => TERRAINS[s.terrain].name).join(' → ')}</span>
+        </div>
+      `;
+      card.onclick = () => {
+        this.isFreeMode = false;
+        this.currentMissionIndex = idx;
+        document.getElementById('modalMissions').classList.remove('open');
+        this.updateGarageUI();
+      };
+      grid.appendChild(card);
+    });
+
+    document.getElementById('modalMissions').classList.add('open');
+  }
+
+  openTrackEditorModal() {
+    const btnWrap = document.getElementById('freeSegmentButtons');
+    const presets = [
+      { label: '+ Asfalto Plano', seg: { terrain: 'asfalto', length: 45, slope: 0, feature: 'flat' } },
+      { label: '+ Terra Esburacada', seg: { terrain: 'terra', length: 45, slope: 0.03, feature: 'holes' } },
+      { label: '+ Areia Profunda', seg: { terrain: 'areia', length: 45, slope: 0, feature: 'dunes' } },
+      { label: '+ Pista de Gelo', seg: { terrain: 'gelo', length: 45, slope: 0, feature: 'ice_wave' } },
+      { label: '+ Neve Acumulada', seg: { terrain: 'neve', length: 45, slope: 0.05, feature: 'dunes' } },
+      { label: '+ Lama Pesada', seg: { terrain: 'lama', length: 45, slope: 0, feature: 'holes' } },
+      { label: '+ Subida Rochosa (15°)', seg: { terrain: 'pedras', length: 45, slope: 0.25, feature: 'rocks' } },
+      { label: '+ Rampas & Saltos', seg: { terrain: 'terra', length: 45, slope: 0, feature: 'ramps' } }
+    ];
+
+    btnWrap.innerHTML = '';
+    presets.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'btn-ghost';
+      b.textContent = p.label;
+      b.onclick = () => {
+        if (this.freeSegments.length < 10) {
+          this.freeSegments.push({ ...p.seg });
+          this.renderFreeTrackEditor();
+        }
+      };
+      btnWrap.appendChild(b);
+    });
+
+    this.renderFreeTrackEditor();
+    document.getElementById('modalTrackEditor').classList.add('open');
+  }
+
+  renderFreeTrackEditor() {
+    const list = document.getElementById('freeSegmentList');
+    const total = this.freeSegments.reduce((a, b) => a + b.length, 0);
+    document.getElementById('freeTotalDist').textContent = `${total} m`;
+    list.innerHTML = '';
+
+    this.freeSegments.forEach((seg, idx) => {
+      const tr = TERRAINS[seg.terrain];
+      const chip = document.createElement('div');
+      chip.className = 'seg-chip';
+      chip.innerHTML = `
+        <span style="width:10px; height:10px; border-radius:50%; background:${tr.colorTop};"></span>
+        <span>${idx + 1}. ${tr.name} (${seg.length}m)</span>
+      `;
+      if (this.freeSegments.length > 1) {
+        const del = document.createElement('button');
+        del.textContent = '✕';
+        del.onclick = () => {
+          this.freeSegments.splice(idx, 1);
+          this.renderFreeTrackEditor();
+        };
+        chip.appendChild(del);
+      }
+      list.appendChild(chip);
+    });
+  }
+
+  // ============================================================================
+  // 10. EXECUÇÃO DA SIMULAÇÃO E TELEMETRIA EM TEMPO REAL
+  // ============================================================================
+  startSimulation() {
+    const mission = this.getActiveMission();
+    const track = new TrackWorld(mission.segments, mission.distance);
+    this.sim = new PhysicsSimulation(this.project, track, mission);
+    this.simPaused = false;
+    this.simSpeedMult = 1;
+    this.accumulator = 0;
+
+    document.getElementById('btnSimPause').textContent = '⏸ Pausar';
+    document.getElementById('btnSimSpeed').textContent = '1× Vel.';
+    document.getElementById('simMissionLabel').textContent = `${mission.code} — ${mission.title.toUpperCase()}`;
+
+    this.dom.viewGarage.style.display = 'none';
+    this.dom.viewSim.classList.add('active');
+  }
+
+  returnToGarage() {
+    this.sim = null;
+    this.dom.viewSim.classList.remove('active');
+    this.dom.viewGarage.style.display = 'grid';
+    this.updateGarageUI();
+  }
+
+  updateSimHud() {
+    if (!this.sim) return;
+    const s = this.sim;
+    const specs = s.specs;
+    const terr = TERRAINS[s.currentTerrain];
+
+    document.getElementById('simTerrainNow').textContent = `Terreno Atual: ${terr.name} (μ = ${(specs.components.tire.mu[s.currentTerrain] || 0.7).toFixed(2)})`;
+    const dist = Math.max(0, Math.min(s.track.targetDistance, s.x));
+    document.getElementById('simDistText').textContent = `Distância: ${dist.toFixed(1)} / ${s.track.targetDistance.toFixed(1)} m`;
+    document.getElementById('simTimeText').textContent = `Tempo: ${s.time.toFixed(1)} s`;
+    document.getElementById('simProgressFill').style.width = `${(dist / s.track.targetDistance) * 100}%`;
+
+    document.getElementById('simGearRpm').textContent = `M${s.currentGear} · ${Math.round(s.engineRpm)} RPM`;
+    document.getElementById('telAccel').textContent = `${s.accelX >= 0 ? '+' : ''}${s.accelX.toFixed(2)} m/s²`;
+    document.getElementById('telWheelSpin').textContent = `${Math.max(s.wheelOmegaF, s.wheelOmegaR).toFixed(1)} rad/s`;
+    document.getElementById('telTraction').textContent = `${Math.round(s.tractionForce)} / ${Math.round(s.maxGripForce)} N`;
+    document.getElementById('telEnergy').textContent = `${Math.round(s.energyUsedKJ)} / ${specs.energyCapacityKJ} kJ`;
+    document.getElementById('telPitch').textContent = `${(s.pitch * 57.3).toFixed(1)}°`;
+    document.getElementById('telSusp').textContent = `${Math.round(s.suspCompF * 1000)} / ${Math.round(s.suspCompR * 1000)} mm`;
+    document.getElementById('telSink').textContent = `${Math.round(s.sinkDepth * 1000)} mm`;
+    document.getElementById('telIntegrity').textContent = `${Math.round(s.integrity)}%`;
+
+    document.getElementById('flagSlip').className = `flag-pill ${s.isSlipping ? 'active-warn' : ''}`;
+    document.getElementById('flagSink').className = `flag-pill ${s.isSinking ? 'active-danger' : ''}`;
+    document.getElementById('flagSlope').className = `flag-pill ${Math.abs(s.pitch) > 0.18 ? 'active-warn' : ''}`;
+    document.getElementById('flagAir').className = `flag-pill ${s.isAirborne ? 'active-warn' : ''}`;
+
+    this.drawSpeedometer(Math.abs(s.vx) * 3.6);
+    this.drawTelemetryGraph(s.graphHistory);
+  }
+
+  drawSpeedometer(speedKmh) {
+    const canvas = this.dom.speedoCanvas;
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(150 * dpr)) {
+      canvas.width = Math.round(150 * dpr);
+      canvas.height = Math.round(92 * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, 150, 92);
+
+    const cx = 75;
+    const cy = 74;
+    const r = 56;
+
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, Math.PI, 0);
+    ctx.stroke();
+
+    const norm = Math.min(1, speedKmh / 140);
+    ctx.strokeStyle = norm > 0.75 ? '#10b981' : '#38bdf8';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, Math.PI, Math.PI + norm * Math.PI);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 20px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.round(speedKmh), cx, cy - 12);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px sans-serif';
+    ctx.fillText('km/h', cx, cy + 2);
+    ctx.restore();
+  }
+
+  drawTelemetryGraph(history) {
+    const canvas = this.dom.telemetryGraphCanvas;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0) return;
+    if (canvas.width !== Math.round(rect.width * dpr)) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    const w = rect.width;
+    const h = rect.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (history.length < 2) {
+      ctx.restore();
+      return;
+    }
+
+    const drawSeries = (key, maxVal, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      history.forEach((pt, idx) => {
+        const px = (idx / (history.length - 1)) * w;
+        const py = h - 4 - Math.min(1, pt[key] / maxVal) * (h - 8);
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    };
+
+    drawSeries('speed', 120, '#38bdf8');
+    drawSeries('traction', 80, '#10b981');
+    drawSeries('grip', 80, '#f59e0b');
+    ctx.restore();
+  }
+
+  renderSimCanvas() {
+    if (!this.sim) return;
+    const canvas = this.dom.simCanvas;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    const w = rect.width;
+    const h = rect.height;
+
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+    skyGrad.addColorStop(0, '#090e1a');
+    skyGrad.addColorStop(1, '#162238');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    const scale = Math.max(38, Math.min(62, w / 21));
+    const camX = this.sim.x + 2.5;
+    const camY = this.sim.y + 0.6;
+    const originX = w * 0.34;
+    const originY = h * 0.58;
+
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let sx = 0; sx <= w + 60; sx += 60) {
+      const worldParallax = sx + camX * 6;
+      const peakY = originY - 90 - Math.sin(worldParallax * 0.008) * 55 - Math.cos(worldParallax * 0.019) * 30;
+      ctx.lineTo(sx, peakY);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(originX - camX * scale, originY + camY * scale);
+    ctx.scale(scale, -scale);
+
+    const minVisX = camX - (originX / scale) - 2;
+    const maxVisX = camX + ((w - originX) / scale) + 2;
+
+    const pts = this.sim.track.points;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      if (p1.x < minVisX || p0.x > maxVisX) continue;
+      const tr = TERRAINS[p0.terrain];
+
+      ctx.fillStyle = tr.colorFill;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p1.x, p1.y - 16);
+      ctx.lineTo(p0.x, p0.y - 16);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = tr.colorTop;
+      ctx.lineWidth = 0.22;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y - 0.08);
+      ctx.lineTo(p1.x, p1.y - 0.08);
+      ctx.stroke();
+
+      ctx.strokeStyle = tr.accent;
+      ctx.lineWidth = 0.04;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
+
+    for (let mx = 0; mx <= this.sim.track.targetDistance; mx += 25) {
+      if (mx < minVisX || mx > maxVisX) continue;
+      const sample = this.sim.track.sampleAt(mx);
+      const isGoal = Math.abs(mx - this.sim.track.targetDistance) < 0.5;
+      ctx.strokeStyle = isGoal ? '#10b981' : 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = isGoal ? 0.14 : 0.04;
+      ctx.beginPath();
+      ctx.moveTo(mx, sample.y);
+      ctx.lineTo(mx, sample.y + (isGoal ? 3.2 : 0.85));
+      ctx.stroke();
+    }
+
+    const goalX = this.sim.track.targetDistance;
+    if (goalX >= minVisX && goalX <= maxVisX) {
+      const gs = this.sim.track.sampleAt(goalX);
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 0.14;
+      ctx.beginPath();
+      ctx.moveTo(goalX, gs.y);
+      ctx.lineTo(goalX, gs.y + 3.4);
+      ctx.stroke();
+
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(goalX, gs.y + 2.5, 1.3, 0.8);
+    }
+
+    this.sim.particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size / scale, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    drawVehicle2D(ctx, this.project, this.sim.specs, this.sim);
+
+    if (this.sim.tractionForce > 50) {
+      const vecLen = Math.min(2.2, this.sim.tractionForce / 2200);
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 0.06;
+      ctx.beginPath();
+      ctx.moveTo(this.sim.x, this.sim.y + 0.75);
+      ctx.lineTo(this.sim.x + vecLen, this.sim.y + 0.75);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    for (let mx = 0; mx <= this.sim.track.targetDistance; mx += 25) {
+      if (mx < minVisX || mx > maxVisX) continue;
+      const sample = this.sim.track.sampleAt(mx);
+      const sx = originX + (mx - camX) * scale;
+      const sy = originY - (sample.y + 1.05 - camY) * scale;
+      ctx.fillText(`${mx}m`, sx, sy);
+    }
+    const gSample = this.sim.track.sampleAt(goalX);
+    const gSx = originX + (goalX - camX) * scale;
+    const gSy = originY - (gSample.y + 3.65 - camY) * scale;
+    ctx.fillStyle = '#34d399';
+    ctx.fillText(`CHEGADA (${goalX}m)`, gSx, gSy);
+
+    ctx.restore();
+  }
+
+  // ============================================================================
+  // 11. RELATÓRIO TÉCNICO BASEADO NOS DADOS EFETIVOS DA SIMULAÇÃO
+  // ============================================================================
+  openTechnicalReport() {
+    const s = this.sim;
+    const m = s.metrics;
+    const specs = s.specs;
+    const c = specs.components;
+    const mission = s.mission;
+
+    if (s.finished && !this.isFreeMode && !this.completedMissions.includes(mission.id)) {
+      this.completedMissions.push(mission.id);
+      this.saveProgress();
+    }
+
+    const slipPct = m.slipSamples > 0 ? Math.round((m.slipTicks / m.slipSamples) * 100) : 0;
+    const diagnostics = [];
+
+    if (s.finished) {
+      diagnostics.push({
+        ok: true,
+        title: 'Desempenho Aprovado — Objetivo Alcançado',
+        cause: `O veículo percorreu os ${mission.distance}m em ${s.time.toFixed(1)}s atingindo velocidade máxima de ${m.maxSpeed.toFixed(1)} km/h.`,
+        obs: `Índice de patinagem médio de ${slipPct}%, afundamento máximo de ${Math.round(m.maxSinkDepth * 1000)} mm e integridade estrutural final de ${Math.round(s.integrity)}%.`,
+        tip: slipPct > 25
+          ? 'Observação de otimização: houve patinagem considerável. Experimente aumentar a aderência dos pneus ou suavizar a relação de transmissão para melhorar a eficiência.'
+          : 'Excelente equilíbrio entre massa, tração e suspensão para este perfil de pista!'
+      });
+    } else {
+      if (s.failReason === 'ATOLAMENTO') {
+        diagnostics.push({
+          ok: false,
+          title: 'Veículo Atolado em Solo Deformável',
+          cause: `A pressão exercida pelos pneus (${Math.round(specs.groundPressureKPa)} kPa) gerou afundamento de ${Math.round(m.maxSinkDepth * 1000)} mm, elevando a resistência ao deslocamento acima da tração disponível.`,
+          obs: `As rodas patinaram (${slipPct}% do tempo) sem conseguir vencer o arrasto do terreno (${TERRAINS[s.currentTerrain].name}).`,
+          tip: 'Instale Pneus Largos (Balão) para aumentar a área de contato e reduzir a pressão no solo, considere Tração Integral (4×4) ou reduza a massa total do veículo.'
+        });
+      } else if (s.failReason === 'SUBIDA_INSUFICIENTE') {
+        diagnostics.push({
+          ok: false,
+          title: 'Força Motriz Insuficiente na Inclinação',
+          cause: `A componente paralela do peso (P · sen α) somada à resistência do terreno superou a força de tração efetiva nas rodas.`,
+          obs: `Relação peso/potência atual de ${specs.powerToWeight.toFixed(2)} kg/cv com tração ${c.transmission.name}.`,
+          tip: 'Utilize o Motor de Alto Torque, aumente a Relação Final de Transmissão (ex.: 4.6:1), ative Tração 4×4 e verifique se os pneus têm bom atrito no terreno da subida.'
+        });
+      } else if (s.failReason === 'PATINAGEM_EXCESSIVA') {
+        diagnostics.push({
+          ok: false,
+          title: 'Perda de Tração por Patinagem Excessiva',
+          cause: `A força solicitada pelo motor superou o limite de atrito estático disponível (F_max = μ · N) em ${slipPct}% da corrida.`,
+          obs: `No terreno ${TERRAINS[s.currentTerrain].name}, o coeficiente μ atual de ${c.tire.mu[s.currentTerrain].toFixed(2)} não suportou o torque aplicado em um único eixo.`,
+          tip: 'Escolha pneus específicos para a superfície (Inverno para gelo/neve, Off-Road para terra/lama), adote Tração 4×4 ou reduza a relação de transmissão.'
+        });
+      } else if (s.failReason === 'CAPOTAMENTO') {
+        diagnostics.push({
+          ok: false,
+          title: 'Instabilidade e Capotamento da Carroceria',
+          cause: `A inclinação atingiu ${Math.round(m.maxPitchDeg)}° durante a passagem por irregularidades ou rampas.`,
+          obs: `Altura do Centro de Massa em ${specs.cmY.toFixed(2)} m com distribuição ${Math.round(specs.frontWeightRatio * 100)}% Diant / ${Math.round(specs.rearWeightRatio * 100)}% Tras.`,
+          tip: 'Reduza a altura do veículo na suspensão, aumente o amortecimento (c) para evitar rebotes e centralize o Lastro mais próximo ao centro entre eixos.'
+        });
+      } else if (s.failReason === 'FALHA_ESTRUTURAL') {
+        diagnostics.push({
+          ok: false,
+          title: 'Colapso Estrutural por Impactos',
+          cause: `O chassi absorveu ${m.impactCount} impactos severos e ${m.bottomOutCount} fins de curso de suspensão acima da sua resistência (${specs.structuralStrength} N·s).`,
+          obs: 'A suspensão comprimiu totalmente em pedras ou aterrissagens de rampas.',
+          tip: 'Instale Suspensão de Curso Longo, adicione Para-choque de Impacto, Proteção Inferior (Skid Plate) ou utilize um Chassi Reforçado / Off-Road.'
+        });
+      } else if (s.failReason === 'SEM_ENERGIA') {
+        diagnostics.push({
+          ok: false,
+          title: 'Reserva Energética Esgotada',
+          cause: `O veículo consumiu todos os ${specs.energyCapacityKJ} kJ disponíveis antes de completar o percurso.`,
+          obs: `Massa total de ${Math.round(specs.totalMass)} kg e eficiência do motor de ${Math.round(c.engine.efficiency * 100)}%.`,
+          tip: 'Instale o Tanque de Longo Alcance (85 L), utilize um motor mais eficiente ou reduza o arrasto com pneus adequados ao terreno.'
+        });
+      } else {
+        diagnostics.push({
+          ok: false,
+          title: 'Tempo Máximo Excedido',
+          cause: `O veículo avançou lentamente (${(Math.max(0, s.x)).toFixed(1)}m de ${mission.distance}m) sem desenvolver velocidade média suficiente.`,
+          obs: `Velocidade máxima registrada: ${m.maxSpeed.toFixed(1)} km/h | Patinagem: ${slipPct}%.`,
+          tip: 'Melhore a relação peso/potência, ajuste a relação de transmissão e combine pneus de menor resistência ao rolamento para o trecho.'
+        });
+      }
+    }
+
+    const body = document.getElementById('reportBody');
+    body.innerHTML = `
+      <div class="report-hero ${s.finished ? 'success' : 'fail'}">
+        <div>
+          <div style="font-size:11px; font-weight:800; letter-spacing:0.6px; color:${s.finished ? '#34d399' : '#f87171'};">
+            ${s.finished ? 'MISSÃO CONCLUÍDA COM SUCESSO' : 'FALHA NA SIMULAÇÃO — ANÁLISE TÉCNICA'}
+          </div>
+          <h3 style="font-size:17px; margin-top:2px;">${mission.code}: ${mission.title}</h3>
+        </div>
+        <div style="text-align:right; font-family:var(--font-mono);">
+          <div style="font-size:15px; font-weight:800;">${Math.min(mission.distance, Math.max(0, s.x)).toFixed(1)} / ${mission.distance} m</div>
+          <div style="font-size:11.5px; color:var(--text-muted);">Tempo: ${s.time.toFixed(1)} s</div>
+        </div>
+      </div>
+
+      ${diagnostics.map(d => `
+        <div class="diag-card ${d.ok ? 'ok' : ''}">
+          <h4>${d.title}</h4>
+          <p><strong>Causa Física:</strong> ${d.cause}</p>
+          <p><strong>Observação da Telemetria:</strong> ${d.obs}</p>
+          <p style="color:var(--accent);"><strong>Sugestão de Engenharia:</strong> ${d.tip}</p>
+        </div>
+      `).join('')}
+
+      <div class="report-metrics">
+        <div class="spec-item">
+          <div class="lbl">Velocidade Máxima</div>
+          <div class="val">${m.maxSpeed.toFixed(1)} km/h</div>
+        </div>
+        <div class="spec-item">
+          <div class="lbl">Índice Patinagem</div>
+          <div class="val">${slipPct}%</div>
+        </div>
+        <div class="spec-item">
+          <div class="lbl">Afundamento Máx.</div>
+          <div class="val">${Math.round(m.maxSinkDepth * 1000)} mm</div>
+        </div>
+        <div class="spec-item">
+          <div class="lbl">Energia Consumida</div>
+          <div class="val">${Math.round(s.energyUsedKJ)} / ${specs.energyCapacityKJ} kJ</div>
+        </div>
+      </div>
+    `;
+
+    const nextBtn = document.getElementById('btnReportNext');
+    nextBtn.style.display = (s.finished && !this.isFreeMode && this.currentMissionIndex < MISSIONS.length - 1) ? 'inline-flex' : 'none';
+    document.getElementById('modalReport').classList.add('open');
+  }
+
+  // ============================================================================
+  // 12. LOOP PRINCIPAL DE ANIMAÇÃO E INTEGRAÇÃO TEMPORAL
+  // ============================================================================
+  startLoop() {
+    const tick = (now) => {
+      if (!this.lastFrameTime) this.lastFrameTime = now;
+      const frameDt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
+      this.lastFrameTime = now;
+
+      if (this.sim) {
+        if (!this.simPaused && !this.sim.finished && !this.sim.failed) {
+          this.accumulator += frameDt * this.simSpeedMult;
+          const fixedDt = this.sim.dt;
+          let guard = 0;
+          while (this.accumulator >= fixedDt && guard < 16) {
+            this.sim.step();
+            this.accumulator -= fixedDt;
+            guard++;
+            if (this.sim.finished || this.sim.failed) {
+              this.updateSimHud();
+              this.renderSimCanvas();
+              this.openTechnicalReport();
+              break;
+            }
+          }
+        }
+        this.updateSimHud();
+        this.renderSimCanvas();
+      } else {
+        this.renderGarageCanvas();
+      }
+
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.carBuilderApp = new CarBuilderApp();
+});
+</script>
+</body>
+</html>
